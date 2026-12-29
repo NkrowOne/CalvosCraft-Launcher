@@ -1,0 +1,134 @@
+import { useEffect, useRef, type ReactNode } from 'react';
+import { AlertCircle, CheckCircle2, X } from 'lucide-react';
+
+export function PageHeader({ title, text, children }: { title: string; text?: string; children?: ReactNode }) {
+  return (
+    <header className="flex items-end justify-between gap-6 shrink-0">
+      <div className="min-w-0">
+        <h1 className="font-display text-[2rem] font-extrabold leading-tight tracking-tight">{title}</h1>
+        {text && <p className="text-sm text-suave mt-1">{text}</p>}
+      </div>
+      {children && <div className="flex items-center gap-2.5 shrink-0">{children}</div>}
+    </header>
+  );
+}
+
+export function Notice({ kind, children, onClose }: { kind: 'ok' | 'error'; children: ReactNode; onClose?: () => void }) {
+  const Icon = kind === 'ok' ? CheckCircle2 : AlertCircle;
+  return (
+    <div
+      role={kind === 'ok' ? 'status' : 'alert'}
+      className={`animate-aparece flex items-start gap-3 px-4 py-3 rounded-xl border text-sm shrink-0 ${
+        kind === 'ok' ? 'bg-[#143420] border-[#3f8f4c] text-[#dcf7dc]' : 'bg-[#3b1420] border-[#c8495c] text-[#ffe1e4]'
+      }`}
+    >
+      <Icon className="w-5 h-5 shrink-0" />
+      <div className="flex-1 min-w-0 select-text break-words">{children}</div>
+      {onClose && (
+        <button onClick={onClose} aria-label="Cerrar aviso" className="shrink-0 opacity-80 hover:opacity-100">
+          <X className="w-5 h-5" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function Switch({ checked, onChange, label, text }: { checked: boolean; onChange: (v: boolean) => void; label: string; text?: string }) {
+  return (
+    <label className="flex items-center justify-between gap-6 py-2.5 cursor-pointer">
+      <span className="min-w-0">
+        <span className="block text-sm font-bold">{label}</span>
+        {text && <span className="block text-[13px] text-suave mt-0.5">{text}</span>}
+      </span>
+      <input type="checkbox" role="switch" className="peer sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <span
+        aria-hidden
+        className="relative w-12 h-7 rounded-full shrink-0 border-2 border-linea bg-noche transition peer-checked:bg-[#3b8a25] peer-checked:border-verde peer-focus-visible:outline-3 peer-focus-visible:outline-cian after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-5"
+      />
+    </label>
+  );
+}
+
+export function Segmented<T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+}: {
+  value: T;
+  options: { id: T; label: string }[];
+  onChange: (v: T) => void;
+  label: string;
+}) {
+  return (
+    <div role="group" aria-label={label} className="inline-flex p-1 gap-1 rounded-xl bg-[#071127] border border-linea">
+      {options.map((o) => (
+        <button
+          key={o.id}
+          aria-pressed={value === o.id}
+          onClick={() => onChange(o.id)}
+          className={`px-3.5 py-1.5 rounded-lg text-[13px] font-bold transition ${
+            value === o.id ? 'bg-panel-2 text-white' : 'text-suave hover:text-white'
+          }`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Ventana de confirmación: una sola pregunta y dos botones. */
+export function Confirm({
+  title,
+  text,
+  action,
+  onConfirm,
+  onCancel,
+}: {
+  title: string;
+  text: string;
+  action: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    ref.current?.showModal();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      onCancel={onCancel}
+      className="panel m-auto w-[min(27rem,90vw)] p-6 text-texto backdrop:bg-noche/75 animate-aparece"
+    >
+      <h2 className="font-display text-xl font-extrabold">{title}</h2>
+      <p className="text-sm text-suave mt-2 leading-relaxed">{text}</p>
+      <div className="flex justify-end gap-2.5 mt-6">
+        <button autoFocus onClick={onCancel} className="boton">
+          Cancelar
+        </button>
+        <button onClick={onConfirm} className="boton rojo">
+          {action}
+        </button>
+      </div>
+    </dialog>
+  );
+}
+
+/** Cara del jugador, con el icono de CalvosCraft si no se puede cargar. */
+export function Head({ nick, className = 'w-10 h-10' }: { nick?: string | null; className?: string }) {
+  return (
+    <img
+      key={nick || 'sin-cuenta'}
+      src={nick ? `https://mc-heads.net/avatar/${encodeURIComponent(nick)}/64` : '/img/app-icon-64.png'}
+      alt=""
+      onError={(e) => {
+        e.currentTarget.onerror = null;
+        e.currentTarget.src = '/img/app-icon-64.png';
+      }}
+      className={`${className} rounded-lg shrink-0`}
+      style={{ imageRendering: 'pixelated' }}
+    />
+  );
+}

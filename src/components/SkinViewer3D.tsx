@@ -1,43 +1,37 @@
 import { useEffect, useRef } from 'react';
-import { SkinViewer, WalkingAnimation, IdleAnimation } from 'skinview3d';
+import { SkinViewer, IdleAnimation } from 'skinview3d';
 
 interface Props {
   skinUrl: string | null;
   model: 'classic' | 'slim';
-  animation: 'idle' | 'walk';
-  width?: number;
-  height?: number;
 }
 
-export function SkinViewer3D({
-  skinUrl,
-  model,
-  animation,
-  width = 280,
-  height = 380,
-}: Props) {
+/** El personaje en 3D: ocupa el hueco disponible y se puede girar con el ratón. */
+export function SkinViewer3D({ skinUrl, model }: Props) {
+  const boxRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewerRef = useRef<SkinViewer | null>(null);
 
   useEffect(() => {
-    if (!canvasRef.current) return;
-    const viewer = new SkinViewer({
-      canvas: canvasRef.current,
-      width,
-      height,
-    });
-    viewer.fov = 45;
-    viewer.zoom = 0.85;
-    viewer.autoRotate = true;
-    viewer.autoRotateSpeed = 0.45;
-    viewer.controls.enableZoom = true;
+    const box = boxRef.current;
+    if (!canvasRef.current || !box) return;
+    const viewer = new SkinViewer({ canvas: canvasRef.current, width: box.clientWidth, height: box.clientHeight });
+    viewer.fov = 40;
+    viewer.zoom = 0.88;
+    viewer.autoRotate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    viewer.autoRotateSpeed = 0.4;
+    viewer.controls.enableZoom = false;
+    viewer.animation = new IdleAnimation();
     viewerRef.current = viewer;
+    const resize = new ResizeObserver(() => viewer.setSize(box.clientWidth, box.clientHeight));
+    resize.observe(box);
 
     return () => {
+      resize.disconnect();
       viewer.dispose();
       viewerRef.current = null;
     };
-  }, [width, height]);
+  }, []);
 
   useEffect(() => {
     const viewer = viewerRef.current;
@@ -52,16 +46,9 @@ export function SkinViewer3D({
       });
   }, [skinUrl, model]);
 
-  useEffect(() => {
-    const viewer = viewerRef.current;
-    if (!viewer) return;
-    viewer.animation = animation === 'walk' ? new WalkingAnimation() : new IdleAnimation();
-  }, [animation]);
-
   return (
-    <canvas
-      ref={canvasRef}
-      className="cursor-grab active:cursor-grabbing mx-auto rounded-xl"
-    />
+    <div ref={boxRef} className="w-60 h-full max-h-96 overflow-hidden">
+      <canvas ref={canvasRef} aria-label="Tu personaje" className="cursor-grab active:cursor-grabbing" />
+    </div>
   );
 }
