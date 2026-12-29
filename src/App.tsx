@@ -83,6 +83,8 @@ export default function App() {
 
     const unlistenProgress = listen<LaunchProgress>('launch-progress', (ev) => {
       setProgress(ev.payload);
+      // Aquí y no al terminar launchGame: si el juego se cierra al instante, esa respuesta llega después del cierre
+      if (ev.payload.stage === 'running') setGameRunning(true);
     });
     const unlistenUpdate = listen<UpdaterProgress>('launcher-update-progress', (ev) => {
       setUpdateProgress(ev.payload);
@@ -122,7 +124,7 @@ export default function App() {
       if (settings) await api.saveSettings(settings);
       await api.launchGame(forceRepair);
       setLaunching(false);
-      setGameRunning(true);
+      if (!isTauri) setGameRunning(true);
       api.checkModpack().then(setModpack).catch(() => {});
     } catch (err) {
       setLaunching(false);

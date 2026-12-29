@@ -480,6 +480,7 @@ pub async fn prepare_and_launch(
         }
     });
 
+    emit("running", "¡CalvosCraft iniciado!", 1.0); // Before the thread that can announce the end
     let app_wait = app.clone();
     std::thread::spawn(move || {
         let status = child.wait();
@@ -489,6 +490,5 @@ pub async fn prepare_and_launch(
         let _ = app_wait.emit("game-exit", code);
     });
 
-    emit("running", "¡CalvosCraft iniciado!", 1.0);
     Ok(pid)
 }
