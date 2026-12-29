@@ -165,7 +165,7 @@ export function SettingsPage({
         </details>
 
         <p className="text-[13px] text-claro text-center select-text">
-          Launcher {sysInfo?.launcher_version || '1.0.0'} · Modpack {modpack?.installed_version || 'sin instalar'} · Minecraft {modpack?.minecraft || '26.3'} · Fabric{' '}
+          Launcher {sysInfo?.launcher_version || '…'} · Modpack {modpack?.installed_version || 'sin instalar'} · Minecraft {modpack?.minecraft || '26.3'} · Fabric{' '}
           {modpack?.fabric_loader || '0.20.1'} · Alojado por Nubimio.com
         </p>
       </div>
