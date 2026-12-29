@@ -89,9 +89,7 @@ export function AddonsPage() {
     setInstallingId(item.project_id);
     await run(async () => {
       await api.installModrinth(kind, item.project_id);
-      return kind === 'shader'
-        ? `${item.title} está instalado. Actívalo en «Instalados».`
-        : `${item.title} está instalado. Lo tendrás la próxima vez que abras el juego.`;
+      return `${item.title} está instalado${kind === 'shader' ? ' y activado' : ''}. Lo verás la próxima vez que abras el juego.`;
     });
     setInstallingId(null);
   };
