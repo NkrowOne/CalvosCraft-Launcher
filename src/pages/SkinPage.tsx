@@ -8,6 +8,9 @@ import { Confirm, Notice, PageHeader, Segmented } from '../components/ui';
 import { api } from '../lib/api';
 import type { AccountsSnapshot, NavTab, PublicAccount, SavedSkin } from '../lib/types';
 
+/** El alto de dos tarjetas de la colección (h-61) y su separación (gap-3.5) */
+const TWO_CARDS = 'max-h-[calc(var(--spacing)*125.5)]';
+
 interface Props {
   account: PublicAccount | null;
   onUpdate: (snap: AccountsSnapshot) => void;
@@ -182,35 +185,38 @@ export function SkinPage({ account, onUpdate, onNavigate }: Props) {
       )}
 
       <div className="flex gap-5 flex-1 min-h-0">
-        <section className="panel w-[17.5rem] shrink-0 p-4 flex flex-col items-center min-h-0" aria-label="Skin en uso">
-          <div className="flex-1 min-h-0 w-full flex items-center justify-center">
-            <SkinViewer3D skinUrl={previewUrl} model={model} />
+        <section className="w-[17.5rem] shrink-0 flex flex-col gap-4 min-h-0" aria-label="Skin en uso">
+          <h2 className="font-display text-lg font-extrabold shrink-0">Skin en uso</h2>
+          <div className={`panel w-full flex-1 min-h-0 p-4 flex flex-col items-center ${TWO_CARDS}`}>
+            <div className="flex-1 min-h-0 w-full flex items-center justify-center">
+              <SkinViewer3D skinUrl={previewUrl} model={model} />
+            </div>
+            {worn && (
+              <div className="w-full mt-2">
+                <SkinName key={worn.id} name={worn.name} onRename={(name) => rename(worn.id, name)} />
+              </div>
+            )}
+            {/* Las skins de otro jugador y la de la propia cuenta ya traen sus brazos: el servidor no los cambia */}
+            {source === 'custom' && (
+              <div className="flex items-center gap-3 mt-3">
+                <span className="text-[13px] font-bold text-suave">Brazos</span>
+                <Segmented
+                  label="Brazos"
+                  value={model}
+                  onChange={handleModel}
+                  options={[
+                    { id: 'classic', label: 'Anchos' },
+                    { id: 'slim', label: 'Finos' },
+                  ]}
+                />
+              </div>
+            )}
+            {removable && (
+              <button onClick={handleClear} disabled={busy} className="boton menor mt-3">
+                <RotateCcw className="w-4 h-4" /> {account.kind === 'microsoft' ? 'Restablecer' : 'Quitar skin'}
+              </button>
+            )}
           </div>
-          {worn && (
-            <div className="w-full mt-2">
-              <SkinName key={worn.id} name={worn.name} onRename={(name) => rename(worn.id, name)} />
-            </div>
-          )}
-          {/* Las skins de otro jugador y la de la propia cuenta ya traen sus brazos: el servidor no los cambia */}
-          {source === 'custom' && (
-            <div className="flex items-center gap-3 mt-3">
-              <span className="text-[13px] font-bold text-suave">Brazos</span>
-              <Segmented
-                label="Brazos"
-                value={model}
-                onChange={handleModel}
-                options={[
-                  { id: 'classic', label: 'Anchos' },
-                  { id: 'slim', label: 'Finos' },
-                ]}
-              />
-            </div>
-          )}
-          {removable && (
-            <button onClick={handleClear} disabled={busy} className="boton menor mt-3">
-              <RotateCcw className="w-4 h-4" /> {account.kind === 'microsoft' ? 'Restablecer' : 'Quitar skin'}
-            </button>
-          )}
         </section>
 
         <section className="flex-1 min-w-0 flex flex-col gap-4 min-h-0" aria-label="Skins guardadas">
@@ -252,7 +258,7 @@ export function SkinPage({ account, onUpdate, onNavigate }: Props) {
           )}
 
           {library.length === 0 ? (
-            <div className="panel flex-1 flex flex-col items-center justify-center text-center p-8">
+            <div className={`panel flex-1 flex flex-col items-center justify-center text-center p-8 mt-11 ${TWO_CARDS}`}>
               <p className="font-display text-xl font-extrabold">No hay skins guardadas</p>
               <p className="text-sm text-suave mt-1.5">Pulsa «Añadir skin». Puedes elegir varios archivos a la vez.</p>
             </div>
@@ -266,7 +272,7 @@ export function SkinPage({ account, onUpdate, onNavigate }: Props) {
                 {library.map((item) => {
                   const active = isSameSkin(account.skin, item.skin);
                   return (
-                    <li key={item.id} className={`panel p-3 flex flex-col gap-2.5 ${active ? 'border-verde ring-1 ring-inset ring-verde' : ''}`}>
+                    <li key={item.id} className={`panel h-61 p-3 flex flex-col gap-2.5 ${active ? 'border-verde ring-1 ring-inset ring-verde' : ''}`}>
                       <button
                         onClick={() => !busy && !active && run(() => equip(item.id, item.name))}
                         aria-disabled={busy || active} // Desactivado del todo no se podría girar
