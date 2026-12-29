@@ -222,50 +222,13 @@ fn get_skin_library(state: State<'_, AppState>) -> Vec<config::SavedSkin> {
     state.data.lock().unwrap().skin_library.clone()
 }
 
+/// Several files at once. None of them is used yet: see `equip_saved_skin`.
 #[tauri::command]
-async fn set_skin_from_file(
-    state: State<'_, AppState>,
-    file_path: String,
-    variant: String,
-    name: Option<String>,
-) -> Result<(AccountsSnapshot, Vec<config::SavedSkin>), String> {
-    let active_id = state
-        .data
-        .lock()
-        .unwrap()
-        .active_account_id
-        .clone()
-        .ok_or_else(|| "Añade una cuenta para continuar.".to_string())?;
-
-    let skin_id = uuid::Uuid::new_v4().to_string();
-    let skin = skins::upload_custom_skin(&state.http, &skin_id, &file_path, &variant).await?;
-    let label = name
-        .map(|s| s.trim().to_string())
-        .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| {
-            std::path::Path::new(&file_path)
-                .file_stem()
-                .and_then(|s| s.to_str())
-                .unwrap_or("Skin personalizada")
-                .to_string()
-        });
-
+fn add_skins_from_files(state: State<'_, AppState>, file_paths: Vec<String>) -> Result<skins::AddedSkins, String> {
     let mut data = state.data.lock().unwrap();
-    let saved = config::SavedSkin {
-        id: skin_id,
-        name: label,
-        skin: skin.clone(),
-        created_at: chrono::Utc::now().timestamp(),
-    };
-    data.skin_library.insert(0, saved);
-    if let Some(acc) = data.accounts.iter_mut().find(|a| a.id == active_id) {
-        acc.skin = skin;
-    }
+    let added = skins::add_files(&mut data.skin_library, &file_paths);
     save_state(&data)?;
-    Ok((
-        AccountsSnapshot::from(&*data),
-        data.skin_library.clone(),
-    ))
+    Ok(added)
 }
 
 #[tauri::command]
@@ -289,9 +252,15 @@ async fn set_skin_from_username(
         .unwrap_or_else(|| username.trim().to_string());
 
     let mut data = state.data.lock().unwrap();
+    // The same player again: the saved one is renewed instead of repeated
+    let same = |s: &config::SavedSkin| match (&s.skin.mojang_nick, &skin.mojang_nick) {
+        (Some(a), Some(b)) => a.eq_ignore_ascii_case(b),
+        _ => false,
+    };
+    let previous = data.skin_library.iter().position(same).map(|i| data.skin_library.remove(i));
     let saved = config::SavedSkin {
         id: uuid::Uuid::new_v4().to_string(),
-        name: label,
+        name: previous.map_or(label, |s| s.name),
         skin: skin.clone(),
         created_at: chrono::Utc::now().timestamp(),
     };
@@ -306,25 +275,26 @@ async fn set_skin_from_username(
     ))
 }
 
+/// The first time a skin from a file is used, it has to be uploaded. After that the change is immediate.
 #[tauri::command]
-fn equip_saved_skin(
-    state: State<'_, AppState>,
-    skin_id: String,
-) -> Result<AccountsSnapshot, String> {
+async fn equip_saved_skin(state: State<'_, AppState>, skin_id: String) -> Result<AccountsSnapshot, String> {
+    let (active_id, chosen) = {
+        let data = state.data.lock().unwrap();
+        let active_id = data.active_account_id.clone().ok_or_else(|| "Añade una cuenta para continuar.".to_string())?;
+        let saved = data.skin_library.iter().find(|s| s.id == skin_id).ok_or_else(|| "La skin no existe.".to_string())?;
+        (active_id, saved.skin.clone())
+    };
+    let url = if chosen.source == "custom" && chosen.url.is_none() {
+        Some(skins::sign_saved(&state.http, &chosen).await?)
+    } else {
+        chosen.url
+    };
     let mut data = state.data.lock().unwrap();
-    let active_id = data
-        .active_account_id
-        .clone()
-        .ok_or_else(|| "Añade una cuenta para continuar.".to_string())?;
-    let chosen = data
-        .skin_library
-        .iter()
-        .find(|s| s.id == skin_id)
-        .ok_or_else(|| "La skin no existe.".to_string())?
-        .skin
-        .clone();
+    let saved = data.skin_library.iter_mut().find(|s| s.id == skin_id).ok_or_else(|| "La skin no existe.".to_string())?;
+    saved.skin.url = url;
+    let skin = saved.skin.clone();
     if let Some(acc) = data.accounts.iter_mut().find(|a| a.id == active_id) {
-        acc.skin = chosen;
+        acc.skin = skin;
     }
     save_state(&data)?;
     Ok(AccountsSnapshot::from(&*data))
@@ -358,7 +328,7 @@ fn rename_saved_skin(
     new_name: String,
 ) -> Result<Vec<config::SavedSkin>, String> {
     let clean = new_name.trim();
-    if clean.is_empty() || clean.len() > 32 {
+    if clean.is_empty() || clean.chars().count() > skins::MAX_NAME {
         return Err("El nombre debe tener entre 1 y 32 caracteres.".into());
     }
     let mut data = state.data.lock().unwrap();
@@ -698,7 +668,7 @@ pub fn run() {
             start_microsoft_login,
             poll_microsoft_login,
             get_skin_library,
-            set_skin_from_file,
+            add_skins_from_files,
             set_skin_from_username,
             equip_saved_skin,
             clear_skin,

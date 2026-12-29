@@ -15,6 +15,14 @@ export interface SavedSkin {
   created_at: number;
 }
 
+export interface AddedSkins {
+  library: SavedSkin[];
+  /** La skin guardada de cada archivo, nueva o no */
+  ids: string[];
+  repeated: number;
+  errors: string[];
+}
+
 export interface PublicAccount {
   id: string;
   username: string;

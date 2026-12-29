@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import type {
   AccountsSnapshot,
+  AddedSkins,
   DeviceCodeInfo,
   GameState,
   InstalledAddon,
@@ -287,12 +288,7 @@ export const api = {
     isTauri
       ? invoke<SavedSkin[]>('get_skin_library')
       : Promise.resolve([...mockSkinLibrary]),
-  setSkinFromFile: (filePath: string, variant: string, name?: string | null) =>
-    invoke<[AccountsSnapshot, SavedSkin[]]>('set_skin_from_file', {
-      filePath,
-      variant,
-      name: name ?? null,
-    }),
+  addSkinsFromFiles: (filePaths: string[]) => invoke<AddedSkins>('add_skins_from_files', { filePaths }),
   setSkinFromUsername: (username: string, name?: string | null) =>
     isTauri
       ? invoke<[AccountsSnapshot, SavedSkin[]]>('set_skin_from_username', {

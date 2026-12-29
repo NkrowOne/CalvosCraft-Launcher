@@ -397,6 +397,7 @@ dependencies = [
  "futures-util",
  "hex",
  "md-5",
+ "png",
  "reqwest 0.12.28",
  "semver",
  "serde",
