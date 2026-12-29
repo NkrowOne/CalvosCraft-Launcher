@@ -201,6 +201,7 @@ export function AddonsPage() {
                           onError={(e) => {
                             e.currentTarget.onerror = null;
                             e.currentTarget.src = '/img/app-icon-64.png';
+                            e.currentTarget.classList.remove('rounded-xl');
                           }}
                           className="w-14 h-14 rounded-xl object-cover shrink-0"
                         />

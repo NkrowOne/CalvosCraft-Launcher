@@ -149,6 +149,9 @@ export function CopyAddress({
   );
 }
 
+/** Solo para la cara: el icono ya trae sus esquinas y su marco, y redondeado otra vez se corta. */
+const FACE = ['rounded-lg', '[image-rendering:pixelated]'];
+
 /** Cara del jugador, con el icono de CalvosCraft si no se puede cargar. */
 export function Head({ nick, className = 'w-10 h-10' }: { nick?: string | null; className?: string }) {
   return (
@@ -159,9 +162,9 @@ export function Head({ nick, className = 'w-10 h-10' }: { nick?: string | null; 
       onError={(e) => {
         e.currentTarget.onerror = null;
         e.currentTarget.src = '/img/app-icon-64.png';
+        e.currentTarget.classList.remove(...FACE);
       }}
-      className={`${className} rounded-lg shrink-0`}
-      style={{ imageRendering: 'pixelated' }}
+      className={`${className} shrink-0 ${nick ? FACE.join(' ') : ''}`}
     />
   );
 }
