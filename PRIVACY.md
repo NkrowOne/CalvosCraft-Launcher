@@ -11,16 +11,17 @@
 ### 1. Datos que recopilamos
 **CalvosCraft Launcher no recopila, vende ni comparte datos personales, telemetría ni estadísticas de uso.**
 
-Todos los ajustes del usuario, la biblioteca local de skins y los tokens de sesión se almacenan **exclusivamente en el dispositivo local del usuario** (`%LOCALAPPDATA%\gg.calvos.CalvosCraftLauncher`).
+Todos los ajustes del usuario, la biblioteca local de skins y las credenciales se almacenan **exclusivamente en el dispositivo local del usuario** (en Windows, `%LOCALAPPDATA%\calvos\CalvosCraftLauncher`).
 
 ### 2. Conexiones de red necesarias para el funcionamiento
 Para descargar el juego, los complementos y conectar al servidor comunitario, la aplicación realiza únicamente peticiones directas a los siguientes servicios externos cuando el usuario lo solicita:
 
 - **Servidor comunitario CalvosCraft (`minecraft.calvos.gg`)**: consulta del estado del servidor y descarga del manifiesto/modpack oficial.
-- **Microsoft / Xbox Live / Mojang APIs**: únicamente si el usuario elige iniciar sesión con su cuenta de Microsoft o descargar archivos oficiales de Minecraft.
+- **Microsoft / Xbox Live / Mojang APIs**: inicio de sesión con una cuenta de Microsoft, descarga de los archivos oficiales de Minecraft, copia de la skin de otro jugador y comprobación de que un nombre nuevo no pertenece a una cuenta oficial.
 - **Fabric Meta (`meta.fabricmc.net`) y Eclipse Adoptium (`api.adoptium.net`)**: descarga de Fabric Loader y Java Runtime.
 - **Modrinth (`api.modrinth.com`)**: búsqueda y descarga opcional de shaders, paquetes de recursos y mods de cliente.
 - **MineSkin (`api.mineskin.org`)**: únicamente cuando el usuario sube manualmente un archivo `.png` de skin para generar una textura pública.
+- **MC Heads (`mc-heads.net`)**: imágenes de las skins, a partir del nombre del jugador.
 - **GitHub Releases (`api.github.com` / `github.com`)**: comprobación y descarga de actualizaciones del propio launcher.
 
 ### 3. Almacenamiento y eliminación de datos
@@ -41,10 +42,11 @@ All launcher settings, saved skin libraries, and session credentials are stored 
 ### 2. Network Requests
 To function as a game modpack manager, the application connects only to the following services when initiated by the user:
 - **CalvosCraft community server (`minecraft.calvos.gg`)** for server status and modpack updates.
-- **Microsoft / Xbox Live / Mojang** when the user signs in with a Microsoft account or downloads official game files.
+- **Microsoft / Xbox Live / Mojang** to sign in with a Microsoft account, download official game files, copy another player's skin, and check that a new name does not belong to an official account.
 - **Fabric Meta & Eclipse Adoptium** for Fabric Loader and Java Runtime downloads.
 - **Modrinth** for optional client-side shaders, resource packs, and mods.
 - **MineSkin** only when the user explicitly uploads a custom skin PNG file.
+- **MC Heads** for skin previews, based on player names.
 - **GitHub Releases** to check for and download launcher updates.
 
 ### 3. Data Deletion
