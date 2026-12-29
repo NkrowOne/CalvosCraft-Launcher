@@ -1,5 +1,8 @@
 ; Aspecto del instalador de Windows. Se incluye antes de crear las páginas.
 
+; El editor, en Propiedades > Detalles. El aviso de Windows al abrirlo solo lee la firma digital.
+VIAddVersionKey "CompanyName" "Calvos Inc."
+
 ; El azul de las imágenes, para que la cabecera y el lateral no tengan corte
 !define MUI_BGCOLOR "0D1628"
 !define MUI_TEXTCOLOR "F1F5FD"
