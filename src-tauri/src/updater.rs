@@ -1,5 +1,7 @@
+use crate::config::UpdateChannel;
 use crate::net::{download, with_suffix, Hash};
 use reqwest::Client;
+use semver::Version;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io;
@@ -45,6 +47,8 @@ pub struct UpdaterProgress {
 #[derive(Debug, Deserialize)]
 struct GhRelease {
     tag_name: String,
+    #[serde(default)]
+    draft: bool,
     body: Option<String>,
     html_url: String,
     assets: Vec<GhAsset>,
@@ -58,18 +62,29 @@ struct GhAsset {
     digest: Option<String>,
 }
 
-fn parse_semver(v: &str) -> (u32, u32, u32) {
-    let clean = v.trim().trim_start_matches('v').split('-').next().unwrap_or("0.0.0");
-    let mut parts = clean.split('.').map(|s| s.parse::<u32>().unwrap_or(0));
-    (
-        parts.next().unwrap_or(0),
-        parts.next().unwrap_or(0),
-        parts.next().unwrap_or(0),
-    )
+/// Only the launcher's own tags: `v1.2.0` or `v1.2.0-beta.1`. The modpack is published in the same place
+/// with others.
+fn tag_version(tag: &str) -> Option<Version> {
+    let version = Version::parse(tag.strip_prefix('v')?).ok()?;
+    let known = version.pre.is_empty() || version.pre.as_str().starts_with("beta.");
+    (known && version.build.is_empty()).then_some(version)
 }
 
 fn is_newer(latest: &str, current: &str) -> bool {
-    parse_semver(latest) > parse_semver(current)
+    match (Version::parse(latest), Version::parse(current)) {
+        (Ok(latest), Ok(current)) => latest > current,
+        _ => false,
+    }
+}
+
+/// The highest version, beta or not: whoever tests a beta also receives the stable version that follows it.
+fn newest(releases: Vec<GhRelease>) -> Option<GhRelease> {
+    releases
+        .into_iter()
+        .filter(|r| !r.draft)
+        .filter_map(|r| Some((tag_version(&r.tag_name)?, r)))
+        .max_by(|a, b| a.0.cmp(&b.0))
+        .map(|(_, r)| r)
 }
 
 /// Only one way of updating in each system. The Windows installer would leave a second copy in another folder.
@@ -96,17 +111,38 @@ fn pick_update(rel: &GhRelease, suffix: &str) -> Option<Update> {
     })
 }
 
-pub async fn check_for_update(client: &Client) -> Result<(LauncherUpdateInfo, Option<Update>), String> {
-    let current = env!("CARGO_PKG_VERSION").to_string();
-    let url = format!("https://api.github.com/repos/{REPO}/releases/latest");
+async fn find_release(client: &Client, channel: UpdateChannel) -> Result<Option<GhRelease>, String> {
+    let failed = |e: String| format!("No se han podido comprobar las actualizaciones: {e}");
+    // GitHub never gives a prerelease as the latest, so the stable channel cannot see the betas
+    let path = match channel {
+        UpdateChannel::Stable => "releases/latest",
+        UpdateChannel::Beta => "releases?per_page=100",
+    };
     let resp = client
-        .get(&url)
+        .get(format!("https://api.github.com/repos/{REPO}/{path}"))
         .header("Accept", "application/vnd.github+json")
         .send()
         .await
-        .map_err(|e| format!("No se han podido comprobar las actualizaciones: {e}"))?;
-
+        .map_err(|e| failed(e.to_string()))?;
     if resp.status().as_u16() == 404 {
+        return Ok(None);
+    }
+    if !resp.status().is_success() {
+        return Err(failed(resp.status().to_string()));
+    }
+    match channel {
+        UpdateChannel::Stable => resp.json().await.map(Some),
+        UpdateChannel::Beta => resp.json().await.map(newest),
+    }
+    .map_err(|e| failed(e.to_string()))
+}
+
+pub async fn check_for_update(
+    client: &Client,
+    channel: UpdateChannel,
+) -> Result<(LauncherUpdateInfo, Option<Update>), String> {
+    let current = env!("CARGO_PKG_VERSION").to_string();
+    let Some(rel) = find_release(client, channel).await? else {
         let info = LauncherUpdateInfo {
             current_version: current.clone(),
             latest_version: current,
@@ -115,22 +151,12 @@ pub async fn check_for_update(client: &Client) -> Result<(LauncherUpdateInfo, Op
             html_url: format!("https://github.com/{REPO}/releases"),
         };
         return Ok((info, None));
-    }
+    };
 
-    if !resp.status().is_success() {
-        return Err(format!("No se han podido comprobar las actualizaciones: {}", resp.status()));
-    }
-
-    let rel: GhRelease = resp
-        .json()
-        .await
-        .map_err(|e| format!("No se han podido comprobar las actualizaciones: {e}"))?;
-
-    let latest = rel.tag_name.trim_start_matches('v').to_string();
     let update = pick_update(&rel, asset_suffix()).filter(|u| is_newer(&u.version, &current));
     let info = LauncherUpdateInfo {
         current_version: current,
-        latest_version: latest,
+        latest_version: rel.tag_name.trim_start_matches('v').to_string(),
         update_available: update.is_some(),
         release_notes: rel.body.unwrap_or_default(),
         html_url: rel.html_url,
@@ -292,7 +318,7 @@ mod tests {
             browser_download_url: format!("https://github.com/{name}"),
             digest: digest.map(Into::into),
         };
-        let release = |assets| GhRelease { tag_name: "v1.2.0".into(), body: None, html_url: String::new(), assets };
+        let release = |assets| GhRelease { tag_name: "v1.2.0".into(), draft: false, body: None, html_url: String::new(), assets };
         let setup = || asset("CalvosCraft.Launcher_1.2.0_x64-setup.exe", Some("sha256:aa"));
         let zip = "CalvosCraft-Launcher-Windows-Portable.zip";
         assert!(pick_update(&release(vec![setup()]), "Windows-Portable.zip").is_none());
@@ -300,5 +326,23 @@ mod tests {
         let update = pick_update(&release(vec![setup(), asset(zip, Some("sha256:bb"))]), "Windows-Portable.zip").unwrap();
         assert_eq!((update.version.as_str(), update.name.as_str()), ("1.2.0", zip));
         assert!(is_newer("1.10.0", "1.9.9") && !is_newer("1.0.0", "1.0.0"));
+    }
+
+    #[test]
+    fn the_beta_channel_takes_the_highest_version_of_the_launcher() {
+        let release = |tag: &str, draft| GhRelease {
+            tag_name: tag.into(),
+            draft,
+            body: None,
+            html_url: String::new(),
+            assets: vec![],
+        };
+        let found = |tags: &[&str]| newest(tags.iter().map(|t| release(t, false)).collect()).map(|r| r.tag_name);
+        assert_eq!(found(&["modpack-9.0.0", "v1.1.0", "v1.2.0-beta.2", "v1.2.0-beta.10"]).unwrap(), "v1.2.0-beta.10");
+        assert_eq!(found(&["v1.2.0-beta.2", "v1.2.0", "v1.1.5"]).unwrap(), "v1.2.0");
+        assert_eq!(found(&["modpack-9.0.0", "v3", "v3.0.0-modpack"]), None);
+        assert!(newest(vec![release("v2.0.0", true)]).is_none());
+        // On returning to the stable channel the beta stays until something newer comes out
+        assert!(!is_newer("1.1.0", "1.2.0-beta.1") && is_newer("1.2.0", "1.2.0-beta.1"));
     }
 }

@@ -638,7 +638,8 @@ pub(crate) fn read_launch_result(app: &AppHandle) {
 
 #[tauri::command]
 async fn check_launcher_update(state: State<'_, AppState>) -> Result<LauncherUpdateInfo, String> {
-    let (info, update) = updater::check_for_update(&state.http).await?;
+    let channel = state.data.lock().unwrap().settings.update_channel;
+    let (info, update) = updater::check_for_update(&state.http, channel).await?;
     *state.update.lock().unwrap() = update;
     Ok(info)
 }

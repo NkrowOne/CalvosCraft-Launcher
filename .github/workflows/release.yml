@@ -10,7 +10,42 @@ permissions:
   contents: write
 
 jobs:
+  prepare:
+    name: Check the tag
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      # Si la versión se ha creado en la web de GitHub sin marcar «pre-release», ya consta como la más
+      # reciente. Se corrige antes de compilar: con los archivos subidos, llegaría a todos los jugadores
+      - name: Keep the beta away from the stable channel
+        if: contains(github.ref_name, '-')
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release edit "$TAG" --prerelease --latest=false
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check that the tag matches the version of the launcher
+        run: |
+          version=$(jq -r .version src-tauri/tauri.conf.json)
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]]; then
+            echo "::error::La etiqueta $TAG no es válida. Usa v1.2.0 o, para una beta, v1.2.0-beta.1."
+            exit 1
+          fi
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::La etiqueta es $TAG, pero el launcher indica la versión $version."
+            exit 1
+          fi
+
   build:
+    needs: prepare
+    if: ${{ !cancelled() && needs.prepare.result != 'failure' }} # Sin etiqueta, «prepare» se omite
     strategy:
       fail-fast: false
       matrix:
@@ -89,7 +124,7 @@ jobs:
             irm https://raw.githubusercontent.com/NkrowOne/CalvosCraft-Launcher/main/installer/Instalar-CalvosCraft-Launcher.ps1 | iex
             ```
           releaseDraft: true # La publica el último trabajo, cuando ya están todos los archivos
-          prerelease: false
+          prerelease: ${{ startsWith(github.ref, 'refs/tags/v') && contains(github.ref_name, '-') }}
           args: ${{ matrix.args }}
 
       - name: Prepare Windows artifacts (Portable ZIP & SignPath bundle)
@@ -225,4 +260,9 @@ jobs:
           done
 
       - name: Publish
-        run: gh release edit "$TAG" --draft=false --latest
+        run: |
+          if [[ "$TAG" == *-* ]]; then
+            gh release edit "$TAG" --draft=false --prerelease --latest=false
+          else
+            gh release edit "$TAG" --draft=false --prerelease=false --latest
+          fi

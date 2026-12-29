@@ -114,6 +114,7 @@ const mockSettings: LauncherSettings = {
   music_enabled: true,
   music_volume: 30,
   animated_background: true,
+  update_channel: 'stable',
 };
 
 const mockShaders: InstalledAddon[] = [

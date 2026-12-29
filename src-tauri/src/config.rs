@@ -107,6 +107,15 @@ impl From<&Account> for PublicAccount {
     }
 }
 
+/// Which versions of the launcher this computer receives.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum UpdateChannel {
+    #[default]
+    Stable,
+    Beta,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct LauncherSettings {
@@ -122,6 +131,7 @@ pub struct LauncherSettings {
     pub music_enabled: bool,
     pub music_volume: u8,
     pub animated_background: bool,
+    pub update_channel: UpdateChannel,
 }
 
 impl Default for LauncherSettings {
@@ -138,6 +148,7 @@ impl Default for LauncherSettings {
             music_enabled: true,
             music_volume: 30,
             animated_background: true,
+            update_channel: UpdateChannel::Stable,
         }
     }
 }
@@ -302,6 +313,7 @@ mod tests {
             assert_eq!(data.accounts[0].password.as_deref(), Some("cla1234"));
             assert_eq!(data.accounts[1].refresh_token.as_deref(), Some("renovar"));
             assert_eq!((data.settings.ram_mb, data.settings.music_volume), (5120, 30));
+            assert_eq!(data.settings.update_channel, UpdateChannel::Stable);
             save_state_to(&path, &data).unwrap();
             let raw = fs::read_to_string(&path).unwrap();
             assert!(!raw.contains("cla1234") && !raw.contains("renovar") && !raw.contains("\"acceso\""));

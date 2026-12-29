@@ -21,6 +21,8 @@ import type {
   NavTab,
   ServerStatus,
   SystemInfo,
+  UpdateChannel,
+  UpdateCheck,
   UpdaterProgress,
 } from './lib/types';
 
@@ -37,6 +39,27 @@ export default function App() {
 
   const [launcherUpdate, setLauncherUpdate] = useState<LauncherUpdateInfo | null>(null);
   const [updateProgress, setUpdateProgress] = useState<UpdaterProgress | null>(null);
+  const [updateCheck, setUpdateCheck] = useState<UpdateCheck>('idle');
+  const updateVersion = useRef<string | null>(null); // La que se ofrece: los avisos de otra se ignoran
+  const checkNumber = useRef(0);
+
+  const checkForUpdates = async () => {
+    const mine = ++checkNumber.current;
+    setUpdateCheck('checking');
+    try {
+      const info = await api.checkLauncherUpdate();
+      if (mine !== checkNumber.current) return;
+      updateVersion.current = info.update_available ? info.latest_version : null;
+      setLauncherUpdate(info.update_available ? info : null);
+      setUpdateProgress(null);
+      setUpdateCheck(info.update_available ? 'idle' : 'latest');
+      if (info.update_available) await api.downloadLauncherUpdate();
+    } catch {
+      if (mine !== checkNumber.current) return;
+      setUpdateProgress(null);
+      setUpdateCheck('failed');
+    }
+  };
 
   const [launching, setLaunching] = useState(false);
   const [gameRunning, setGameRunning] = useState(false);
@@ -65,15 +88,7 @@ export default function App() {
 
     // Auto-check and automatically download newer launcher versions in the background
     if (isTauri) {
-      api
-        .checkLauncherUpdate()
-        .then((info) => {
-          if (info.update_available) {
-            setLauncherUpdate(info);
-            api.downloadLauncherUpdate().catch(() => setUpdateProgress(null));
-          }
-        })
-        .catch(() => {});
+      checkForUpdates();
     }
 
     const refreshPing = () => api.getServerStatus().then(setServer).catch(() => {});
@@ -93,7 +108,7 @@ export default function App() {
       }
     });
     const unlistenUpdate = listen<UpdaterProgress>('launcher-update-progress', (ev) => {
-      setUpdateProgress(ev.payload);
+      if (ev.payload.version === updateVersion.current) setUpdateProgress(ev.payload);
     });
     const unlistenAccounts = listen<AccountsSnapshot>('accounts-changed', (ev) => setAccounts(ev.payload));
     const showEnd = (crashed: boolean) => {
@@ -179,6 +194,21 @@ export default function App() {
     saveTimer.current = window.setTimeout(() => {
       api.saveSettings(next).catch((err) => setLaunchError(String(err)));
     }, 250);
+  };
+
+  // Se guarda antes de buscar: el programa lee el canal de los ajustes guardados
+  const handleChangeChannel = async (update_channel: UpdateChannel) => {
+    if (!settings || settings.update_channel === update_channel) return;
+    const next = { ...settings, update_channel };
+    setSettings(next);
+    window.clearTimeout(saveTimer.current);
+    try {
+      await api.saveSettings(next);
+    } catch (err) {
+      setLaunchError(String(err));
+      return;
+    }
+    checkForUpdates();
   };
 
   const handleToggleMusic = () => {
@@ -269,7 +299,12 @@ export default function App() {
               logs={logs}
               busy={launching || gameRunning}
               showLogs={launchError !== null}
+              updateCheck={updateCheck}
+              updateVersion={launcherUpdate?.latest_version ?? null}
+              updateReady={updateProgress?.status === 'ready'}
               onSave={handleSaveSettings}
+              onChangeChannel={handleChangeChannel}
+              onCheckUpdates={checkForUpdates}
               onOpenGameFolder={handleOpenGameFolder}
               onRepairModpack={() => {
                 setTab('play');
