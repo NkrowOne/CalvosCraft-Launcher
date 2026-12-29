@@ -166,6 +166,22 @@ button:disabled {
   filter: blur(16px);
 }
 
+/* Cada pieza en su propia capa: al cambiar una, no se retoca un dibujo grande que comparten todas */
+.capa {
+  will-change: transform;
+}
+
+/* Sombra invisible: al alternarla, cada pieza se dibuja de nuevo entera */
+.frente .capa,
+.frente .saludo::before {
+  box-shadow: 0 0 0 1px rgba(6, 13, 31, 0.001);
+}
+
+.frente.redibuja .capa,
+.frente.redibuja .saludo::before {
+  box-shadow: 0 0 0 1px rgba(6, 13, 31, 0.002);
+}
+
 .quieta * {
   animation-play-state: paused !important;
 }
