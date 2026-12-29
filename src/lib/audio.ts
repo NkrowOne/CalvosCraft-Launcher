@@ -5,7 +5,7 @@
  * volumen inicial al 30% y fade-in / fade-out cortos de exactamente 0,6 s (600 ms)
  * al iniciar, pausar, silenciar o detener.
  */
-const TRACKS = ['/audio/theme.m4a', '/audio/theme-2.m4a'];
+const TRACKS = ['/audio/theme.m4a', '/audio/theme2.m4a'];
 const FADE_MS = 600;
 
 class LauncherMusicPlayer {
