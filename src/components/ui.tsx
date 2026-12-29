@@ -104,7 +104,7 @@ export function Confirm({
     <dialog
       ref={ref}
       onCancel={onCancel}
-      className="panel m-auto w-[min(27rem,90vw)] p-6 text-texto backdrop:bg-noche/75 animate-aparece"
+      className="panel m-auto w-[min(27rem,90vw)] p-6 bg-[#0d1d40]! text-texto backdrop:bg-noche/75 animate-aparece"
     >
       <h2 className="font-display text-xl font-extrabold">{title}</h2>
       <p className="text-sm text-suave mt-2 leading-relaxed">{text}</p>
