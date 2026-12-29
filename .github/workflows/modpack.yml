@@ -1,0 +1,62 @@
+name: Modpack
+
+# Copia aquí los archivos del modpack que anuncia la web (paquete, programa de Windows y ZIP) para que se descarguen
+# desde GitHub. La web cambia sus enlaces cuando encuentra «publicado.json», que por eso se sube el último.
+# La versión es preliminar: el launcher busca sus actualizaciones en la última versión normal de este repositorio.
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: modpack
+
+jobs:
+  copiar:
+    if: github.repository == 'NkrowOne/CalvosCraft-Launcher'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Copiar los archivos que falten
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          WEB: https://minecraft.calvos.gg
+        shell: bash
+        run: |
+          mkdir archivos && cd archivos
+          pedir() { curl --fail --silent --show-error --retry 3 --max-time 300 "$@"; }
+
+          if [ "$(curl --silent --output publicado.json --write-out '%{http_code}' --max-time 30 "$WEB/api/descargas.json")" != 200 ]; then
+            echo "::notice::La web no anuncia archivos: no hay nada que copiar."
+            exit 0
+          fi
+          jq --exit-status '
+            (.etiqueta | test("^modpack-[0-9A-Za-z.-]+-[0-9a-f]{8}$"))
+            and (.archivos | length > 0 and length < 10)
+            and all(.archivos[]; (.nombre | test("^[0-9A-Za-z][0-9A-Za-z._-]*$")) and .nombre != "publicado.json" and (.sha256 | test("^[0-9a-f]{64}$")))
+          ' publicado.json > /dev/null
+          etiqueta=$(jq --raw-output .etiqueta publicado.json)
+
+          if subidos=$(gh release view "$etiqueta" --json assets --jq '.assets[].name' 2> /dev/null); then
+            if grep --quiet --line-regexp publicado.json <<< "$subidos"; then
+              echo "$etiqueta ya está publicada."
+              exit 0
+            fi
+          else
+            gh release create "$etiqueta" --prerelease --latest=false --title "Modpack ${etiqueta#modpack-}" \
+              --notes "Archivos del modpack de CalvosCraft. Se descargan desde https://minecraft.calvos.gg/#modpack. Para jugar, lo más sencillo es instalar CalvosCraft Launcher."
+          fi
+
+          mapfile -t nombres < <(jq --raw-output '.archivos[].nombre' publicado.json)
+          for nombre in "${nombres[@]}"; do
+            pedir --output "$nombre" "$WEB/descargas/$nombre?origen=web"
+          done
+          jq --raw-output '.archivos[] | "\(.sha256)  \(.nombre)"' publicado.json | sha256sum --check --strict
+          gh release upload "$etiqueta" --clobber -- "${nombres[@]}"
+          gh release upload "$etiqueta" --clobber publicado.json
+          echo "::notice::Publicada $etiqueta"
