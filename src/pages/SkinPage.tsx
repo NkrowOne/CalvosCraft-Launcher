@@ -268,11 +268,11 @@ export function SkinPage({ account, onUpdate, onNavigate }: Props) {
                   return (
                     <li key={item.id} className={`panel p-3 flex flex-col gap-2.5 ${active ? 'border-verde ring-1 ring-inset ring-verde' : ''}`}>
                       <button
-                        onClick={() => run(() => equip(item.id, item.name))}
-                        disabled={busy || active}
-                        title={active ? 'En uso' : 'Usar esta skin'}
+                        onClick={() => !busy && !active && run(() => equip(item.id, item.name))}
+                        aria-disabled={busy || active} // Desactivado del todo no se podría girar
+                        title={active ? 'En uso. Arrastra para girarla' : 'Pulsa para usarla. Arrastra para girarla'}
                         aria-label={active ? `${item.name}, en uso` : `Usar ${item.name}`}
-                        className="h-32 rounded-lg flex items-center justify-center transition enabled:hover:bg-panel-2"
+                        className="h-32 rounded-lg flex items-center justify-center transition aria-disabled:cursor-default not-aria-disabled:hover:bg-panel-2"
                       >
                         <SkinRender skin={item.skin} />
                       </button>
