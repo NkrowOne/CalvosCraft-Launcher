@@ -404,7 +404,9 @@ pub async fn prepare_and_launch(
         let code = status.code().unwrap_or(-1);
         game::add_to_log(&format!("[CalvosCraft] El juego se ha cerrado (código {code})."));
         clear_launch_session(&game_dir());
-        let crashed = game::end(&open) || !(status.success() || open.was_closing(&game_dir()));
+        let report = game::end(&open);
+        let crashed = report.is_some() || !(status.success() || open.was_closing(&game_dir()));
+        crate::note_end(&app, crashed, report);
         drop(lock);
         crate::read_launch_result(&app);
         let _ = app.emit("game-exit", crashed);

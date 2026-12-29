@@ -160,3 +160,28 @@ export interface AddonPage {
   images: { small: string; large: string; title: string | null }[];
   url: string;
 }
+
+export type CrashCause = 'memory' | 'too-much-memory' | 'disk' | 'mods' | 'shader' | 'graphics' | 'files' | 'unknown';
+
+export interface Crash {
+  cause: CrashCause;
+  /** Sin contraseñas ni rutas personales, para pedir ayuda */
+  report: string;
+}
+
+export type QualityLevel = 'fast' | 'balanced' | 'high';
+
+export interface Quality {
+  /** El juego crea sus opciones la primera vez que se abre */
+  available: boolean;
+  /** null si el jugador las ha elegido una a una */
+  level: QualityLevel | null;
+}
+
+export interface NewsItem {
+  /** AAAA-MM-DD */
+  date: string;
+  title: string;
+  text: string;
+  link: string | null;
+}

@@ -95,12 +95,12 @@ impl OpenGame {
     }
 
     /// The report that Minecraft or Java leave when they fail. The exit code is lost with the old launcher.
-    fn crashed(&self, game_dir: &Path) -> bool {
+    fn crash_report(&self, game_dir: &Path) -> Option<PathBuf> {
         let since = UNIX_EPOCH + Duration::from_secs(self.started);
-        let of_this_game = |f: PathBuf| fs::metadata(f).and_then(|m| m.modified()).is_ok_and(|t| t >= since);
-        let mut reports = fs::read_dir(game_dir.join("crash-reports")).into_iter().flatten().flatten().map(|f| f.path());
-        reports.any(of_this_game)
-            || (of_this_game(game_dir.join(format!("hs_err_pid{}.log", self.pid))) && !self.was_closing(game_dir))
+        let modified = |f: PathBuf| Some((fs::metadata(&f).ok()?.modified().ok().filter(|t| *t >= since)?, f));
+        let reports = fs::read_dir(game_dir.join("crash-reports")).into_iter().flatten().flatten().map(|f| f.path());
+        let java = Some(game_dir.join(format!("hs_err_pid{}.log", self.pid))).filter(|_| !self.was_closing(game_dir));
+        reports.chain(java).filter_map(modified).max().map(|(_, f)| f)
     }
 
     /// Whether the player had already closed the game. Java can fail while it closes, for example if a font was
@@ -145,7 +145,8 @@ pub fn wait_if_asked() -> bool {
 pub enum Found {
     Nothing,
     Running(OpenGame),
-    Ended { crashed: bool },
+    /// With the report, if it failed
+    Ended(Option<PathBuf>),
 }
 
 pub fn find() -> Found {
@@ -153,17 +154,17 @@ pub fn find() -> Found {
         return Found::Nothing;
     };
     if !game.is_running() {
-        return Found::Ended { crashed: end(&game) };
+        return Found::Ended(end(&game));
     }
     game.reopen = false; // This window is already here
     game.save();
     Found::Running(game)
 }
 
-/// Forgets the game and says whether it failed.
-pub fn end(game: &OpenGame) -> bool {
+/// Forgets the game and gives its report if it failed.
+pub fn end(game: &OpenGame) -> Option<PathBuf> {
     let _ = fs::remove_file(record_file());
-    game.crashed(&game_dir())
+    game.crash_report(&game_dir())
 }
 
 /// Where the game writes its messages: a pipe would break when the launcher closes.
@@ -240,11 +241,11 @@ mod tests {
     fn only_a_report_of_this_game_means_that_it_failed() {
         let dir = folder();
         let mut game = OpenGame::new(std::process::id());
-        assert!(!game.crashed(&dir));
+        assert!(game.crash_report(&dir).is_none());
         write_atomic(&dir.join("crash-reports/crash.txt"), b"x", false).unwrap();
-        assert!(game.crashed(&dir));
+        assert_eq!(game.crash_report(&dir), Some(dir.join("crash-reports/crash.txt")));
         game.started += 3600; // The report was already there
-        assert!(!game.crashed(&dir));
+        assert!(game.crash_report(&dir).is_none());
         fs::remove_dir_all(dir).unwrap();
     }
 
@@ -254,13 +255,13 @@ mod tests {
         let mut game = OpenGame::new(std::process::id());
         let log = |text: &str| write_atomic(&dir.join("logs/latest.log"), text.as_bytes(), false).unwrap();
         write_atomic(&dir.join(format!("hs_err_pid{}.log", game.pid)), b"x", false).unwrap();
-        assert!(game.crashed(&dir)); // Without a log
+        assert!(game.crash_report(&dir).is_some()); // Without a log
         log("[20:49:53] [Render thread/INFO]: [CHAT] <Calvo> [Render thread/INFO]: Stopping!\n");
-        assert!(game.crashed(&dir)); // While playing
+        assert!(game.crash_report(&dir).is_some()); // While playing
         log("[20:50:59] [Render thread/INFO]: Stopping!\r\n[20:51:00] [Render thread/INFO]: Stopping JEI\r\n");
-        assert!(!game.crashed(&dir));
+        assert!(game.crash_report(&dir).is_none());
         write_atomic(&dir.join("crash-reports/crash.txt"), b"x", false).unwrap();
-        assert!(game.crashed(&dir)); // Minecraft itself says that it failed
+        assert!(game.crash_report(&dir).is_some()); // Minecraft itself says that it failed
         game.started += 3600; // The log is of another game
         assert!(!game.was_closing(&dir));
         fs::remove_dir_all(dir).unwrap();

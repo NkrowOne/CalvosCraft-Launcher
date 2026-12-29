@@ -22,7 +22,7 @@ Para descargar el juego, los complementos y conectar al servidor comunitario, la
 - **Modrinth (`api.modrinth.com` y `cdn.modrinth.com`)**: búsqueda, páginas con imágenes y descarga opcional de shaders, paquetes de recursos y mods de cliente. Para mostrar la página de un archivo instalado se envía su huella (SHA-512), no el archivo.
 - **MineSkin (`api.mineskin.org`)**: únicamente cuando el usuario usa por primera vez una skin añadida desde un archivo `.png`, para generar una textura pública. Las skins guardadas que no se usan no salen del dispositivo.
 - **MC Heads (`mc-heads.net`)**: imágenes de las skins, a partir del nombre del jugador.
-- **GitHub Releases (`api.github.com` / `github.com`)**: comprobación y descarga de actualizaciones del propio launcher.
+- **GitHub Releases (`api.github.com` / `github.com` / `raw.githubusercontent.com`)**: comprobación y descarga de actualizaciones del propio launcher y lectura de las novedades.
 
 ### 3. Almacenamiento y eliminación de datos
 Puedes eliminar todos los datos guardados en cualquier momento cerrando sesión desde la pestaña **Cuentas** o eliminando la carpeta local de datos de la aplicación.
@@ -47,7 +47,7 @@ To function as a game modpack manager, the application connects only to the foll
 - **Modrinth** for optional client-side shaders, resource packs, and mods, including their pages and pictures. To show the page of an installed file, its SHA-512 hash is sent, not the file.
 - **MineSkin** only when the user wears a skin added from a PNG file for the first time. Saved skins that are not used never leave the device.
 - **MC Heads** for skin previews, based on player names.
-- **GitHub Releases** to check for and download launcher updates.
+- **GitHub Releases** to check for and download launcher updates and to read the news.
 
 ### 3. Data Deletion
 Users can remove all locally stored data at any time by removing accounts in the app or deleting the local application data directory.

@@ -1,11 +1,13 @@
 mod addons;
 mod auth;
 mod config;
+mod crash;
 mod game;
 mod java;
 mod minecraft;
 mod modpack;
 mod net;
+mod quality;
 mod server_ping;
 mod skins;
 mod updater;
@@ -23,11 +25,14 @@ use modpack::ModpackStatusDto;
 use reqwest::Client;
 use serde::Serialize;
 use server_ping::ServerStatus;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use sysinfo::System;
 use tauri::{AppHandle, Emitter, Manager, State};
 use updater::{LauncherUpdateInfo, Update};
+
+const NEWS_URL: &str = "https://raw.githubusercontent.com/NkrowOne/CalvosCraft-Launcher/main/public/novedades.json";
 
 pub struct AppState {
     pub data: Mutex<LauncherData>,
@@ -38,6 +43,8 @@ pub struct AppState {
     pub playing: Arc<AtomicBool>,
     /// The last game failed and the player has not been told yet
     pub crashed: AtomicBool,
+    /// Why, until the next time it is opened
+    pub crash: Mutex<Option<crash::Crash>>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -473,6 +480,7 @@ async fn launch_game(
     force_modpack_repair: bool,
 ) -> Result<u32, String> {
     let lock = GameLock::take(&state.playing)?;
+    *state.crash.lock().unwrap() = None;
     let (mut account, settings, mut data_copy) = {
         let data = state.data.lock().unwrap();
         let active_id = data
@@ -578,6 +586,38 @@ fn get_game_state(state: State<'_, AppState>) -> GameState {
 }
 
 #[tauri::command]
+fn get_crash(state: State<'_, AppState>) -> Option<crash::Crash> {
+    state.crash.lock().unwrap().clone()
+}
+
+#[tauri::command]
+fn get_quality() -> quality::Quality {
+    quality::current()
+}
+
+/// The game writes its options when it closes: with it open, the change would be lost.
+#[tauri::command]
+async fn set_quality(state: State<'_, AppState>, level: quality::Level) -> Result<quality::Quality, String> {
+    let _lock = GameLock::take(&state.playing).map_err(|_| "Cierra el juego para cambiar la calidad.".to_string())?;
+    let data = state.data.lock().unwrap().clone();
+    quality::choose(&state.http, level, &data).await
+}
+
+#[derive(Debug, Clone, Serialize, serde::Deserialize)]
+struct News {
+    date: String,
+    title: String,
+    text: String,
+    link: Option<String>,
+}
+
+/// The news are read from the repository, so that they can change without a new version of the launcher.
+#[tauri::command]
+async fn get_news(state: State<'_, AppState>) -> Result<Vec<News>, String> {
+    net::get_json(&state.http, NEWS_URL, "las novedades").await
+}
+
+#[tauri::command]
 fn get_game_log() -> Vec<String> {
     game::read_log()
 }
@@ -587,7 +627,10 @@ fn find_game(app: &AppHandle) {
     let state = app.state::<AppState>();
     match game::find() {
         Found::Nothing => {}
-        Found::Ended { crashed } => state.crashed.store(crashed, Ordering::SeqCst),
+        Found::Ended(report) => {
+            state.crashed.store(report.is_some(), Ordering::SeqCst);
+            note_end(app, report.is_some(), report);
+        }
         Found::Running(open) => {
             let Ok(lock) = GameLock::take(&state.playing) else {
                 return;
@@ -595,7 +638,9 @@ fn find_game(app: &AppHandle) {
             let app = app.clone();
             std::thread::spawn(move || {
                 open.wait();
-                let crashed = game::end(&open);
+                let report = game::end(&open);
+                let crashed = report.is_some();
+                note_end(&app, crashed, report);
                 drop(lock);
                 read_launch_result(&app);
                 let _ = app.emit("game-exit", crashed);
@@ -604,6 +649,13 @@ fn find_game(app: &AppHandle) {
         }
     }
     auth::clear_launch_session(&game_dir()); // In case the computer went off while the game was starting
+}
+
+/// Before announcing the end, so that the window finds the explanation.
+pub(crate) fn note_end(app: &AppHandle, crashed: bool, report: Option<PathBuf>) {
+    let state = app.state::<AppState>();
+    let data = state.data.lock().unwrap().clone();
+    *state.crash.lock().unwrap() = crashed.then(|| crash::explain(report.as_deref(), &data));
 }
 
 /// When the game closes, or at the start if the launcher was closed before it.
@@ -659,6 +711,7 @@ pub fn run() {
             update: Mutex::new(None),
             playing: Arc::new(AtomicBool::new(false)),
             crashed: AtomicBool::new(false),
+            crash: Mutex::new(None),
         })
         .setup(|app| {
             find_game(app.handle());
@@ -700,6 +753,10 @@ pub fn run() {
             launch_game,
             get_game_state,
             get_game_log,
+            get_crash,
+            get_quality,
+            set_quality,
+            get_news,
             check_launcher_update,
             download_launcher_update,
             apply_launcher_update,

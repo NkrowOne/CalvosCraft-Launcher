@@ -3,6 +3,7 @@ import type {
   AccountsSnapshot,
   AddedSkins,
   AddonPage,
+  Crash,
   DeviceCodeInfo,
   GameState,
   InstalledAddon,
@@ -11,6 +12,9 @@ import type {
   MicrosoftPoll,
   ModpackStatus,
   ModrinthSearchItem,
+  NewsItem,
+  Quality,
+  QualityLevel,
   SavedSkin,
   ServerStatus,
   SystemInfo,
@@ -251,6 +255,15 @@ export const api = {
   getGameState: () =>
     isTauri ? invoke<GameState>('get_game_state') : Promise.resolve<GameState>({ running: false, crashed: false }),
   getGameLog: () => (isTauri ? invoke<string[]>('get_game_log') : Promise.resolve<string[]>([])),
+  getCrash: () => (isTauri ? invoke<Crash | null>('get_crash') : Promise.resolve(null)),
+  getQuality: () => (isTauri ? invoke<Quality>('get_quality') : Promise.resolve<Quality>({ available: true, level: 'balanced' })),
+  setQuality: (level: QualityLevel) =>
+    isTauri ? invoke<Quality>('set_quality', { level }) : Promise.resolve<Quality>({ available: true, level }),
+  /** Sin conexión, las que trae esta versión del launcher */
+  getNews: (): Promise<NewsItem[]> => {
+    const bundled = () => fetch('/novedades.json').then((r) => r.json());
+    return isTauri ? invoke<NewsItem[]>('get_news').catch(bundled) : bundled();
+  },
   openGameFolder: () => (isTauri ? invoke<void>('open_game_folder') : Promise.reject('Sin launcher')),
   getServerStatus: () =>
     isTauri
