@@ -401,7 +401,7 @@ pub async fn prepare_and_launch(
             if reopen {
                 open.reopen_at_the_end();
             }
-            app.exit(0);
+            close(&app);
             return;
         };
         // It has not got to open: the launcher is still here to say so
@@ -417,6 +417,17 @@ pub async fn prepare_and_launch(
     });
 
     Ok(pid)
+}
+
+/// Closes the launcher once the game is on screen. The window goes first, so that nothing is left behind the game
+/// while the program ends, and the program ends even if something held it back.
+fn close(app: &AppHandle) {
+    for window in app.webview_windows().values() {
+        let _ = window.hide();
+    }
+    app.exit(0);
+    std::thread::sleep(Duration::from_secs(3));
+    std::process::exit(0);
 }
 
 /// The mod deletes the session as it reads it, just before the window of the game appears.

@@ -132,6 +132,7 @@ export function Opening({ progress, opening, animated, moment, leaving }: Props)
       </div>
 
       <div aria-hidden className="telon">
+        {ready && <Motes />}
         <div className="horizonte" />
         <div className="rotulo">
           <img src="/img/logo.webp" alt="" />
