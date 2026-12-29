@@ -1,7 +1,7 @@
 /**
  * Motor de música del launcher de CalvosCraft.
- * Carga `/audio/theme.mp3` en bucle con volumen máximo al 80% por defecto (0.8 * volumen)
- * para que suene agradable y nunca moleste. Se pausa automáticamente al abrir Minecraft.
+ * Carga `/audio/theme.m4a` (AAC-LC 112 kbps normalizado a -16 LUFS, compatible con Windows/macOS/Linux)
+ * en bucle, con volumen máximo suavizado al 80% por defecto y fade-in al abrir.
  */
 class LauncherMusicPlayer {
   private audio: HTMLAudioElement | null = null;
@@ -9,14 +9,14 @@ class LauncherMusicPlayer {
   private volume = 80; // 0..100 (por defecto 80%)
   private pausedByGame = false;
   private hasTrack = false;
-  private unlocked = false;
+  private fadeTimer: number | null = null;
 
   init() {
     if (this.audio) return;
-    const el = new Audio('/audio/theme.mp3');
+    const el = new Audio('/audio/theme.m4a');
     el.loop = true;
     el.preload = 'auto';
-    el.volume = this.effectiveVolume();
+    el.volume = 0;
 
     el.addEventListener('canplaythrough', () => {
       this.hasTrack = true;
@@ -28,9 +28,8 @@ class LauncherMusicPlayer {
 
     this.audio = el;
 
-    // Desbloqueo automático al primer clic/tecla si el navegador bloqueó autoplay
+    // Desbloqueo automático al primer clic/tecla si el webview bloquea autoplay
     const unlock = () => {
-      this.unlocked = true;
       this.syncPlayback();
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('keydown', unlock);
@@ -40,16 +39,39 @@ class LauncherMusicPlayer {
   }
 
   private effectiveVolume(): number {
-    // Escala suave para que el 80% configurado sea un nivel ambiental cómodo
+    // 80% por defecto => nivel ambiental equilibrado sobre pista normalizada a -16 LUFS
     return Math.max(0, Math.min(1, (this.volume / 100) * 0.8));
+  }
+
+  private fadeTo(target: number, durationMs = 600, pauseAtZero = false) {
+    if (!this.audio) return;
+    if (this.fadeTimer) {
+      window.clearInterval(this.fadeTimer);
+      this.fadeTimer = null;
+    }
+    const start = this.audio.volume;
+    const steps = 15;
+    const stepMs = Math.max(16, Math.round(durationMs / steps));
+    let current = 0;
+
+    this.fadeTimer = window.setInterval(() => {
+      if (!this.audio) return;
+      current++;
+      const ratio = Math.min(1, current / steps);
+      this.audio.volume = Math.max(0, Math.min(1, start + (target - start) * ratio));
+      if (ratio >= 1) {
+        if (this.fadeTimer) window.clearInterval(this.fadeTimer);
+        this.fadeTimer = null;
+        if (pauseAtZero && target === 0) {
+          this.audio.pause();
+        }
+      }
+    }, stepMs);
   }
 
   configure(enabled: boolean, volume: number) {
     this.enabled = enabled;
     this.volume = Math.max(0, Math.min(100, volume));
-    if (this.audio) {
-      this.audio.volume = this.effectiveVolume();
-    }
     this.syncPlayback();
   }
 
@@ -69,12 +91,20 @@ class LauncherMusicPlayer {
   private syncPlayback() {
     if (!this.audio) return;
     if (this.enabled && !this.pausedByGame && this.volume > 0) {
-      this.audio.volume = this.effectiveVolume();
-      this.audio.play().catch(() => {
-        // Esperará al primer clic si el webview bloquea autoplay
-      });
-    } else {
-      this.audio.pause();
+      const target = this.effectiveVolume();
+      if (this.audio.paused) {
+        this.audio.volume = 0;
+        this.audio
+          .play()
+          .then(() => this.fadeTo(target, 700, false))
+          .catch(() => {
+            // Esperará al primer clic si el webview bloquea autoplay
+          });
+      } else {
+        this.fadeTo(target, 250, false);
+      }
+    } else if (!this.audio.paused) {
+      this.fadeTo(0, 350, true);
     }
   }
 }
