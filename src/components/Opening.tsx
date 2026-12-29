@@ -79,9 +79,12 @@ const SIGN = { x: 0.5, y: 552 / 1050, width: 725 / 1680 };
 function landing(): React.CSSProperties {
   const view = document.querySelector('.avance')?.getBoundingClientRect();
   const stage = document.querySelector('.apertura')?.getBoundingClientRect();
+  const push = document.querySelector('.empuje');
   const logo = document.querySelector<HTMLElement>('.rotulo');
-  if (!view || !stage || !logo) return {};
-  const [x, y] = [view.x + view.width * SIGN.x - stage.x, view.y + view.height * SIGN.y - stage.y];
+  if (!view || !stage || !push || !logo) return {};
+  // Si el juego se abre enseguida, la escena aún se está apartando del menú lateral: ese desvío desaparece y no cuenta
+  const shift = new DOMMatrix(getComputedStyle(push).transform).m41;
+  const [x, y] = [view.x - shift + view.width * SIGN.x - stage.x, view.y + view.height * SIGN.y - stage.y];
   return {
     '--dx': `${stage.width / 2 - x}px`,
     '--dy': `${stage.height * 0.4 - y}px`, // El 48 % de .rotulo, menos lo que sube
