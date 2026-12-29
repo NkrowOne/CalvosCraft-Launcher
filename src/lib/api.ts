@@ -250,7 +250,7 @@ export const api = {
           os: 'windows',
           arch: 'x86_64',
           game_dir: 'C:\\Users\\Jugador\\AppData\\Local\\CalvosCraftLauncher\\instance',
-          launcher_version: '1.3.0',
+          launcher_version: '1.3.0-beta.3',
         }),
   getGameState: () =>
     isTauri ? invoke<GameState>('get_game_state') : Promise.resolve<GameState>({ running: false, crashed: false }),
@@ -406,8 +406,8 @@ export const api = {
     isTauri
       ? invoke<LauncherUpdateInfo>('check_launcher_update')
       : Promise.resolve<LauncherUpdateInfo>({
-          current_version: '1.3.0',
-          latest_version: '1.3.0',
+          current_version: '1.3.0-beta.3',
+          latest_version: '1.3.0-beta.3',
           update_available: false,
           release_notes: '',
           html_url: 'https://github.com/NkrowOne/CalvosCraft-Launcher/releases',
