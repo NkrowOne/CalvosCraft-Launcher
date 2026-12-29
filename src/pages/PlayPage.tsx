@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Play, RotateCw, ScrollText } from 'lucide-react';
 import { Scene, type Place } from '../components/Scene';
 import { Head, Notice } from '../components/ui';
@@ -38,7 +38,7 @@ function ServerPill({ server }: { server: ServerStatus | null }) {
   const players = server?.sample_players || [];
   const text = !server ? 'Comprobando servidor…' : server.online ? 'Servidor disponible' : 'Servidor no disponible';
   return (
-    <div className="inline-flex items-center gap-3 h-11 px-4 rounded-xl bg-noche/85 border border-linea text-sm font-bold">
+    <div className="capa inline-flex items-center gap-3 h-11 px-4 rounded-xl bg-noche/85 border border-linea text-sm font-bold">
       <span
         aria-hidden
         className={`w-3 h-3 rounded-full ${!server ? 'bg-suave animate-pulse' : server.online ? 'bg-verde' : 'bg-rojo'}`}
@@ -90,6 +90,30 @@ function Preparing({ progress }: { progress: LaunchProgress }) {
   );
 }
 
+/**
+ * Vuelve a dibujar los textos y botones de la portada. Si la tarjeta gráfica pierde un trozo de lo ya dibujado,
+ * el navegador no se entera y el hueco se queda ahí hasta que algo cambia encima.
+ */
+function useRedraw() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const redraw = () => {
+      if (!document.hidden) ref.current?.classList.toggle('redibuja');
+    };
+    const timer = window.setInterval(redraw, 30_000);
+    window.addEventListener('focus', redraw);
+    window.addEventListener('resize', redraw);
+    document.addEventListener('visibilitychange', redraw);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', redraw);
+      window.removeEventListener('resize', redraw);
+      document.removeEventListener('visibilitychange', redraw);
+    };
+  }, []);
+  return ref;
+}
+
 export function PlayPage({
   account,
   server,
@@ -105,6 +129,7 @@ export function PlayPage({
   onDismissError,
 }: Props) {
   const [place, setPlace] = useState<Place>('ciudad');
+  const front = useRedraw();
   // Para que el saludo quepa entero en la ventana más pequeña
   const longName = (account?.username.length ?? 0) > 12;
   const firstTime = Boolean(modpack && !modpack.installed_version);
@@ -126,7 +151,7 @@ export function PlayPage({
     <div className="relative h-full overflow-hidden">
       <Scene place={place} animated={animated} paused={gameRunning} />
 
-      <div className="relative h-full flex flex-col justify-between p-7">
+      <div ref={front} className="frente relative h-full flex flex-col justify-between p-7">
         <div className="flex justify-end">
           <ServerPill server={server} />
         </div>
@@ -148,7 +173,7 @@ export function PlayPage({
           )}
 
           <div className="flex items-end justify-between gap-8">
-            <div className="saludo min-w-0 flex-1 max-w-[34rem]">
+            <div className="saludo capa min-w-0 flex-1 max-w-[34rem]">
               <h1
                 className={`font-display font-extrabold leading-tight tracking-tight truncate ${longName ? 'text-[2rem]' : 'text-[2.6rem]'}`}
               >
@@ -177,7 +202,7 @@ export function PlayPage({
                     key={p.id}
                     onClick={() => setPlace(p.id)}
                     aria-pressed={p.id === place}
-                    className={`relative w-34 h-19 rounded-xl overflow-hidden border-2 transition ${
+                    className={`capa relative w-34 h-19 rounded-xl overflow-hidden border-2 transition ${
                       p.id === place ? 'border-oro' : 'border-white/35 hover:border-white'
                     }`}
                   >
