@@ -146,9 +146,13 @@ button:disabled {
     linear-gradient(180deg, rgba(6, 13, 31, 0.22) 0%, transparent 20%, transparent 50%, rgba(6, 13, 31, 0.68) 82%, rgba(6, 13, 31, 0.88) 100%);
 }
 
-.quieta,
 .quieta * {
   animation-play-state: paused !important;
+}
+
+.fija,
+.fija * {
+  animation: none !important;
 }
 
 @keyframes funde {

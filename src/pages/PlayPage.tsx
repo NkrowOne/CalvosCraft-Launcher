@@ -119,7 +119,7 @@ export function PlayPage({
 
   return (
     <div className="relative h-full overflow-hidden">
-      <Scene place={place} paused={gameRunning || !animated} />
+      <Scene place={place} animated={animated} paused={gameRunning} />
 
       <div className="relative h-full flex flex-col justify-between p-7">
         <div className="flex justify-end">

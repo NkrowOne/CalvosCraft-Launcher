@@ -13,8 +13,9 @@ const MOTES = Array.from({ length: 26 }, (_, i) => ({
 }));
 
 /** El fondo de la portada, por capas: cielo, nubes, ciudad, haces de luz, motas y grano de película. */
-export function Scene({ place, paused }: { place: Place; paused: boolean }) {
+export function Scene({ place, animated, paused }: { place: Place; animated: boolean; paused: boolean }) {
   const [away, setAway] = useState(false);
+  const [shown, setShown] = useState<Place | null>(null);
 
   // En segundo plano no se anima, para no gastar mientras se juega o se usa otro programa
   useEffect(() => {
@@ -29,9 +30,17 @@ export function Scene({ place, paused }: { place: Place; paused: boolean }) {
     };
   }, []);
 
+  // Si se detuviera mientras aparece, la portada quedaría a oscuras
+  useEffect(() => {
+    const timer = setTimeout(() => setShown(place), 2000);
+    return () => clearTimeout(timer);
+  }, [place]);
+
+  const still = (paused || away) && shown === place;
+  const state = !animated ? 'fija' : still ? 'quieta' : '';
   const layer = (name: string) => `/img/fondos/${place}-${name}.webp`;
   return (
-    <div key={place} aria-hidden className={`escena ${place} ${paused || away ? 'quieta' : ''}`}>
+    <div key={place} aria-hidden className={`escena ${place} ${state}`}>
       <img src={layer('cielo')} alt="" />
       <img src={layer('nubes')} alt="" className="nubes" />
       <div className="camara">
