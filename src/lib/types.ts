@@ -154,6 +154,7 @@ export interface AddonPage {
   /** Markdown con HTML escrito por el autor: hay que limpiarlo antes de mostrarlo */
   body: string;
   downloads: number;
+  followers: number;
   icon_url: string | null;
   updated: string | null;
   images: { small: string; large: string; title: string | null }[];
