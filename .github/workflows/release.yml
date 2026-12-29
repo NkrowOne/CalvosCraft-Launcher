@@ -62,12 +62,12 @@ jobs:
           releaseName: 'CalvosCraft Launcher v__VERSION__'
           releaseBody: |
             ## CalvosCraft Launcher
-            - Actualización automática del modpack de **CalvosCraft** (`calvos.gg`, Minecraft 26.3 Fabric)
-            - Cuenta **Microsoft** (autologin) y **Cuenta CalvosCraft** (sin escribir `/login`)
-            - Visor de **Skin 3D** con subida directa visible para todos en el servidor
+            - Actualización automática del modpack de **CalvosCraft** (`minecraft.calvos.gg`, Minecraft 26.3 Fabric) y del propio launcher
+            - Cuenta **Microsoft** (autologin) y **Cuenta CalvosCraft** (auto-registro y auto-login sin `/register` ni `/login`)
+            - **Biblioteca de Skins 3D** visible para todos (Java y Bedrock)
             - Gestor de **Shaders (Iris)**, **Texturas** y **Mods opcionales de cliente**
 
-            ### Instalación rápida en Windows (sin aviso de firma de Microsoft)
+            ### Instalación rápida en Windows
             Abre PowerShell y pega:
             ```powershell
             irm https://raw.githubusercontent.com/NkrowOne/CalvosCraft-Launcher/main/installer/Instalar-CalvosCraft-Launcher.ps1 | iex
@@ -76,14 +76,103 @@ jobs:
           prerelease: false
           args: ${{ matrix.args }}
 
-      - name: Package Windows Portable ZIP (for frictionless PowerShell installer)
+      - name: Prepare Windows artifacts (Portable ZIP & SignPath bundle)
         if: matrix.platform == 'windows-latest'
         shell: pwsh
         run: |
           $OutZip = "CalvosCraft-Launcher-Windows-Portable.zip"
           Compress-Archive -Path "src-tauri/target/release/calvoscraft-launcher.exe" -DestinationPath $OutZip -Force
+
+          New-Item -ItemType Directory -Force -Path "signpath-input" | Out-Null
+          Copy-Item "src-tauri/target/release/calvoscraft-launcher.exe" "signpath-input/"
+          $NsisExe = Get-ChildItem "src-tauri/target/release/bundle/nsis/*.exe" | Select-Object -First 1
+          if ($NsisExe) {
+            Copy-Item $NsisExe.FullName "signpath-input/"
+          }
+
           if ("${{ github.ref }}" -like "refs/tags/v*") {
             gh release upload "${{ github.ref_name }}" $OutZip --clobber
+          }
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload unsigned Windows artifacts for signing
+        if: matrix.platform == 'windows-latest' && startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-unsigned
+          path: signpath-input/*.exe
+
+  sign-windows-azure:
+    name: Sign Windows Executables (Azure Artifact Signing)
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') && secrets.AZURE_CLIENT_ID != ''
+    runs-on: windows-latest
+    steps:
+      - name: Download unsigned Windows executables
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-unsigned
+          path: unsigned
+
+      - name: Sign executables with Azure Artifact Signing
+        uses: azure/artifact-signing-action@v2
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ secrets.AZURE_SIGNING_PROFILE }}
+          files-folder: unsigned
+          files-folder-filter: '*.exe'
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+
+      - name: Publish Azure-signed Windows installer & portable ZIP to GitHub Release
+        shell: pwsh
+        run: |
+          $SignedSetup = Get-ChildItem "unsigned/*setup.exe" | Select-Object -First 1
+          $SignedApp = Get-ChildItem "unsigned/calvoscraft-launcher.exe" | Select-Object -First 1
+          if ($SignedSetup) {
+            gh release upload "${{ github.ref_name }}" $SignedSetup.FullName --clobber
+          }
+          if ($SignedApp) {
+            Compress-Archive -Path $SignedApp.FullName -DestinationPath "CalvosCraft-Launcher-Windows-Portable.zip" -Force
+            gh release upload "${{ github.ref_name }}" "CalvosCraft-Launcher-Windows-Portable.zip" --clobber
+          }
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  sign-windows:
+    name: Sign Windows Executables (SignPath Foundation)
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') && secrets.SIGNPATH_API_TOKEN != '' && secrets.AZURE_CLIENT_ID == ''
+    runs-on: windows-latest
+    steps:
+      - name: Submit signing request to SignPath.io
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ secrets.SIGNPATH_PROJECT_SLUG || 'calvoscraft-launcher' }}
+          signing-policy-slug: ${{ secrets.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          github-artifact-name: windows-unsigned
+          wait-for-completion: true
+          output-artifact-directory: signpath-signed
+
+      - name: Publish signed Windows installer & portable ZIP to GitHub Release
+        shell: pwsh
+        run: |
+          $SignedSetup = Get-ChildItem "signpath-signed/*setup.exe" | Select-Object -First 1
+          $SignedApp = Get-ChildItem "signpath-signed/calvoscraft-launcher.exe" | Select-Object -First 1
+          if ($SignedSetup) {
+            gh release upload "${{ github.ref_name }}" $SignedSetup.FullName --clobber
+          }
+          if ($SignedApp) {
+            Compress-Archive -Path $SignedApp.FullName -DestinationPath "CalvosCraft-Launcher-Windows-Portable.zip" -Force
+            gh release upload "${{ github.ref_name }}" "CalvosCraft-Launcher-Windows-Portable.zip" --clobber
           }
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
