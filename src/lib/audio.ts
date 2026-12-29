@@ -4,7 +4,10 @@
  * volumen inicial al 30% y fade-in / fade-out cortos de exactamente 0,6 s (600 ms)
  * al iniciar, pausar, silenciar o detener.
  */
+const TRACK_URL = '/audio/theme.m4a';
 const FADE_MS = 600;
+/** La pista termina con 0,7 s de silencio: se vuelve al principio antes de llegar a él. */
+const TRAILING_SILENCE_S = 0.7;
 
 class LauncherMusicPlayer {
   private audio: HTMLAudioElement | null = null;
@@ -16,7 +19,7 @@ class LauncherMusicPlayer {
 
   init() {
     if (this.audio) return;
-    const el = new Audio('/audio/theme.m4a');
+    const el = new Audio();
     el.loop = true;
     el.preload = 'auto';
     el.volume = 0;
@@ -29,7 +32,19 @@ class LauncherMusicPlayer {
       this.hasTrack = false;
     });
 
+    el.addEventListener('timeupdate', () => {
+      if (el.duration > 10 && el.seekable.length > 0 && el.currentTime >= el.duration - TRAILING_SILENCE_S) {
+        el.currentTime = 0;
+      }
+    });
+    // Con `loop` no debería llegar aquí; si llega, la música empieza otra vez
+    el.addEventListener('ended', () => {
+      el.currentTime = 0;
+      this.syncPlayback();
+    });
+
     this.audio = el;
+    void this.load(el);
 
     // Desbloqueo automático al primer clic/tecla si el webview bloquea autoplay
     const unlock = () => {
@@ -39,6 +54,20 @@ class LauncherMusicPlayer {
     };
     window.addEventListener('pointerdown', unlock);
     window.addEventListener('keydown', unlock);
+  }
+
+  /**
+   * La pista se guarda entera en memoria. Tauri no sirve trozos sueltos de un archivo, y sin eso
+   * volver al principio depende de lo que conserve cada sistema.
+   */
+  private async load(el: HTMLAudioElement) {
+    try {
+      const response = await fetch(TRACK_URL);
+      if (!response.ok) throw new Error(String(response.status));
+      el.src = URL.createObjectURL(await response.blob());
+    } catch {
+      el.src = TRACK_URL;
+    }
   }
 
   private effectiveVolume(): number {
