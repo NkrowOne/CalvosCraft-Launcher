@@ -1,0 +1,384 @@
+import { invoke } from '@tauri-apps/api/core';
+import type {
+  AccountsSnapshot,
+  DeviceCodeInfo,
+  InstalledAddon,
+  LauncherSettings,
+  ModpackStatus,
+  ModrinthSearchItem,
+  SavedSkin,
+  ServerStatus,
+  SystemInfo,
+} from './types';
+
+export const isTauri =
+  typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+
+let mockSkinLibrary: SavedSkin[] = [
+  {
+    id: 'skin-1',
+    name: 'ItsNkrow (Principal)',
+    skin: {
+      source: 'mojang',
+      url: null,
+      mojang_nick: 'ItsNkrow',
+      local_file: null,
+      variant: 'classic',
+    },
+    created_at: 1735400000,
+  },
+  {
+    id: 'skin-2',
+    name: 'Explorador Calvo',
+    skin: {
+      source: 'mojang',
+      url: null,
+      mojang_nick: 'MHF_Steve',
+      local_file: null,
+      variant: 'classic',
+    },
+    created_at: 1735390000,
+  },
+  {
+    id: 'skin-3',
+    name: 'Traje PvP',
+    skin: {
+      source: 'mojang',
+      url: null,
+      mojang_nick: 'Technoblade',
+      local_file: null,
+      variant: 'classic',
+    },
+    created_at: 1735380000,
+  },
+  {
+    id: 'skin-4',
+    name: 'Alex Aventura',
+    skin: {
+      source: 'mojang',
+      url: null,
+      mojang_nick: 'MHF_Alex',
+      local_file: null,
+      variant: 'slim',
+    },
+    created_at: 1735370000,
+  },
+];
+
+const mockAccounts: AccountsSnapshot = {
+  active_account_id: 'acc-1',
+  accounts: [
+    {
+      id: 'acc-1',
+      username: 'ItsNkrow',
+      uuid: '00000000-0000-4000-8000-000000000001',
+      kind: 'microsoft',
+      has_password: false,
+      skin: {
+        source: 'mojang',
+        url: null,
+        mojang_nick: 'ItsNkrow',
+        local_file: null,
+        variant: 'classic',
+      },
+    },
+    {
+      id: 'acc-2',
+      username: 'CalvoPro',
+      uuid: '00000000-0000-3000-8000-000000000002',
+      kind: 'calvoscraft',
+      has_password: true,
+      skin: {
+        source: 'mojang',
+        url: null,
+        mojang_nick: 'MHF_Steve',
+        local_file: null,
+        variant: 'classic',
+      },
+    },
+  ],
+};
+
+const mockSettings: LauncherSettings = {
+  ram_mb: 6144,
+  width: 1600,
+  height: 900,
+  fullscreen: false,
+  auto_connect: true,
+  close_on_launch: false,
+  java_path_override: null,
+  jvm_args: '-XX:+UseG1GC -XX:+ParallelRefProcEnabled',
+  microsoft_client_id: 'c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb',
+  music_enabled: true,
+  music_volume: 80,
+  music_pause_on_game: true,
+};
+
+const mockShaders: InstalledAddon[] = [
+  {
+    filename: 'ComplementaryUnbound_r5.4.zip',
+    path: 'shaderpacks/ComplementaryUnbound_r5.4.zip',
+    size_bytes: 512_000,
+    active: true,
+    managed_by_modpack: false,
+  },
+  {
+    filename: 'MakeUp-UltraFast-9.0.zip',
+    path: 'shaderpacks/MakeUp-UltraFast-9.0.zip',
+    size_bytes: 295_000,
+    active: false,
+    managed_by_modpack: false,
+  },
+];
+
+const mockMods: InstalledAddon[] = [
+  {
+    filename: 'calvoscraft-1.0.0.jar',
+    path: 'mods/calvoscraft-1.0.0.jar',
+    size_bytes: 1_240_000,
+    active: true,
+    managed_by_modpack: true,
+  },
+  {
+    filename: 'sodium-fabric-0.6.13+mc26.3.jar',
+    path: 'mods/sodium-fabric-0.6.13+mc26.3.jar',
+    size_bytes: 1_120_000,
+    active: true,
+    managed_by_modpack: true,
+  },
+  {
+    filename: 'iris-fabric-1.8.8+mc26.3.jar',
+    path: 'mods/iris-fabric-1.8.8+mc26.3.jar',
+    size_bytes: 2_890_000,
+    active: true,
+    managed_by_modpack: true,
+  },
+  {
+    filename: 'voicechat-fabric-26.3-2.5.30.jar',
+    path: 'mods/voicechat-fabric-26.3-2.5.30.jar',
+    size_bytes: 4_120_000,
+    active: true,
+    managed_by_modpack: true,
+  },
+];
+
+const mockModrinthCatalog: Record<string, ModrinthSearchItem[]> = {
+  shader: [
+    {
+      project_id: 'R6NEzAwj',
+      slug: 'complementary-unbound',
+      title: 'Complementary Shaders - Unbound',
+      description: 'Iluminación realista, agua cristalina y gran rendimiento con Iris.',
+      author: 'EminGT',
+      downloads: 18_400_000,
+      icon_url: null,
+      project_type: 'shader',
+    },
+    {
+      project_id: 'HVnmMxH1',
+      slug: 'complementary-reimagined',
+      title: 'Complementary Shaders - Reimagined',
+      description: 'Mantiene la estética vanilla de Minecraft con iluminación y sombras mejoradas.',
+      author: 'EminGT',
+      downloads: 14_200_000,
+      icon_url: null,
+      project_type: 'shader',
+    },
+    {
+      project_id: 'Q1vvjJYV',
+      slug: 'bsl-shaders',
+      title: 'BSL Shaders',
+      description: 'Colores cálidos, niebla volumétrica y nubes suaves personalizables.',
+      author: 'capttatsu',
+      downloads: 12_900_000,
+      icon_url: null,
+      project_type: 'shader',
+    },
+    {
+      project_id: 'izsIPI7a',
+      slug: 'makeup-ultra-fast-shaders',
+      title: 'MakeUp - Ultra Fast',
+      description: 'Shaders súper ligeros para PCs modestos con altos FPS.',
+      author: 'XavierFST',
+      downloads: 6_300_000,
+      icon_url: null,
+      project_type: 'shader',
+    },
+  ],
+  resourcepack: [
+    {
+      project_id: '1OE8wbN0',
+      slug: 'fresh-animations',
+      title: 'Fresh Animations',
+      description: 'Animaciones dinámicas y expresivas para todos los mobs de Minecraft.',
+      author: 'FreshLX',
+      downloads: 9_800_000,
+      icon_url: null,
+      project_type: 'resourcepack',
+    },
+  ],
+  mod: [
+    {
+      project_id: 'w7ThoJFB',
+      slug: 'zoomify',
+      title: 'Zoomify',
+      description: 'Zoom suave y configurable con la tecla C (100% cliente).',
+      author: 'isXander',
+      downloads: 8_400_000,
+      icon_url: null,
+      project_type: 'mod',
+    },
+  ],
+};
+
+export const api = {
+  getSystemInfo: () =>
+    isTauri
+      ? invoke<SystemInfo>('get_system_info')
+      : Promise.resolve<SystemInfo>({
+          total_ram_mb: 16384,
+          recommended_ram_mb: 6144,
+          os: 'windows',
+          arch: 'x86_64',
+          game_dir: 'C:\\Users\\Jugador\\AppData\\Local\\CalvosCraftLauncher\\instance',
+          launcher_version: '1.0.0',
+        }),
+  getServerStatus: () =>
+    isTauri
+      ? invoke<ServerStatus>('get_server_status')
+      : Promise.resolve<ServerStatus>({
+          online: true,
+          players_online: 3,
+          players_max: 10,
+          ping_ms: 26,
+          version: '26.3',
+          motd: 'CalvosCraft · Alojado por Nubimio.com',
+          sample_players: ['ItsNkrow', 'CalvoPro', 'Ivy'],
+        }),
+  getAccounts: () =>
+    isTauri ? invoke<AccountsSnapshot>('get_accounts') : Promise.resolve(mockAccounts),
+  addCalvosAccount: (username: string, password: string | null) =>
+    isTauri
+      ? invoke<AccountsSnapshot>('add_calvos_account', { username, password })
+      : Promise.resolve(mockAccounts),
+  renameCalvosAccount: (accountId: string, newUsername: string) =>
+    isTauri
+      ? invoke<AccountsSnapshot>('rename_calvos_account', { accountId, newUsername })
+      : Promise.resolve(mockAccounts),
+  selectAccount: (accountId: string) =>
+    isTauri
+      ? invoke<AccountsSnapshot>('select_account', { accountId })
+      : Promise.resolve({ ...mockAccounts, active_account_id: accountId }),
+  removeAccount: (accountId: string) =>
+    isTauri
+      ? invoke<AccountsSnapshot>('remove_account', { accountId })
+      : Promise.resolve(mockAccounts),
+  startMicrosoftLogin: () => invoke<DeviceCodeInfo>('start_microsoft_login'),
+  pollMicrosoftLogin: (deviceCode: string) =>
+    invoke<AccountsSnapshot | null>('poll_microsoft_login', { deviceCode }),
+  getSkinLibrary: () =>
+    isTauri
+      ? invoke<SavedSkin[]>('get_skin_library')
+      : Promise.resolve([...mockSkinLibrary]),
+  setSkinFromFile: (filePath: string, variant: string, name?: string | null) =>
+    invoke<[AccountsSnapshot, SavedSkin[]]>('set_skin_from_file', {
+      filePath,
+      variant,
+      name: name ?? null,
+    }),
+  setSkinFromUsername: (username: string, name?: string | null) =>
+    isTauri
+      ? invoke<[AccountsSnapshot, SavedSkin[]]>('set_skin_from_username', {
+          username,
+          name: name ?? null,
+        })
+      : (() => {
+          const item: SavedSkin = {
+            id: `skin-${Date.now()}`,
+            name: (name && name.trim()) || username.trim(),
+            skin: {
+              source: 'mojang',
+              url: null,
+              mojang_nick: username.trim(),
+              local_file: null,
+              variant: 'classic',
+            },
+            created_at: Math.floor(Date.now() / 1000),
+          };
+          mockSkinLibrary = [item, ...mockSkinLibrary];
+          mockAccounts.accounts[0].skin = item.skin;
+          return Promise.resolve<[AccountsSnapshot, SavedSkin[]]>([
+            { ...mockAccounts, accounts: [...mockAccounts.accounts] },
+            [...mockSkinLibrary],
+          ]);
+        })(),
+  equipSavedSkin: (skinId: string) =>
+    isTauri
+      ? invoke<AccountsSnapshot>('equip_saved_skin', { skinId })
+      : (() => {
+          const found = mockSkinLibrary.find((s) => s.id === skinId);
+          if (found) {
+            mockAccounts.accounts[0].skin = { ...found.skin };
+          }
+          return Promise.resolve({
+            ...mockAccounts,
+            accounts: mockAccounts.accounts.map((a) => ({ ...a })),
+          });
+        })(),
+  renameSavedSkin: (skinId: string, newName: string) =>
+    isTauri
+      ? invoke<SavedSkin[]>('rename_saved_skin', { skinId, newName })
+      : (() => {
+          mockSkinLibrary = mockSkinLibrary.map((s) =>
+            s.id === skinId ? { ...s, name: newName } : s,
+          );
+          return Promise.resolve([...mockSkinLibrary]);
+        })(),
+  deleteSavedSkin: (skinId: string) =>
+    isTauri
+      ? invoke<SavedSkin[]>('delete_saved_skin', { skinId })
+      : (() => {
+          mockSkinLibrary = mockSkinLibrary.filter((s) => s.id !== skinId);
+          return Promise.resolve([...mockSkinLibrary]);
+        })(),
+  setSkinVariant: (variant: string) =>
+    isTauri
+      ? invoke<AccountsSnapshot>('set_skin_variant', { variant })
+      : Promise.resolve(mockAccounts),
+  getLocalSkinPreview: (path: string) =>
+    invoke<string>('get_local_skin_preview', { path }),
+  getSettings: () =>
+    isTauri ? invoke<LauncherSettings>('get_settings') : Promise.resolve(mockSettings),
+  saveSettings: (settings: LauncherSettings) =>
+    isTauri ? invoke<void>('save_settings', { settings }) : Promise.resolve(),
+  checkModpack: () =>
+    isTauri
+      ? invoke<ModpackStatus>('check_modpack')
+      : Promise.resolve<ModpackStatus>({
+          installed_version: '1.0.0',
+          latest_version: '1.0.0',
+          minecraft: '26.3',
+          fabric_loader: '0.20.1',
+          update_available: false,
+          mods_count: 19,
+          size_mb: 18,
+        }),
+  listAddons: (kind: 'shader' | 'resourcepack' | 'mod') =>
+    isTauri
+      ? invoke<InstalledAddon[]>('list_addons', { kind })
+      : Promise.resolve(kind === 'shader' ? mockShaders : kind === 'mod' ? mockMods : []),
+  importAddon: (kind: 'shader' | 'resourcepack' | 'mod', path: string) =>
+    invoke<InstalledAddon>('import_addon', { kind, path }),
+  deleteAddon: (kind: 'shader' | 'resourcepack' | 'mod', filename: string) =>
+    invoke<void>('delete_addon', { kind, filename }),
+  activateShader: (filename: string | null) =>
+    isTauri ? invoke<void>('activate_shader', { filename }) : Promise.resolve(),
+  searchModrinth: (kind: 'shader' | 'resourcepack' | 'mod', query: string) =>
+    isTauri
+      ? invoke<ModrinthSearchItem[]>('search_modrinth', { kind, query })
+      : Promise.resolve(mockModrinthCatalog[kind] || []),
+  installModrinth: (kind: 'shader' | 'resourcepack' | 'mod', projectId: string) =>
+    invoke<InstalledAddon>('install_modrinth', { kind, projectId }),
+  launchGame: (forceModpackRepair = false) =>
+    invoke<number>('launch_game', { forceModpackRepair }),
+};

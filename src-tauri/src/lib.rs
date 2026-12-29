@@ -1,0 +1,596 @@
+mod addons;
+mod auth;
+mod config;
+mod java;
+mod minecraft;
+mod modpack;
+mod server_ping;
+mod skins;
+
+use addons::{InstalledAddon, ModrinthSearchItem};
+use auth::DeviceCodeInfo;
+use config::{
+    game_dir, load_state, save_state, AccountKind, LauncherData, LauncherSettings, PublicAccount,
+    SystemInfoDto, SERVER_HOST, SERVER_PORT,
+};
+use minecraft::LaunchProgress;
+use modpack::ModpackStatusDto;
+use reqwest::Client;
+use serde::Serialize;
+use server_ping::ServerStatus;
+use std::sync::Mutex;
+use sysinfo::System;
+use tauri::{AppHandle, Emitter, State};
+
+pub struct AppState {
+    pub data: Mutex<LauncherData>,
+    pub http: Client,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct AccountsSnapshot {
+    pub accounts: Vec<PublicAccount>,
+    pub active_account_id: Option<String>,
+}
+
+#[tauri::command]
+fn get_system_info() -> SystemInfoDto {
+    let mut sys = System::new();
+    sys.refresh_memory();
+    let total_mb = sys.total_memory() / (1024 * 1024);
+    let recommended = if total_mb >= 16000 {
+        6144
+    } else if total_mb >= 8000 {
+        4096
+    } else {
+        3072
+    };
+    SystemInfoDto {
+        total_ram_mb: total_mb,
+        recommended_ram_mb: recommended,
+        os: std::env::consts::OS.to_string(),
+        arch: std::env::consts::ARCH.to_string(),
+        game_dir: game_dir().to_string_lossy().to_string(),
+        launcher_version: env!("CARGO_PKG_VERSION").to_string(),
+    }
+}
+
+#[tauri::command]
+async fn get_server_status() -> ServerStatus {
+    server_ping::ping_server(SERVER_HOST, SERVER_PORT).await
+}
+
+#[tauri::command]
+fn get_accounts(state: State<'_, AppState>) -> AccountsSnapshot {
+    let data = state.data.lock().unwrap();
+    AccountsSnapshot {
+        accounts: data.accounts.iter().map(PublicAccount::from).collect(),
+        active_account_id: data.active_account_id.clone(),
+    }
+}
+
+#[tauri::command]
+fn add_calvos_account(
+    state: State<'_, AppState>,
+    username: String,
+    password: Option<String>,
+) -> Result<AccountsSnapshot, String> {
+    let mut data = state.data.lock().unwrap();
+    if let Some(existing) = data
+        .accounts
+        .iter_mut()
+        .find(|a| a.kind == AccountKind::CalvosCraft && a.username.eq_ignore_ascii_case(&username))
+    {
+        if let Some(p) = password.filter(|s| !s.is_empty()) {
+            existing.password_enc = Some(auth::encode_secret(&p));
+        }
+        data.active_account_id = Some(existing.id.clone());
+    } else {
+        let acc = auth::create_calvos_account(username, password)?;
+        let id = acc.id.clone();
+        data.accounts.push(acc);
+        data.active_account_id = Some(id);
+    }
+    save_state(&data)?;
+    Ok(AccountsSnapshot {
+        accounts: data.accounts.iter().map(PublicAccount::from).collect(),
+        active_account_id: data.active_account_id.clone(),
+    })
+}
+
+#[tauri::command]
+fn rename_calvos_account(
+    state: State<'_, AppState>,
+    account_id: String,
+    new_username: String,
+) -> Result<AccountsSnapshot, String> {
+    auth::validate_username(&new_username)?;
+    let mut data = state.data.lock().unwrap();
+    let acc = data
+        .accounts
+        .iter_mut()
+        .find(|a| a.id == account_id)
+        .ok_or_else(|| "Cuenta no encontrada".to_string())?;
+    if acc.kind != AccountKind::CalvosCraft {
+        return Err("El nombre de una cuenta oficial de Microsoft se cambia en minecraft.net.".into());
+    }
+    acc.username = new_username.clone();
+    acc.uuid = auth::offline_uuid(&new_username);
+    save_state(&data)?;
+    Ok(AccountsSnapshot {
+        accounts: data.accounts.iter().map(PublicAccount::from).collect(),
+        active_account_id: data.active_account_id.clone(),
+    })
+}
+
+#[tauri::command]
+fn select_account(state: State<'_, AppState>, account_id: String) -> Result<AccountsSnapshot, String> {
+    let mut data = state.data.lock().unwrap();
+    if !data.accounts.iter().any(|a| a.id == account_id) {
+        return Err("Cuenta no encontrada".into());
+    }
+    data.active_account_id = Some(account_id);
+    save_state(&data)?;
+    Ok(AccountsSnapshot {
+        accounts: data.accounts.iter().map(PublicAccount::from).collect(),
+        active_account_id: data.active_account_id.clone(),
+    })
+}
+
+#[tauri::command]
+fn remove_account(state: State<'_, AppState>, account_id: String) -> Result<AccountsSnapshot, String> {
+    let mut data = state.data.lock().unwrap();
+    data.accounts.retain(|a| a.id != account_id);
+    if data.active_account_id.as_deref() == Some(&account_id) {
+        data.active_account_id = data.accounts.first().map(|a| a.id.clone());
+    }
+    save_state(&data)?;
+    Ok(AccountsSnapshot {
+        accounts: data.accounts.iter().map(PublicAccount::from).collect(),
+        active_account_id: data.active_account_id.clone(),
+    })
+}
+
+#[tauri::command]
+async fn start_microsoft_login(state: State<'_, AppState>) -> Result<DeviceCodeInfo, String> {
+    let client_id = state.data.lock().unwrap().settings.microsoft_client_id.clone();
+    auth::start_microsoft_device_code(&state.http, &client_id).await
+}
+
+#[tauri::command]
+async fn poll_microsoft_login(
+    state: State<'_, AppState>,
+    device_code: String,
+) -> Result<Option<AccountsSnapshot>, String> {
+    let client_id = state.data.lock().unwrap().settings.microsoft_client_id.clone();
+    let Some(account) =
+        auth::poll_microsoft_device_code(&state.http, &client_id, &device_code).await?
+    else {
+        return Ok(None);
+    };
+
+    let mut data = state.data.lock().unwrap();
+    if let Some(existing) = data.accounts.iter_mut().find(|a| a.uuid == account.uuid) {
+        *existing = account.clone();
+        data.active_account_id = Some(existing.id.clone());
+    } else {
+        let id = account.id.clone();
+        data.accounts.push(account);
+        data.active_account_id = Some(id);
+    }
+    save_state(&data)?;
+    Ok(Some(AccountsSnapshot {
+        accounts: data.accounts.iter().map(PublicAccount::from).collect(),
+        active_account_id: data.active_account_id.clone(),
+    }))
+}
+
+#[tauri::command]
+fn get_skin_library(state: State<'_, AppState>) -> Vec<config::SavedSkin> {
+    state.data.lock().unwrap().skin_library.clone()
+}
+
+#[tauri::command]
+async fn set_skin_from_file(
+    state: State<'_, AppState>,
+    file_path: String,
+    variant: String,
+    name: Option<String>,
+) -> Result<(AccountsSnapshot, Vec<config::SavedSkin>), String> {
+    let active_id = state
+        .data
+        .lock()
+        .unwrap()
+        .active_account_id
+        .clone()
+        .ok_or_else(|| "Primero selecciona o crea una cuenta.".to_string())?;
+
+    let skin_id = uuid::Uuid::new_v4().to_string();
+    let skin = skins::upload_custom_skin(&state.http, &skin_id, &file_path, &variant).await?;
+    let label = name
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| {
+            std::path::Path::new(&file_path)
+                .file_stem()
+                .and_then(|s| s.to_str())
+                .unwrap_or("Skin personalizada")
+                .to_string()
+        });
+
+    let mut data = state.data.lock().unwrap();
+    let saved = config::SavedSkin {
+        id: skin_id,
+        name: label,
+        skin: skin.clone(),
+        created_at: chrono::Utc::now().timestamp(),
+    };
+    data.skin_library.insert(0, saved);
+    if let Some(acc) = data.accounts.iter_mut().find(|a| a.id == active_id) {
+        acc.skin = skin;
+    }
+    save_state(&data)?;
+    Ok((
+        AccountsSnapshot {
+            accounts: data.accounts.iter().map(PublicAccount::from).collect(),
+            active_account_id: data.active_account_id.clone(),
+        },
+        data.skin_library.clone(),
+    ))
+}
+
+#[tauri::command]
+async fn set_skin_from_username(
+    state: State<'_, AppState>,
+    username: String,
+    name: Option<String>,
+) -> Result<(AccountsSnapshot, Vec<config::SavedSkin>), String> {
+    let active_id = state
+        .data
+        .lock()
+        .unwrap()
+        .active_account_id
+        .clone()
+        .ok_or_else(|| "Primero selecciona o crea una cuenta.".to_string())?;
+
+    let skin = skins::fetch_mojang_skin(&state.http, &username).await?;
+    let label = name
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| username.trim().to_string());
+
+    let mut data = state.data.lock().unwrap();
+    let saved = config::SavedSkin {
+        id: uuid::Uuid::new_v4().to_string(),
+        name: label,
+        skin: skin.clone(),
+        created_at: chrono::Utc::now().timestamp(),
+    };
+    data.skin_library.insert(0, saved);
+    if let Some(acc) = data.accounts.iter_mut().find(|a| a.id == active_id) {
+        acc.skin = skin;
+    }
+    save_state(&data)?;
+    Ok((
+        AccountsSnapshot {
+            accounts: data.accounts.iter().map(PublicAccount::from).collect(),
+            active_account_id: data.active_account_id.clone(),
+        },
+        data.skin_library.clone(),
+    ))
+}
+
+#[tauri::command]
+fn equip_saved_skin(
+    state: State<'_, AppState>,
+    skin_id: String,
+) -> Result<AccountsSnapshot, String> {
+    let mut data = state.data.lock().unwrap();
+    let active_id = data
+        .active_account_id
+        .clone()
+        .ok_or_else(|| "No hay cuenta activa.".to_string())?;
+    let chosen = data
+        .skin_library
+        .iter()
+        .find(|s| s.id == skin_id)
+        .ok_or_else(|| "Skin no encontrada en la biblioteca.".to_string())?
+        .skin
+        .clone();
+    if let Some(acc) = data.accounts.iter_mut().find(|a| a.id == active_id) {
+        acc.skin = chosen;
+    }
+    save_state(&data)?;
+    Ok(AccountsSnapshot {
+        accounts: data.accounts.iter().map(PublicAccount::from).collect(),
+        active_account_id: data.active_account_id.clone(),
+    })
+}
+
+#[tauri::command]
+fn rename_saved_skin(
+    state: State<'_, AppState>,
+    skin_id: String,
+    new_name: String,
+) -> Result<Vec<config::SavedSkin>, String> {
+    let clean = new_name.trim();
+    if clean.is_empty() || clean.len() > 32 {
+        return Err("El nombre debe tener entre 1 y 32 caracteres.".into());
+    }
+    let mut data = state.data.lock().unwrap();
+    let item = data
+        .skin_library
+        .iter_mut()
+        .find(|s| s.id == skin_id)
+        .ok_or_else(|| "Skin no encontrada.".to_string())?;
+    item.name = clean.to_string();
+    save_state(&data)?;
+    Ok(data.skin_library.clone())
+}
+
+#[tauri::command]
+fn delete_saved_skin(
+    state: State<'_, AppState>,
+    skin_id: String,
+) -> Result<Vec<config::SavedSkin>, String> {
+    let mut data = state.data.lock().unwrap();
+    if let Some(pos) = data.skin_library.iter().position(|s| s.id == skin_id) {
+        let removed = data.skin_library.remove(pos);
+        if let Some(local) = removed.skin.local_file {
+            let _ = std::fs::remove_file(local);
+        }
+    }
+    save_state(&data)?;
+    Ok(data.skin_library.clone())
+}
+
+#[tauri::command]
+fn set_skin_variant(state: State<'_, AppState>, variant: String) -> Result<AccountsSnapshot, String> {
+    let mut data = state.data.lock().unwrap();
+    let active_id = data
+        .active_account_id
+        .clone()
+        .ok_or_else(|| "No hay cuenta activa".to_string())?;
+    let norm = if variant == "slim" {
+        "slim".to_string()
+    } else {
+        "classic".to_string()
+    };
+    let mut match_url: Option<String> = None;
+    let mut match_local: Option<String> = None;
+    if let Some(acc) = data.accounts.iter_mut().find(|a| a.id == active_id) {
+        acc.skin.variant = norm.clone();
+        match_url = acc.skin.url.clone();
+        match_local = acc.skin.local_file.clone();
+    }
+    for saved in &mut data.skin_library {
+        if (match_url.is_some() && saved.skin.url == match_url)
+            || (match_local.is_some() && saved.skin.local_file == match_local)
+        {
+            saved.skin.variant = norm.clone();
+        }
+    }
+    save_state(&data)?;
+    Ok(AccountsSnapshot {
+        accounts: data.accounts.iter().map(PublicAccount::from).collect(),
+        active_account_id: data.active_account_id.clone(),
+    })
+}
+
+#[tauri::command]
+fn get_local_skin_preview(path: String) -> Result<String, String> {
+    skins::read_local_skin_data_url(&path)
+}
+
+#[tauri::command]
+fn get_settings(state: State<'_, AppState>) -> LauncherSettings {
+    state.data.lock().unwrap().settings.clone()
+}
+
+#[tauri::command]
+fn save_settings(state: State<'_, AppState>, settings: LauncherSettings) -> Result<(), String> {
+    let mut data = state.data.lock().unwrap();
+    data.settings = settings;
+    save_state(&data)
+}
+
+#[tauri::command]
+async fn check_modpack(state: State<'_, AppState>) -> Result<ModpackStatusDto, String> {
+    let snapshot = state.data.lock().unwrap().clone();
+    Ok(modpack::check_modpack_status(&state.http, &snapshot).await)
+}
+
+#[tauri::command]
+fn list_addons(state: State<'_, AppState>, kind: String) -> Result<Vec<InstalledAddon>, String> {
+    let data = state.data.lock().unwrap();
+    addons::list_installed_addons(&kind, &data)
+}
+
+#[tauri::command]
+fn import_addon(kind: String, path: String) -> Result<InstalledAddon, String> {
+    addons::import_local_addon(&kind, &path)
+}
+
+#[tauri::command]
+fn delete_addon(
+    state: State<'_, AppState>,
+    kind: String,
+    filename: String,
+) -> Result<(), String> {
+    let data = state.data.lock().unwrap();
+    addons::delete_addon(&kind, &filename, &data)
+}
+
+#[tauri::command]
+fn activate_shader(filename: Option<String>) -> Result<(), String> {
+    addons::set_active_shader(filename.as_deref())
+}
+
+#[tauri::command]
+async fn search_modrinth(
+    state: State<'_, AppState>,
+    kind: String,
+    query: String,
+) -> Result<Vec<ModrinthSearchItem>, String> {
+    addons::search_modrinth(&state.http, &kind, &query).await
+}
+
+#[tauri::command]
+async fn install_modrinth(
+    state: State<'_, AppState>,
+    kind: String,
+    project_id: String,
+) -> Result<InstalledAddon, String> {
+    addons::install_modrinth_project(&state.http, &kind, &project_id).await
+}
+
+#[tauri::command]
+async fn launch_game(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    force_modpack_repair: bool,
+) -> Result<u32, String> {
+    let (mut account, settings, mut data_copy) = {
+        let data = state.data.lock().unwrap();
+        let active_id = data
+            .active_account_id
+            .clone()
+            .ok_or_else(|| "Inicia sesión o crea una cuenta antes de jugar.".to_string())?;
+        let acc = data
+            .accounts
+            .iter()
+            .find(|a| a.id == active_id)
+            .cloned()
+            .ok_or_else(|| "Cuenta activa no encontrada.".to_string())?;
+        (acc, data.settings.clone(), data.clone())
+    };
+
+    // 1. Refresh Microsoft token if needed
+    if account.kind == AccountKind::Microsoft {
+        let _ = app.emit(
+            "launch-progress",
+            LaunchProgress {
+                stage: "auth".into(),
+                message: "Verificando sesión de Microsoft...".into(),
+                percent: 0.03,
+            },
+        );
+        account = auth::refresh_microsoft_account(
+            &state.http,
+            &settings.microsoft_client_id,
+            &account,
+        )
+        .await?;
+        let mut data = state.data.lock().unwrap();
+        if let Some(a) = data.accounts.iter_mut().find(|a| a.id == account.id) {
+            *a = account.clone();
+        }
+        let _ = save_state(&data);
+    }
+
+    // 2. Auto-update / verify Modpack
+    let app_mp = app.clone();
+    let (mc_ver, fabric_ver) = modpack::sync_modpack(
+        &state.http,
+        &mut data_copy,
+        force_modpack_repair,
+        move |msg, pct| {
+            let _ = app_mp.emit(
+                "launch-progress",
+                LaunchProgress {
+                    stage: "modpack".into(),
+                    message: msg.to_string(),
+                    percent: pct * 0.30,
+                },
+            );
+        },
+    )
+    .await?;
+
+    {
+        let mut data = state.data.lock().unwrap();
+        data.installed_modpack_version = data_copy.installed_modpack_version;
+        data.installed_modpack_sha512 = data_copy.installed_modpack_sha512;
+        data.managed_modpack_files = data_copy.managed_modpack_files;
+        let _ = save_state(&data);
+    }
+
+    // 3. Ensure Java 25 JRE
+    let app_java = app.clone();
+    let java_bin = java::ensure_java_25(
+        &state.http,
+        settings.java_path_override.as_deref(),
+        move |msg, pct| {
+            let _ = app_java.emit(
+                "launch-progress",
+                LaunchProgress {
+                    stage: "java".into(),
+                    message: msg.to_string(),
+                    percent: 0.30 + pct * 0.15,
+                },
+            );
+        },
+    )
+    .await?;
+
+    // 4. Download/Verify Minecraft 26.3 + Fabric + Launch!
+    minecraft::prepare_and_launch(
+        &app,
+        &state.http,
+        &java_bin,
+        &mc_ver,
+        &fabric_ver,
+        &account,
+        &settings,
+    )
+    .await
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    let http = Client::builder()
+        .timeout(std::time::Duration::from_secs(60))
+        .build()
+        .expect("Error creando cliente HTTP");
+
+    let initial_data = load_state();
+
+    tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
+        .manage(AppState {
+            data: Mutex::new(initial_data),
+            http,
+        })
+        .invoke_handler(tauri::generate_handler![
+            get_system_info,
+            get_server_status,
+            get_accounts,
+            add_calvos_account,
+            rename_calvos_account,
+            select_account,
+            remove_account,
+            start_microsoft_login,
+            poll_microsoft_login,
+            get_skin_library,
+            set_skin_from_file,
+            set_skin_from_username,
+            equip_saved_skin,
+            rename_saved_skin,
+            delete_saved_skin,
+            set_skin_variant,
+            get_local_skin_preview,
+            get_settings,
+            save_settings,
+            check_modpack,
+            list_addons,
+            import_addon,
+            delete_addon,
+            activate_shader,
+            search_modrinth,
+            install_modrinth,
+            launch_game,
+        ])
+        .run(tauri::generate_context!())
+        .expect("Error iniciando CalvosCraft Launcher");
+}

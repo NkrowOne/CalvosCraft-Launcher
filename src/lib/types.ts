@@ -1,0 +1,110 @@
+export type AccountKind = 'microsoft' | 'calvoscraft';
+
+export interface SkinInfo {
+  source: 'custom' | 'mojang' | 'default' | string;
+  url: string | null;
+  mojang_nick: string | null;
+  local_file: string | null;
+  variant: 'classic' | 'slim' | string;
+}
+
+export interface SavedSkin {
+  id: string;
+  name: string;
+  skin: SkinInfo;
+  created_at: number;
+}
+
+export interface PublicAccount {
+  id: string;
+  username: string;
+  uuid: string;
+  kind: AccountKind;
+  has_password: boolean;
+  skin: SkinInfo;
+}
+
+export interface AccountsSnapshot {
+  accounts: PublicAccount[];
+  active_account_id: string | null;
+}
+
+export interface ServerStatus {
+  online: boolean;
+  players_online: number;
+  players_max: number;
+  ping_ms: number;
+  version: string;
+  motd: string;
+  sample_players: string[];
+}
+
+export interface LauncherSettings {
+  ram_mb: number;
+  width: number;
+  height: number;
+  fullscreen: boolean;
+  auto_connect: boolean;
+  close_on_launch: boolean;
+  java_path_override: string | null;
+  jvm_args: string;
+  microsoft_client_id: string;
+  music_enabled: boolean;
+  music_volume: number;
+  music_pause_on_game: boolean;
+}
+
+export interface SystemInfo {
+  total_ram_mb: number;
+  recommended_ram_mb: number;
+  os: string;
+  arch: string;
+  game_dir: string;
+  launcher_version: string;
+}
+
+export interface ModpackStatus {
+  installed_version: string | null;
+  latest_version: string;
+  minecraft: string;
+  fabric_loader: string;
+  update_available: boolean;
+  mods_count: number;
+  size_mb: number;
+}
+
+export interface DeviceCodeInfo {
+  device_code: string;
+  user_code: string;
+  verification_uri: string;
+  expires_in: number;
+  interval: number;
+  message?: string;
+}
+
+export interface InstalledAddon {
+  filename: string;
+  path: string;
+  size_bytes: number;
+  active: boolean;
+  managed_by_modpack: boolean;
+}
+
+export interface ModrinthSearchItem {
+  project_id: string;
+  slug: string;
+  title: string;
+  description: string;
+  author: string;
+  downloads: number;
+  icon_url: string | null;
+  project_type: string;
+}
+
+export interface LaunchProgress {
+  stage: string;
+  message: string;
+  percent: number;
+}
+
+export type NavTab = 'play' | 'accounts' | 'skin' | 'addons' | 'settings';
