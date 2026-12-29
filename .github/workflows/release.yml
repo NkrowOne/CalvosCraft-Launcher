@@ -106,6 +106,7 @@ jobs:
             ## Novedades de la 1.1.2
             - Skins: puedes añadir varias a la vez, guardarlas en tu colección y cambiar de una a otra con un clic
             - Segundo tema musical, que se alterna con el primero
+            - Mac: el launcher ya se puede abrir; la primera vez hay que autorizarlo en **Ajustes del Sistema > Privacidad y seguridad > «Abrir igualmente»**
             - Portada: corrección para los textos y botones que a veces quedaban sin dibujar
 
             ## CalvosCraft Launcher
