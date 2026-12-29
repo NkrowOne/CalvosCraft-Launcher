@@ -23,6 +23,7 @@ const base =
 export function Sidebar({ tab, onSelect, account, onOpenGameFolder }: Props) {
   return (
     <aside className="w-[108px] px-2.5 py-4 bg-[#071127] border-r border-[#1b3460] flex flex-col gap-1.5 shrink-0">
+      <img src="/img/calvos.webp" alt="Calvos" draggable={false} className="w-16 baja:w-12 mx-auto mb-1.5 baja:mb-0.5 shrink-0" />
       <nav className="flex flex-col gap-1.5" aria-label="Secciones">
         {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
           const active = tab === id;
