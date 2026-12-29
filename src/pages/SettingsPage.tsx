@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { Check, ChevronDown, Copy, ExternalLink, FolderOpen, Loader2, RefreshCw, Wrench } from 'lucide-react';
 import { NubimioLogo } from '../components/NubimioLogo';
@@ -57,6 +57,22 @@ export function SettingsPage({
 }: Props) {
   const [copied, setCopied] = useState(false);
   const [failedAddress, setFailedAddress] = useState<string | null>(null);
+  const logBox = useRef<HTMLPreElement>(null);
+  const hasLogs = logs.length > 0;
+
+  // Lo último que ha escrito el juego está al final
+  const showLastLines = () => {
+    if (logBox.current) logBox.current.scrollTop = logBox.current.scrollHeight;
+  };
+  useEffect(showLastLines, [hasLogs]);
+
+  /** También salta al entrar en la página con el registro ya abierto */
+  const handleToggleLogs = (e: React.ToggleEvent<HTMLDetailsElement>) => {
+    if (!e.currentTarget.open) return;
+    showLastLines();
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    e.currentTarget.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' });
+  };
   const change = (part: Partial<LauncherSettings>) => onSave({ ...settings, ...part });
 
   const maxRam = Math.min(16384, Math.max(4096, Math.floor(((sysInfo?.total_ram_mb || 8192) * 0.75) / 512) * 512));
@@ -216,13 +232,13 @@ export function SettingsPage({
           </div>
         </div>
 
-        <details open={showLogs} className="panel group">
+        <details open={showLogs} onToggle={handleToggleLogs} className="panel group">
           <summary className="flex items-center justify-between gap-4 px-6 py-4 cursor-pointer list-none text-sm font-bold rounded-[14px]">
             Registro del juego
             <ChevronDown className="w-5 h-5 text-suave transition-transform group-open:rotate-180" />
           </summary>
           <div className="px-6 pb-6">
-            <pre className="h-52 p-4 overflow-auto rounded-xl bg-[#050b1a] border border-linea text-[13px] leading-relaxed font-mono text-suave select-text">
+            <pre ref={logBox} className="h-52 p-4 overflow-auto rounded-xl bg-[#050b1a] border border-linea text-[13px] leading-relaxed font-mono text-suave select-text">
               {logs.length === 0 ? 'Los mensajes aparecerán al iniciar el juego.' : logs.slice(-250).join('\n')}
             </pre>
             <button onClick={handleCopy} disabled={logs.length === 0} className="boton menor mt-3">

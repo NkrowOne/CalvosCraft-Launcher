@@ -256,6 +256,8 @@ pub struct AddonPage {
     /// Markdown with HTML written by the author: it has to be cleaned before showing it
     pub body: String,
     pub downloads: u64,
+    /// Modrinth has no ratings: this is the closest to them
+    pub followers: u64,
     pub icon_url: Option<String>,
     pub updated: Option<String>,
     pub images: Vec<AddonImage>,
@@ -273,6 +275,7 @@ fn page_from(project: &Value) -> Option<AddonPage> {
         description: text(&project["description"]).unwrap_or_default(),
         body: text(&project["body"]).unwrap_or_default(),
         downloads: project["downloads"].as_u64().unwrap_or(0),
+        followers: project["followers"].as_u64().unwrap_or(0),
         icon_url: text(&project["icon_url"]),
         updated: text(&project["updated"]),
         images: gallery
