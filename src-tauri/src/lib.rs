@@ -447,6 +447,16 @@ async fn search_modrinth(
 }
 
 #[tauri::command]
+async fn get_addon_page(state: State<'_, AppState>, project_id: String) -> Result<addons::AddonPage, String> {
+    addons::addon_page(&state.http, &project_id).await
+}
+
+#[tauri::command]
+async fn get_installed_addon_page(state: State<'_, AppState>, kind: String, filename: String) -> Result<addons::AddonPage, String> {
+    addons::installed_addon_page(&state.http, &kind, &filename).await
+}
+
+#[tauri::command]
 async fn install_modrinth(
     state: State<'_, AppState>,
     kind: String,
@@ -684,6 +694,8 @@ pub fn run() {
             delete_addon,
             activate_shader,
             search_modrinth,
+            get_addon_page,
+            get_installed_addon_page,
             install_modrinth,
             launch_game,
             get_game_state,

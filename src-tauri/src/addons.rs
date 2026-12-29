@@ -239,6 +239,77 @@ pub async fn search_modrinth(
 
 const MODRINTH: &str = "https://api.modrinth.com/v2";
 
+#[derive(Debug, Clone, Serialize)]
+pub struct AddonImage {
+    pub small: String,
+    pub large: String,
+    pub title: Option<String>,
+}
+
+/// The page of an addon: what its author says about it and its pictures
+#[derive(Debug, Clone, Serialize)]
+pub struct AddonPage {
+    pub project_id: String,
+    pub slug: String,
+    pub title: String,
+    pub description: String,
+    /// Markdown with HTML written by the author: it has to be cleaned before showing it
+    pub body: String,
+    pub downloads: u64,
+    pub icon_url: Option<String>,
+    pub updated: Option<String>,
+    pub images: Vec<AddonImage>,
+    pub url: String,
+}
+
+fn page_from(project: &Value) -> Option<AddonPage> {
+    let text = |v: &Value| v.as_str().map(Into::into);
+    let mut gallery: Vec<&Value> = project["gallery"].as_array().into_iter().flatten().collect();
+    gallery.sort_by_key(|i| (i["featured"] != true, i["ordering"].as_i64().unwrap_or(0)));
+    let slug: String = text(&project["slug"])?;
+    Some(AddonPage {
+        project_id: text(&project["id"])?,
+        title: text(&project["title"])?,
+        description: text(&project["description"]).unwrap_or_default(),
+        body: text(&project["body"]).unwrap_or_default(),
+        downloads: project["downloads"].as_u64().unwrap_or(0),
+        icon_url: text(&project["icon_url"]),
+        updated: text(&project["updated"]),
+        images: gallery
+            .into_iter()
+            .filter_map(|i| {
+                let small: String = text(&i["url"])?;
+                Some(AddonImage { large: text(&i["raw_url"]).unwrap_or_else(|| small.clone()), small, title: text(&i["title"]) })
+            })
+            .collect(),
+        url: format!("https://modrinth.com/{}/{slug}", project["project_type"].as_str().unwrap_or("project")),
+        slug,
+    })
+}
+
+pub async fn addon_page(client: &Client, project_id: &str) -> Result<AddonPage, String> {
+    let url = format!("{MODRINTH}/project/{}", urlencoding::encode(project_id));
+    let project: Value = get_json(client, &url, "la página en Modrinth").await?;
+    page_from(&project).ok_or_else(|| "La respuesta de Modrinth no es válida.".into())
+}
+
+/// The page of a file that is already installed. Modrinth recognises it by its hash, not by its name.
+pub async fn installed_addon_page(client: &Client, kind: &str, filename: &str) -> Result<AddonPage, String> {
+    let bytes = fs::read(safe_join(&dir_for_kind(kind)?, filename)?).map_err(|e| format!("No se ha podido leer el archivo: {e}"))?;
+    let hash = hex::encode(Sha512::digest(bytes));
+    let fail = |e: reqwest::Error| format!("No se ha podido conectar con Modrinth: {e}");
+    let answer = client
+        .get(format!("{MODRINTH}/version_file/{hash}?algorithm=sha512"))
+        .send()
+        .await
+        .map_err(fail)?;
+    if answer.status().as_u16() == 404 {
+        return Err("Este archivo no está en Modrinth, así que no tiene página.".into());
+    }
+    let version: Value = answer.error_for_status().map_err(fail)?.json().await.map_err(fail)?;
+    addon_page(client, version["project_id"].as_str().ok_or("La respuesta de Modrinth no es válida.")?).await
+}
+
 fn lists(version: &Value, field: &str, wanted: &str) -> bool {
     version[field].as_array().is_some_and(|all| all.iter().any(|x| x == wanted))
 }
@@ -385,6 +456,23 @@ mod tests {
         assert_eq!(choose_version(&versions, "mod", "26.3").unwrap()["id"], "buena");
         assert!(choose_version(&versions[..2], "mod", "26.3").is_none());
         assert!(choose_version(&versions[..2], "shader", "26.3").is_some());
+    }
+
+    #[test]
+    fn the_page_starts_with_the_featured_picture() {
+        let page = page_from(&json!({
+            "id": "abc", "slug": "bonito", "title": "Bonito", "project_type": "shader", "downloads": 7,
+            "gallery": [
+                {"url": "a", "raw_url": "A", "featured": false, "ordering": 0},
+                {"url": "b", "raw_url": null, "featured": true, "ordering": 3},
+                {"raw_url": "sin miniatura"}
+            ]
+        }))
+        .unwrap();
+        assert_eq!(page.url, "https://modrinth.com/shader/bonito");
+        let images: Vec<_> = page.images.iter().map(|i| (i.small.as_str(), i.large.as_str())).collect();
+        assert_eq!(images, [("b", "b"), ("a", "A")]);
+        assert!(page_from(&json!({"error": "not_found"})).is_none());
     }
 
     #[test]

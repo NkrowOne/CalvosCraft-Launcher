@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { open } from '@tauri-apps/plugin-dialog';
-import { Check, Loader2, Pencil, Plus, RotateCcw, Trash2, Upload, UserRound, X } from 'lucide-react';
+import { Check, Loader2, Plus, RotateCcw, Trash2, Upload, UserRound, X } from 'lucide-react';
+import { SkinName } from '../components/SkinName';
 import { SkinRender, skinTexture } from '../components/SkinRender';
 import { SkinViewer3D } from '../components/SkinViewer3D';
 import { Confirm, Notice, PageHeader, Segmented } from '../components/ui';
@@ -30,8 +31,6 @@ export function SkinPage({ account, onUpdate, onNavigate }: Props) {
 
   const [adding, setAdding] = useState(false);
   const [nick, setNick] = useState('');
-  const [renamingId, setRenamingId] = useState<string | null>(null);
-  const [renameDraft, setRenameDraft] = useState('');
   const [removing, setRemoving] = useState<SavedSkin | null>(null);
 
   /** La skin que se está poniendo: la primera vez se sube y tarda unos segundos */
@@ -102,6 +101,18 @@ export function SkinPage({ account, onUpdate, onNavigate }: Props) {
         .join(' ');
     });
 
+  // Se ve al momento. Si no se puede guardar, vuelve el nombre anterior
+  const rename = async (id: string, name: string) => {
+    const before = library;
+    setLibrary(before.map((s) => (s.id === id ? { ...s, name } : s)));
+    try {
+      setLibrary(await api.renameSavedSkin(id, name));
+    } catch (err) {
+      setLibrary(before);
+      setErrors([String(err)]);
+    }
+  };
+
   const handleCopy = () =>
     run(async () => {
       const [accounts, skins] = await api.setSkinFromUsername(nick.trim(), null);
@@ -144,6 +155,8 @@ export function SkinPage({ account, onUpdate, onNavigate }: Props) {
     );
   }
 
+  const worn = library.find((s) => isSameSkin(account.skin, s.skin));
+
   return (
     <div className="escenario h-full flex flex-col p-7 gap-5">
       <PageHeader title="Skins" text="Visible para todos los jugadores del servidor.">
@@ -173,6 +186,11 @@ export function SkinPage({ account, onUpdate, onNavigate }: Props) {
           <div className="flex-1 min-h-0 w-full flex items-center justify-center">
             <SkinViewer3D skinUrl={previewUrl} model={model} />
           </div>
+          {worn && (
+            <div className="w-full mt-2">
+              <SkinName key={worn.id} name={worn.name} onRename={(name) => rename(worn.id, name)} />
+            </div>
+          )}
           {/* Las skins de otro jugador y la de la propia cuenta ya traen sus brazos: el servidor no los cambia */}
           {source === 'custom' && (
             <div className="flex items-center gap-3 mt-3">
@@ -249,37 +267,16 @@ export function SkinPage({ account, onUpdate, onNavigate }: Props) {
                   const active = isSameSkin(account.skin, item.skin);
                   return (
                     <li key={item.id} className={`panel p-3 flex flex-col gap-2.5 ${active ? 'border-verde ring-1 ring-inset ring-verde' : ''}`}>
-                      <div className="h-32 flex items-center justify-center">
+                      <button
+                        onClick={() => run(() => equip(item.id, item.name))}
+                        disabled={busy || active}
+                        title={active ? 'En uso' : 'Usar esta skin'}
+                        aria-label={active ? `${item.name}, en uso` : `Usar ${item.name}`}
+                        className="h-32 rounded-lg flex items-center justify-center transition enabled:hover:bg-panel-2"
+                      >
                         <SkinRender skin={item.skin} />
-                      </div>
-                      {renamingId === item.id ? (
-                        <form
-                          onSubmit={(e) => {
-                            e.preventDefault();
-                            if (!renameDraft.trim()) return;
-                            run(async () => {
-                              setLibrary(await api.renameSavedSkin(item.id, renameDraft.trim()));
-                              setRenamingId(null);
-                              return null;
-                            });
-                          }}
-                        >
-                          <input
-                            autoFocus
-                            aria-label="Nombre de la skin"
-                            value={renameDraft}
-                            onChange={(e) => setRenameDraft(e.target.value)}
-                            onBlur={() => setRenamingId(null)}
-                            onKeyDown={(e) => e.key === 'Escape' && setRenamingId(null)}
-                            maxLength={32}
-                            className="campo !min-h-9 !px-2.5 !py-1 !text-sm"
-                          />
-                        </form>
-                      ) : (
-                        <p className="text-sm font-bold truncate min-h-9 leading-9" title={item.name}>
-                          {item.name}
-                        </p>
-                      )}
+                      </button>
+                      <SkinName name={item.name} onRename={(name) => rename(item.id, name)} />
                       <div className="flex items-center gap-0.5">
                         {active ? (
                           <span className="flex-1 flex items-center whitespace-nowrap gap-1.5 text-[13px] font-bold text-verde">
@@ -299,22 +296,9 @@ export function SkinPage({ account, onUpdate, onNavigate }: Props) {
                           </span>
                         )}
                         {equipping !== item.id && (
-                          <>
-                            <button
-                              title="Cambiar nombre"
-                              aria-label={`Cambiar nombre de ${item.name}`}
-                              onClick={() => {
-                                setRenamingId(item.id);
-                                setRenameDraft(item.name);
-                              }}
-                              className="icono !w-8"
-                            >
-                              <Pencil className="w-4 h-4" />
-                            </button>
-                            <button title="Eliminar" aria-label={`Eliminar ${item.name}`} onClick={() => setRemoving(item)} disabled={busy} className="icono peligro !w-8">
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </>
+                          <button title="Eliminar" aria-label={`Eliminar ${item.name}`} onClick={() => setRemoving(item)} disabled={busy} className="icono peligro !w-8">
+                            <Trash2 className="w-4 h-4" />
+                          </button>
                         )}
                       </div>
                     </li>
