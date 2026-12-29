@@ -8,8 +8,13 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
 
-/// Complementary Reimagined: keeps the look of Minecraft and adjusts to many computers
-const SHADER: &str = "HVnmMxH1";
+/// BSL, chosen by the owner. It is downloaded from Modrinth because its licence does not allow to include it.
+const SHADER: &str = "Q1vvjJYV";
+
+/// Its files are called "BSL_v10.1.10.zip".
+fn is_bsl(filename: &str) -> bool {
+    filename.to_lowercase().starts_with("bsl_v")
+}
 
 const KEYS: [&str; 9] = [
     "renderDistance",
@@ -67,15 +72,21 @@ fn apply(options: &str, level: Level) -> String {
     lines.join("\n") + "\n"
 }
 
-fn level_of(options: &str, shader: bool) -> Option<Level> {
+fn level_of(options: &str, shader: Option<&str>) -> Option<Level> {
     let value = |key: &str| options.lines().find_map(|l| l.split_once(':').filter(|(k, _)| *k == key).map(|(_, v)| v));
     let same = |level: &Level| KEYS.iter().zip(level.values()).all(|(k, v)| value(k) == Some(v));
-    [Level::Fast, Level::Balanced, Level::High].into_iter().find(|l| same(l) && shader == (*l == Level::High))
+    [Level::Fast, Level::Balanced, Level::High].into_iter().find(|l| {
+        same(l)
+            && match l {
+                Level::High => shader.is_some_and(is_bsl),
+                _ => shader.is_none(),
+            }
+    })
 }
 
 pub fn current() -> Quality {
     let options = fs::read_to_string(options_file());
-    Quality { available: options.is_ok(), level: options.ok().and_then(|o| level_of(&o, get_active_shader().is_some())) }
+    Quality { available: options.is_ok(), level: options.ok().and_then(|o| level_of(&o, get_active_shader().as_deref())) }
 }
 
 pub async fn choose(client: &Client, level: Level, state: &LauncherData) -> Result<Quality, String> {
@@ -83,9 +94,10 @@ pub async fn choose(client: &Client, level: Level, state: &LauncherData) -> Resu
     // First what may fail: without a connection there is no shader to download
     if level != Level::High {
         set_active_shader(None)?;
-    } else if get_active_shader().is_none() {
-        match list_installed_addons("shader", state)?.first() {
-            Some(installed) => set_active_shader(Some(&installed.filename))?,
+    } else if !get_active_shader().as_deref().is_some_and(is_bsl) {
+        // Any other shader stays installed, to be able to go back to it in Extras
+        match list_installed_addons("shader", state)?.iter().find(|s| is_bsl(&s.filename)) {
+            Some(bsl) => set_active_shader(Some(&bsl.filename))?,
             None => {
                 install_modrinth_project(client, "shader", SHADER, state).await?;
             }
@@ -108,10 +120,12 @@ mod tests {
             assert!(after.starts_with("version:5023\nlang:es_es\nrenderDistance:"));
             assert!(after.contains("key_key.voice_chat:key.keyboard.v\n"));
             assert_eq!(after.matches("renderDistance").count(), 1);
-            assert_eq!(level_of(&after, level == Level::High), Some(level));
-            assert_eq!(level_of(&after, level != Level::High), None);
+            let (own, other) = if level == Level::High { (Some("BSL_v10.1.10.zip"), None) } else { (None, Some("BSL_v10.1.10.zip")) };
+            assert_eq!(level_of(&after, own), Some(level));
+            assert_eq!(level_of(&after, other), None);
+            assert_eq!(level_of(&after, Some("ComplementaryReimagined_r5.6.zip")), None);
             assert_eq!(apply(&after, level), after);
         }
-        assert_eq!(level_of(before, false), None);
+        assert_eq!(level_of(before, None), None);
     }
 }
