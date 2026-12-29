@@ -107,7 +107,7 @@ export function PlayPage({
 
   let status = 'Todo está preparado.';
   if (launching) status = 'Estamos preparando el juego. No cierres esta ventana.';
-  else if (error) status = 'No se ha podido abrir el juego.';
+  else if (error) status = 'Pulsa «Jugar» para volver a intentarlo.';
   else if (!account) status = 'Elige cómo quieres entrar. Solo tendrás que hacerlo una vez.';
   else if (gameRunning) status = 'El juego está abierto. ¡Que lo disfrutes!';
   else if (firstTime) status = 'La primera vez se descarga el juego completo y tarda unos minutos.';

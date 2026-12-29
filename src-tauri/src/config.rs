@@ -9,6 +9,13 @@ pub const WEB_BASE_URL: &str = "https://minecraft.calvos.gg";
 pub const DEFAULT_MC_VERSION: &str = "26.3";
 pub const DEFAULT_FABRIC_VERSION: &str = "0.20.1";
 
+/// Who the launcher says it is to Microsoft. Releases take it from the repository variable
+/// MICROSOFT_CLIENT_ID; the fallback belongs to PollyMC and can stop working at any moment.
+pub const MICROSOFT_CLIENT_ID: &str = match option_env!("MICROSOFT_CLIENT_ID") {
+    Some(id) if !id.is_empty() => id,
+    _ => "c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb",
+};
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum AccountKind {
@@ -100,7 +107,6 @@ pub struct LauncherSettings {
     pub close_on_launch: bool,
     pub java_path_override: Option<String>,
     pub jvm_args: String,
-    pub microsoft_client_id: String,
     #[serde(default = "default_true")]
     pub music_enabled: bool,
     #[serde(default = "default_music_volume")]
@@ -120,8 +126,6 @@ impl Default for LauncherSettings {
             close_on_launch: false,
             java_path_override: None,
             jvm_args: "-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20".to_string(),
-            // Official Minecraft / Prism-compatible public Azure client ID (user can override in settings)
-            microsoft_client_id: "c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb".to_string(),
             music_enabled: true,
             music_volume: 80,
             music_pause_on_game: true,
@@ -218,4 +222,19 @@ pub fn safe_join(root: &Path, relative: &str) -> Result<PathBuf, String> {
         return Err(format!("Ruta no permitida: {relative}"));
     }
     Ok(root.join(clean))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Settings lose and gain fields: nobody may lose their accounts because of it.
+    #[test]
+    fn state_saved_by_v1_0_0_still_loads() {
+        let mut old = serde_json::to_value(LauncherData::default()).unwrap();
+        old["settings"]["microsoft_client_id"] = "c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb".into();
+        old["settings"]["ram_mb"] = 5120.into();
+        let loaded: LauncherData = serde_json::from_value(old).unwrap();
+        assert_eq!(loaded.settings.ram_mb, 5120);
+    }
 }

@@ -1,4 +1,4 @@
-use crate::auth::write_launch_session;
+use crate::auth::{clear_launch_session, write_launch_session};
 use crate::config::{data_dir, game_dir, Account, AccountKind, LauncherSettings, SERVER_HOST, SERVER_PORT};
 use futures_util::stream::{self, StreamExt};
 use reqwest::Client;
@@ -10,8 +10,12 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Arc;
+use std::sync::{mpsc, Arc};
+use std::time::Duration;
 use tauri::{AppHandle, Emitter};
+
+/// The mod reads the launch session when the game starts loading. After this long, nobody will.
+const SESSION_MAX_LIFE: Duration = Duration::from_secs(5 * 60);
 
 #[derive(Debug, Clone, Serialize)]
 pub struct LaunchProgress {
@@ -362,7 +366,7 @@ pub async fn prepare_and_launch(
     }
 
     // 6. Write ephemeral launch-session.json for seamless auto-login + server-wide skin sync
-    write_launch_session(account)?;
+    write_launch_session(&game_dir(), account)?;
 
     // 7. Build JVM + Game Command
     emit("launch", "Iniciando CalvosCraft...", 0.96);
@@ -445,9 +449,10 @@ pub async fn prepare_and_launch(
 
     cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
 
-    let mut child = cmd
-        .spawn()
-        .map_err(|e| format!("No se pudo arrancar Java/Minecraft: {e}"))?;
+    let mut child = cmd.spawn().map_err(|e| {
+        clear_launch_session(&game_dir());
+        format!("No se pudo arrancar Java/Minecraft: {e}")
+    })?;
     let pid = child.id();
 
     if let Some(stdout) = child.stdout.take() {
@@ -467,9 +472,19 @@ pub async fn prepare_and_launch(
         });
     }
 
+    // The session file never outlives the game, nor stays for the whole match
+    let (running, ended) = mpsc::channel::<()>();
+    std::thread::spawn(move || {
+        if ended.recv_timeout(SESSION_MAX_LIFE) == Err(mpsc::RecvTimeoutError::Timeout) {
+            clear_launch_session(&game_dir());
+        }
+    });
+
     let app_wait = app.clone();
     std::thread::spawn(move || {
         let status = child.wait();
+        clear_launch_session(&game_dir());
+        drop(running);
         let code = status.map(|s| s.code().unwrap_or(0)).unwrap_or(-1);
         let _ = app_wait.emit("game-exit", code);
     });

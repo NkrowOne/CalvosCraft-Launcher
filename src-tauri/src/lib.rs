@@ -157,8 +157,7 @@ fn remove_account(state: State<'_, AppState>, account_id: String) -> Result<Acco
 
 #[tauri::command]
 async fn start_microsoft_login(state: State<'_, AppState>) -> Result<DeviceCodeInfo, String> {
-    let client_id = state.data.lock().unwrap().settings.microsoft_client_id.clone();
-    auth::start_microsoft_device_code(&state.http, &client_id).await
+    auth::start_microsoft_device_code(&state.http).await
 }
 
 #[tauri::command]
@@ -166,10 +165,7 @@ async fn poll_microsoft_login(
     state: State<'_, AppState>,
     device_code: String,
 ) -> Result<Option<AccountsSnapshot>, String> {
-    let client_id = state.data.lock().unwrap().settings.microsoft_client_id.clone();
-    let Some(account) =
-        auth::poll_microsoft_device_code(&state.http, &client_id, &device_code).await?
-    else {
+    let Some(account) = auth::poll_microsoft_device_code(&state.http, &device_code).await? else {
         return Ok(None);
     };
 
@@ -479,12 +475,7 @@ async fn launch_game(
                 percent: 0.03,
             },
         );
-        account = auth::refresh_microsoft_account(
-            &state.http,
-            &settings.microsoft_client_id,
-            &account,
-        )
-        .await?;
+        account = auth::refresh_microsoft_account(&state.http, &account).await?;
         let mut data = state.data.lock().unwrap();
         if let Some(a) = data.accounts.iter_mut().find(|a| a.id == account.id) {
             *a = account.clone();
@@ -586,6 +577,7 @@ pub fn run() {
         .expect("Error creando cliente HTTP");
 
     let initial_data = load_state();
+    auth::clear_launch_session(&config::game_dir()); // In case the computer went off during a match
 
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())

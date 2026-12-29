@@ -53,10 +53,17 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
+      - name: Check Microsoft client ID
+        if: vars.MICROSOFT_CLIENT_ID == ''
+        shell: bash
+        run: echo "::warning::Falta la variable MICROSOFT_CLIENT_ID. Esta versión se identifica ante Microsoft como otro launcher."
+
       - name: Build Tauri application
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Identificador propio de Microsoft (Settings > Secrets and variables > Actions > Variables)
+          MICROSOFT_CLIENT_ID: ${{ vars.MICROSOFT_CLIENT_ID }}
         with:
           tagName: v__VERSION__
           releaseName: 'CalvosCraft Launcher v__VERSION__'
@@ -106,16 +113,20 @@ jobs:
   sign-windows-azure:
     name: Sign Windows Executables (Azure Artifact Signing)
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v') && secrets.AZURE_CLIENT_ID != ''
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: windows-latest
+    env: # `secrets` no se puede consultar en el `if` de un trabajo, solo aquí
+      SIGN: ${{ secrets.AZURE_CLIENT_ID != '' }}
     steps:
       - name: Download unsigned Windows executables
+        if: env.SIGN == 'true'
         uses: actions/download-artifact@v4
         with:
           name: windows-unsigned
           path: unsigned
 
       - name: Sign executables with Azure Artifact Signing
+        if: env.SIGN == 'true'
         uses: azure/artifact-signing-action@v2
         with:
           azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
@@ -131,6 +142,7 @@ jobs:
           timestamp-digest: SHA256
 
       - name: Publish Azure-signed Windows installer & portable ZIP to GitHub Release
+        if: env.SIGN == 'true'
         shell: pwsh
         run: |
           $SignedSetup = Get-ChildItem "unsigned/*setup.exe" | Select-Object -First 1
@@ -144,14 +156,18 @@ jobs:
           }
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
 
   sign-windows:
     name: Sign Windows Executables (SignPath Foundation)
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v') && secrets.SIGNPATH_API_TOKEN != '' && secrets.AZURE_CLIENT_ID == ''
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: windows-latest
+    env:
+      SIGN: ${{ secrets.SIGNPATH_API_TOKEN != '' && secrets.AZURE_CLIENT_ID == '' }}
     steps:
       - name: Submit signing request to SignPath.io
+        if: env.SIGN == 'true'
         uses: signpath/github-action-submit-signing-request@v1
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -163,6 +179,7 @@ jobs:
           output-artifact-directory: signpath-signed
 
       - name: Publish signed Windows installer & portable ZIP to GitHub Release
+        if: env.SIGN == 'true'
         shell: pwsh
         run: |
           $SignedSetup = Get-ChildItem "signpath-signed/*setup.exe" | Select-Object -First 1
@@ -176,3 +193,4 @@ jobs:
           }
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}

@@ -109,7 +109,6 @@ const mockSettings: LauncherSettings = {
   close_on_launch: false,
   java_path_override: null,
   jvm_args: '-XX:+UseG1GC -XX:+ParallelRefProcEnabled',
-  microsoft_client_id: 'c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb',
   music_enabled: true,
   music_volume: 80,
   music_pause_on_game: true,

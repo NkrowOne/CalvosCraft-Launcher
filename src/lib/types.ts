@@ -48,7 +48,6 @@ export interface LauncherSettings {
   close_on_launch: boolean;
   java_path_override: string | null;
   jvm_args: string;
-  microsoft_client_id: string;
   music_enabled: boolean;
   music_volume: number;
   music_pause_on_game: boolean;

@@ -26,6 +26,15 @@ irm https://raw.githubusercontent.com/NkrowOne/CalvosCraft-Launcher/main/install
 
 También tienes el instalador `.exe` (NSIS por usuario), portable `.zip`, `.dmg` para macOS y `.AppImage` / `.deb` para Linux en [Releases](https://github.com/NkrowOne/CalvosCraft-Launcher/releases).
 
+## Identificador de Microsoft
+
+Para el inicio de sesión con Microsoft, el launcher necesita un identificador propio. Mientras no exista, usa el de otro launcher (PollyMC), que puede dejar de funcionar en cualquier momento.
+
+1. En [entra.microsoft.com](https://entra.microsoft.com), abre **App registrations > New registration**, llama a la aplicación «CalvosCraft Launcher» y elige un tipo de cuenta que admita cuentas personales de Microsoft.
+2. En **Authentication > Advanced settings**, activa **Allow public client flows** y guarda. No hace falta ninguna dirección de redirección.
+3. Copia el **Application (client) ID** y solicita el acceso a Minecraft en [aka.ms/mce-reviewappid](https://aka.ms/mce-reviewappid). Mojang revisa a mano [todas las aplicaciones nuevas](https://help-redesign.zendesk.com/hc/en-us/articles/38994884924941-Java-Edition-Game-Service-API-Review-or-Application-Process).
+4. Cuando lo aprueben, guarda el identificador en GitHub: **Settings > Secrets and variables > Actions > Variables**, con el nombre `MICROSOFT_CLIENT_ID`. La siguiente versión que publiques ya lo llevará. No es un secreto.
+
 ## Code Signing Policy
 
 Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).

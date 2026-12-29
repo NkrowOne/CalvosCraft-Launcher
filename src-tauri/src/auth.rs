@@ -1,4 +1,4 @@
-use crate::config::{game_dir, Account, AccountKind, SkinInfo};
+use crate::config::{Account, AccountKind, SkinInfo, MICROSOFT_CLIENT_ID};
 use base64::engine::general_purpose::STANDARD as B64;
 use base64::Engine;
 use chrono::Utc;
@@ -6,6 +6,8 @@ use md5::{Digest, Md5};
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use std::fs;
+use std::io::Write;
+use std::path::{Path, PathBuf};
 use uuid::Uuid;
 
 const SECRET_KEY: &[u8] = b"CalvosCraft-Launcher-LocalVault-v1-gg.calvos";
@@ -79,6 +81,7 @@ pub fn create_calvos_account(username: String, password: Option<String>) -> Resu
 
 /// Ephemeral session file read and immediately deleted by the CalvosCraft client mod
 /// so offline accounts authenticate seamlessly without typing `/login` and sync their skin.
+/// It carries the password in clear, so the launcher also removes it: see `clear_launch_session`.
 #[derive(Debug, Serialize)]
 struct LaunchSessionPayload {
     auth_mode: String,
@@ -90,10 +93,22 @@ struct LaunchSessionPayload {
     skin_variant: String,
 }
 
-pub fn write_launch_session(account: &Account) -> Result<(), String> {
-    let dir = game_dir().join(".calvoscraft-launcher");
-    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let path = dir.join("launch-session.json");
+fn launch_session_path(game_dir: &Path) -> PathBuf {
+    game_dir.join(".calvoscraft-launcher").join("launch-session.json")
+}
+
+/// The mod deletes the file as soon as it reads it, but an older modpack does not know it
+/// and a game that crashes early never gets to read it.
+pub fn clear_launch_session(game_dir: &Path) {
+    let _ = fs::remove_file(launch_session_path(game_dir));
+}
+
+pub fn write_launch_session(game_dir: &Path, account: &Account) -> Result<(), String> {
+    clear_launch_session(game_dir); // `mode` below only applies to new files
+    let path = launch_session_path(game_dir);
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
 
     let password = match account.kind {
         AccountKind::CalvosCraft => account
@@ -117,19 +132,17 @@ pub fn write_launch_session(account: &Account) -> Result<(), String> {
     };
 
     let json = serde_json::to_string(&payload).map_err(|e| e.to_string())?;
-    fs::write(&path, json).map_err(|e| format!("Error creando sesión de arranque: {e}"))?;
-
+    let mut options = fs::OpenOptions::new();
+    options.write(true).create_new(true);
     #[cfg(unix)]
     {
-        use std::os::unix::fs::PermissionsExt;
-        if let Ok(meta) = fs::metadata(&path) {
-            let mut perms = meta.permissions();
-            perms.set_mode(0o600);
-            let _ = fs::set_permissions(&path, perms);
-        }
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
     }
-
-    Ok(())
+    options
+        .open(&path)
+        .and_then(|mut file| file.write_all(json.as_bytes()))
+        .map_err(|e| format!("Error creando sesión de arranque: {e}"))
 }
 
 // --- Microsoft OAuth Device Code Flow -> Xbox Live -> XSTS -> Minecraft Services ---
@@ -155,12 +168,11 @@ struct MsTokenResponse {
 
 pub async fn start_microsoft_device_code(
     client: &Client,
-    client_id: &str,
 ) -> Result<DeviceCodeInfo, String> {
     let resp = client
         .post("https://login.microsoftonline.com/consumers/oauth2/v2.0/devicecode")
         .form(&[
-            ("client_id", client_id),
+            ("client_id", MICROSOFT_CLIENT_ID),
             ("scope", "XboxLive.signin offline_access"),
         ])
         .send()
@@ -179,14 +191,13 @@ pub async fn start_microsoft_device_code(
 
 pub async fn poll_microsoft_device_code(
     client: &Client,
-    client_id: &str,
     device_code: &str,
 ) -> Result<Option<Account>, String> {
     let resp = client
         .post("https://login.microsoftonline.com/consumers/oauth2/v2.0/token")
         .form(&[
             ("grant_type", "urn:ietf:params:oauth:grant-type:device_code"),
-            ("client_id", client_id),
+            ("client_id", MICROSOFT_CLIENT_ID),
             ("device_code", device_code),
         ])
         .send()
@@ -222,7 +233,6 @@ pub async fn poll_microsoft_device_code(
 
 pub async fn refresh_microsoft_account(
     client: &Client,
-    client_id: &str,
     account: &Account,
 ) -> Result<Account, String> {
     let now = Utc::now().timestamp();
@@ -241,7 +251,7 @@ pub async fn refresh_microsoft_account(
         .post("https://login.microsoftonline.com/consumers/oauth2/v2.0/token")
         .form(&[
             ("grant_type", "refresh_token"),
-            ("client_id", client_id),
+            ("client_id", MICROSOFT_CLIENT_ID),
             ("refresh_token", refresh),
             ("scope", "XboxLive.signin offline_access"),
         ])
@@ -426,4 +436,33 @@ async fn exchange_ms_token_for_minecraft(
         expires_at: Some(Utc::now().timestamp() + mc_expires_in),
         skin,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn launch_session_is_private_and_can_be_removed() {
+        let dir = std::env::temp_dir().join(format!("calvoscraft-{}", Uuid::new_v4()));
+        let password = "cla\"ve\\ ñ 1234";
+        let account = create_calvos_account("CalvoNuevo".into(), Some(password.into())).unwrap();
+        let path = launch_session_path(&dir);
+
+        for _ in 0..2 {
+            write_launch_session(&dir, &account).unwrap();
+        }
+        let saved: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        assert_eq!(saved["password"], password);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
+        }
+
+        clear_launch_session(&dir);
+        assert!(!path.exists());
+        clear_launch_session(&dir); // Nothing to remove: not an error
+        fs::remove_dir_all(dir).unwrap();
+    }
 }
