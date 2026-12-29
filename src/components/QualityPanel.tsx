@@ -6,7 +6,7 @@ import type { Quality, QualityLevel } from '../lib/types';
 const LEVELS: { id: QualityLevel; label: string; text: string }[] = [
   { id: 'fast', label: 'Rendimiento', text: 'Más fluido. Para ordenadores modestos.' },
   { id: 'balanced', label: 'Equilibrado', text: 'Buena imagen sin exigir demasiado.' },
-  { id: 'high', label: 'Alta calidad', text: 'Con shaders. Requiere una buena tarjeta gráfica.' },
+  { id: 'high', label: 'Alta calidad', text: 'Con los shaders BSL. Requiere una buena tarjeta gráfica.' },
 ];
 
 /** La calidad gráfica en un clic. `busy`: con el juego abierto no se puede cambiar. */
