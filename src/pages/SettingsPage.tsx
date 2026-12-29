@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { Check, ChevronDown, Copy, ExternalLink, FolderOpen, Loader2, RefreshCw, Wrench } from 'lucide-react';
 import { NubimioLogo } from '../components/NubimioLogo';
-import { CopyAddress, PageHeader, Segmented, Switch } from '../components/ui';
+import { CopyAddress, PageHeader, Switch } from '../components/ui';
 import type { LauncherSettings, ModpackStatus, SystemInfo, UpdateChannel, UpdateCheck } from '../lib/types';
 
 interface Props {
@@ -34,10 +34,10 @@ const gb = (mb: number) => `${(mb / 1024).toLocaleString('es-ES', { maximumFract
 
 const NUBIMIO = 'https://www.nubimio.com';
 
-const CHANNELS: Record<UpdateChannel, string> = {
-  stable: 'Versiones probadas y recomendadas para jugar.',
-  beta: 'Versiones de prueba con novedades anticipadas. Pueden contener errores.',
-};
+const CHANNELS: { id: UpdateChannel; label: string; text: string }[] = [
+  { id: 'stable', label: 'Estable', text: 'Versiones probadas y recomendadas.' },
+  { id: 'beta', label: 'Beta', text: 'Novedades anticipadas. Puede contener errores.' },
+];
 
 export function SettingsPage({
   settings,
@@ -85,59 +85,74 @@ export function SettingsPage({
       <div className="max-w-5xl mx-auto p-7 flex flex-col gap-5">
         <PageHeader title="Ajustes" text="Los cambios se guardan automáticamente." />
 
-        <div className="grid grid-cols-2 gap-5 items-start">
-          <section className="panel px-6 py-5">
-            <h2 className="font-display text-xl font-extrabold mb-2">Juego</h2>
-            <Switch label="Conexión automática al servidor" checked={settings.auto_connect} onChange={(v) => change({ auto_connect: v })} />
-            <Switch label="Pantalla completa" checked={settings.fullscreen} onChange={(v) => change({ fullscreen: v })} />
-            <label className={`flex items-center justify-between gap-6 py-2.5 text-sm font-bold ${settings.fullscreen ? 'opacity-70' : ''}`}>
-              Resolución
-              <select
-                value={resolution}
-                disabled={settings.fullscreen}
-                onChange={(e) => {
-                  const [width, height] = e.target.value.split('x').map(Number);
-                  change({ width, height });
-                }}
-                className="campo !w-40 !min-h-10"
-              >
-                {!RESOLUTIONS.some((r) => `${r.w}x${r.h}` === resolution) && (
-                  <option value={resolution}>
-                    {settings.width} × {settings.height}
-                  </option>
-                )}
-                {RESOLUTIONS.map((r) => (
-                  <option key={r.w} value={`${r.w}x${r.h}`}>
-                    {r.w} × {r.h}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="pt-2.5 mt-2.5 border-t border-linea">
-              <label htmlFor="ram" className="flex items-baseline justify-between text-sm font-bold">
-                Memoria asignada
-                <span className="font-display text-xl font-extrabold text-oro tabular-nums">{gb(settings.ram_mb)}</span>
+        <div className="grid grid-cols-2 gap-5">
+          <div className="flex flex-col gap-5">
+            <section className="panel px-6 py-5">
+              <h2 className="font-display text-xl font-extrabold mb-2">Juego</h2>
+              <Switch label="Conexión automática al servidor" checked={settings.auto_connect} onChange={(v) => change({ auto_connect: v })} />
+              <Switch label="Pantalla completa" checked={settings.fullscreen} onChange={(v) => change({ fullscreen: v })} />
+              <label className={`flex items-center justify-between gap-6 py-2.5 text-sm font-bold ${settings.fullscreen ? 'opacity-70' : ''}`}>
+                Resolución
+                <select
+                  value={resolution}
+                  disabled={settings.fullscreen}
+                  onChange={(e) => {
+                    const [width, height] = e.target.value.split('x').map(Number);
+                    change({ width, height });
+                  }}
+                  className="campo !w-40 !min-h-10"
+                >
+                  {!RESOLUTIONS.some((r) => `${r.w}x${r.h}` === resolution) && (
+                    <option value={resolution}>
+                      {settings.width} × {settings.height}
+                    </option>
+                  )}
+                  {RESOLUTIONS.map((r) => (
+                    <option key={r.w} value={`${r.w}x${r.h}`}>
+                      {r.w} × {r.h}
+                    </option>
+                  ))}
+                </select>
               </label>
-              <input
-                id="ram"
-                type="range"
-                min={2048}
-                max={maxRam}
-                step={512}
-                value={settings.ram_mb}
-                onChange={(e) => change({ ram_mb: Number(e.target.value) })}
-                className="deslizador"
-              />
-              <p className="text-[13px] text-suave flex items-center justify-between min-h-6">
-                Recomendado: {gb(goodRam)}
-                {settings.ram_mb !== goodRam && (
-                  <button onClick={() => change({ ram_mb: goodRam })} className="font-bold text-cian hover:underline">
-                    Restablecer
-                  </button>
-                )}
-              </p>
-            </div>
-          </section>
+              <div className="pt-2.5 mt-2.5 border-t border-linea">
+                <label htmlFor="ram" className="flex items-baseline justify-between text-sm font-bold">
+                  Memoria asignada
+                  <span className="font-display text-xl font-extrabold text-oro tabular-nums">{gb(settings.ram_mb)}</span>
+                </label>
+                <input
+                  id="ram"
+                  type="range"
+                  min={2048}
+                  max={maxRam}
+                  step={512}
+                  value={settings.ram_mb}
+                  onChange={(e) => change({ ram_mb: Number(e.target.value) })}
+                  className="deslizador"
+                />
+                <p className="text-[13px] text-suave flex items-center justify-between min-h-6">
+                  Recomendado: {gb(goodRam)}
+                  {settings.ram_mb !== goodRam && (
+                    <button onClick={() => change({ ram_mb: goodRam })} className="font-bold text-cian hover:underline">
+                      Restablecer
+                    </button>
+                  )}
+                </p>
+              </div>
+            </section>
+
+            <section className="panel px-6 py-5 flex-1">
+              <h2 className="font-display text-xl font-extrabold">Mantenimiento</h2>
+              <p className="text-[13px] text-suave mt-1 mb-4">La reparación descarga de nuevo los mods. Las partidas y los extras se conservan.</p>
+              <div className="flex gap-2.5">
+                <button onClick={onRepairModpack} disabled={busy} className="boton">
+                  <Wrench className="w-4.5 h-4.5" /> Reparar
+                </button>
+                <button onClick={onOpenGameFolder} className="boton">
+                  <FolderOpen className="w-4.5 h-4.5" /> Abrir carpeta
+                </button>
+              </div>
+            </section>
+          </div>
 
           <div className="flex flex-col gap-5">
             <section className="panel px-6 py-5">
@@ -162,44 +177,44 @@ export function SettingsPage({
               </div>
             </section>
 
-            <section className="panel px-6 py-5">
-              <h2 className="font-display text-xl font-extrabold">Mantenimiento</h2>
-              <p className="text-[13px] text-suave mt-1 mb-4">La reparación descarga de nuevo los mods. Las partidas y los extras se conservan.</p>
-              <div className="flex gap-2.5">
-                <button onClick={onRepairModpack} disabled={busy} className="boton">
-                  <Wrench className="w-4.5 h-4.5" /> Reparar
-                </button>
-                <button onClick={onOpenGameFolder} className="boton">
-                  <FolderOpen className="w-4.5 h-4.5" /> Abrir carpeta
+            <section className="panel px-6 py-5 flex-1 flex flex-col">
+              <h2 className="font-display text-xl font-extrabold">Actualizaciones</h2>
+              <div role="group" aria-label="Canal de actualizaciones" className="grid grid-cols-2 gap-2.5 mt-3 flex-1">
+                {CHANNELS.map((c) => {
+                  const active = settings.update_channel === c.id;
+                  return (
+                    <button
+                      key={c.id}
+                      aria-pressed={active}
+                      onClick={() => onChangeChannel(c.id)}
+                      className={`px-3.5 py-2.5 rounded-xl border-2 text-left flex flex-col transition ${
+                        active ? 'border-oro bg-panel-2' : 'border-linea bg-[#071127] hover:border-azul'
+                      }`}
+                    >
+                      <span className="flex items-center justify-between text-sm font-bold">
+                        {c.label}
+                        {active && <Check aria-hidden className="w-4.5 h-4.5 text-oro" />}
+                      </span>
+                      <span className={`text-[13px] leading-snug mt-0.5 ${active ? 'text-claro' : 'text-suave'}`}>{c.text}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex items-center justify-between gap-4 pt-4">
+                <p className="text-[13px] text-suave" role="status">
+                  {updateText}
+                </p>
+                <button
+                  onClick={onCheckUpdates}
+                  disabled={updateCheck === 'checking' || (updateVersion !== null && !updateReady && updateCheck !== 'failed')}
+                  className="boton shrink-0"
+                >
+                  {updateCheck === 'checking' ? <Loader2 className="w-4.5 h-4.5 animate-spin" /> : <RefreshCw className="w-4.5 h-4.5" />} Buscar
                 </button>
               </div>
             </section>
           </div>
         </div>
-
-        <section className="panel px-6 py-5 flex items-center justify-between gap-6">
-          <div className="min-w-0">
-            <h2 className="font-display text-xl font-extrabold">Actualizaciones</h2>
-            <p className="text-sm mt-1.5">{CHANNELS[settings.update_channel]}</p>
-            <p className="text-[13px] text-suave mt-0.5" role="status">
-              {updateText}
-            </p>
-          </div>
-          <div className="flex items-center gap-3 shrink-0">
-            <Segmented
-              label="Canal de actualizaciones"
-              value={settings.update_channel}
-              onChange={onChangeChannel}
-              options={[
-                { id: 'stable', label: 'Estable' },
-                { id: 'beta', label: 'Beta' },
-              ]}
-            />
-            <button onClick={onCheckUpdates} disabled={updateCheck === 'checking' || (updateVersion !== null && !updateReady && updateCheck !== 'failed')} className="boton">
-              {updateCheck === 'checking' ? <Loader2 className="w-4.5 h-4.5 animate-spin" /> : <RefreshCw className="w-4.5 h-4.5" />} Buscar
-            </button>
-          </div>
-        </section>
 
         <details open={showLogs} className="panel group">
           <summary className="flex items-center justify-between gap-4 px-6 py-4 cursor-pointer list-none text-sm font-bold rounded-[14px]">
