@@ -136,7 +136,7 @@ impl Default for LauncherSettings {
             java_path_override: None,
             jvm_args: "-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20".to_string(),
             music_enabled: true,
-            music_volume: 80,
+            music_volume: 30,
             music_pause_on_game: true,
             animated_background: true,
         }
@@ -164,6 +164,19 @@ pub struct LauncherData {
     pub installed_fabric: Option<String>,
     pub managed_modpack_files: Vec<String>,
     pub skin_library: Vec<SavedSkin>,
+    /// The music was already turned down from the 80 of version 1.0.0
+    pub music_turned_down: bool,
+}
+
+impl LauncherData {
+    /// Version 1.0.0 saved its 80 even if nobody had chosen it. Only once: whoever wants 80 can set it again.
+    fn turn_music_down(mut self) -> Self {
+        if !self.music_turned_down && self.settings.music_volume == 80 {
+            self.settings.music_volume = LauncherSettings::default().music_volume;
+        }
+        self.music_turned_down = true;
+        self
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -218,14 +231,14 @@ fn load_state_from(path: &Path) -> LauncherData {
         let Ok(raw) = fs::read_to_string(candidate) else {
             continue;
         };
-        match serde_json::from_str(&raw) {
-            Ok(data) => return data,
+        match serde_json::from_str::<LauncherData>(&raw) {
+            Ok(data) => return data.turn_music_down(),
             Err(_) => {
                 let _ = fs::rename(candidate, with_suffix(candidate, "danado"));
             }
         }
     }
-    LauncherData::default()
+    LauncherData::default().turn_music_down()
 }
 
 fn save_state_to(path: &Path, state: &LauncherData) -> Result<(), String> {
@@ -289,10 +302,24 @@ mod tests {
             let data = load_state_from(&path);
             assert_eq!(data.accounts[0].password.as_deref(), Some("cla1234"));
             assert_eq!(data.accounts[1].refresh_token.as_deref(), Some("renovar"));
-            assert_eq!((data.settings.ram_mb, data.settings.music_volume), (5120, 80));
+            assert_eq!((data.settings.ram_mb, data.settings.music_volume), (5120, 30));
             save_state_to(&path, &data).unwrap();
             let raw = fs::read_to_string(&path).unwrap();
             assert!(!raw.contains("cla1234") && !raw.contains("renovar") && !raw.contains("\"acceso\""));
+        }
+    }
+
+    #[test]
+    fn the_music_is_only_turned_down_if_nobody_chose_the_volume() {
+        let path = file();
+        for (saved, loaded) in [(80, 30), (55, 55), (100, 100)] {
+            let old = format!(r#"{{"settings": {{"music_volume": {saved}}}}}"#);
+            write_atomic(&path, old.as_bytes(), false).unwrap();
+            let mut data = load_state_from(&path);
+            assert_eq!(data.settings.music_volume, loaded);
+            data.settings.music_volume = 80;
+            save_state_to(&path, &data).unwrap();
+            assert_eq!(load_state_from(&path).settings.music_volume, 80);
         }
     }
 

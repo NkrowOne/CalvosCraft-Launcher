@@ -111,7 +111,7 @@ const mockSettings: LauncherSettings = {
   java_path_override: null,
   jvm_args: '-XX:+UseG1GC -XX:+ParallelRefProcEnabled',
   music_enabled: true,
-  music_volume: 80,
+  music_volume: 30,
   music_pause_on_game: true,
   animated_background: true,
 };
