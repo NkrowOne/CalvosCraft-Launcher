@@ -61,7 +61,7 @@ export function SettingsPage({
             <h2 className="font-display text-xl font-extrabold mb-2">Juego</h2>
             <Switch label="Conexión automática al servidor" checked={settings.auto_connect} onChange={(v) => change({ auto_connect: v })} />
             <Switch label="Pantalla completa" checked={settings.fullscreen} onChange={(v) => change({ fullscreen: v })} />
-            <label className={`flex items-center justify-between gap-6 py-2.5 text-sm font-bold ${settings.fullscreen ? 'opacity-50' : ''}`}>
+            <label className={`flex items-center justify-between gap-6 py-2.5 text-sm font-bold ${settings.fullscreen ? 'opacity-70' : ''}`}>
               Resolución
               <select
                 value={resolution}
@@ -115,7 +115,7 @@ export function SettingsPage({
               <h2 className="font-display text-xl font-extrabold mb-2">Launcher</h2>
               <Switch label="Fondo animado" checked={settings.animated_background} onChange={(v) => change({ animated_background: v })} />
               <Switch label="Música" checked={settings.music_enabled} onChange={(v) => change({ music_enabled: v })} />
-              <div className={settings.music_enabled ? '' : 'opacity-50'}>
+              <div className={settings.music_enabled ? '' : 'opacity-70'}>
                 <label className="flex items-center justify-between gap-6 py-2.5 text-sm font-bold">
                   Volumen
                   <input
@@ -154,7 +154,7 @@ export function SettingsPage({
             <ChevronDown className="w-5 h-5 text-suave transition-transform group-open:rotate-180" />
           </summary>
           <div className="px-6 pb-6">
-            <pre className="h-52 p-4 overflow-auto rounded-xl bg-[#050b1a] border border-linea text-xs leading-relaxed font-mono text-suave select-text">
+            <pre className="h-52 p-4 overflow-auto rounded-xl bg-[#050b1a] border border-linea text-[13px] leading-relaxed font-mono text-suave select-text">
               {logs.length === 0 ? 'Los mensajes aparecerán al iniciar el juego.' : logs.slice(-250).join('\n')}
             </pre>
             <button onClick={handleCopy} disabled={logs.length === 0} className="boton menor mt-3">
@@ -164,7 +164,7 @@ export function SettingsPage({
           </div>
         </details>
 
-        <p className="text-xs text-suave text-center select-text">
+        <p className="text-[13px] text-claro text-center select-text">
           Launcher {sysInfo?.launcher_version || '1.0.0'} · Modpack {modpack?.installed_version || 'sin instalar'} · Minecraft {modpack?.minecraft || '26.3'} · Fabric{' '}
           {modpack?.fabric_loader || '0.20.1'} · Alojado por Nubimio.com
         </p>

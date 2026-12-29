@@ -1,5 +1,6 @@
 import { Play, Shirt, Sparkles, Settings, FolderOpen } from 'lucide-react';
 import type { NavTab, PublicAccount } from '../lib/types';
+import { DiscordButton } from './DiscordButton';
 import { Head } from './ui';
 
 interface Props {
@@ -17,7 +18,7 @@ const NAV_ITEMS: { id: NavTab; label: string; icon: typeof Play }[] = [
 ];
 
 const base =
-  'w-full flex flex-col items-center gap-1.5 py-2.5 rounded-xl text-[13px] font-bold transition focus-visible:outline-offset-0';
+  'w-full flex flex-col items-center gap-1.5 py-2.5 baja:py-1.5 rounded-xl text-[13px] font-bold transition focus-visible:outline-offset-0';
 
 export function Sidebar({ tab, onSelect, account, onOpenGameFolder }: Props) {
   return (
@@ -39,10 +40,11 @@ export function Sidebar({ tab, onSelect, account, onOpenGameFolder }: Props) {
         })}
       </nav>
 
+      <DiscordButton className={`${base} mt-auto`} />
       <button
         onClick={onOpenGameFolder}
         title="Abrir la carpeta del juego"
-        className={`${base} mt-auto text-suave hover:bg-panel hover:text-white`}
+        className={`${base} text-suave hover:bg-panel hover:text-white`}
       >
         <FolderOpen className="w-6 h-6" />
         Carpeta
@@ -54,7 +56,7 @@ export function Sidebar({ tab, onSelect, account, onOpenGameFolder }: Props) {
         className={`${base} ${tab === 'accounts' ? 'bg-panel-2 text-white' : 'text-suave hover:bg-panel hover:text-white'}`}
       >
         <Head nick={account && (account.skin.mojang_nick || account.username)} className="w-9 h-9" />
-        <span className="max-w-full px-0.5 text-xs truncate">{account ? account.username : 'Cuenta'}</span>
+        <span className="max-w-full px-0.5 truncate">{account ? account.username : 'Cuenta'}</span>
       </button>
     </aside>
   );

@@ -15,6 +15,7 @@ Launcher oficial de escritorio para **CalvosCraft** (`minecraft.calvos.gg`), con
   - Las contraseñas y las sesiones se guardan cifradas en el ordenador, con una clave propia de cada equipo.
 - **Skins**: biblioteca con vista en 3D. Los demás jugadores las ven en el servidor.
 - **Extras**: shaders, texturas y mods de Modrinth, o desde un archivo. Los mods se instalan junto con los que necesitan.
+- **Discord**: acceso directo desde el menú lateral.
 - **Portada animada**: cuatro vistas de la ciudad por capas, con haces de luz, nubes, partículas y grano. Se detiene en segundo plano y mientras se juega, respeta la opción de reducir movimiento del sistema y se puede desactivar en Ajustes. Las imágenes se generan con `web/portada/crear_launcher.py`, del repositorio Calvoscraft.
 
 ## Instalación rápida en Windows (sin firma ni permisos de administrador)

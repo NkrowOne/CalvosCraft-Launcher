@@ -103,6 +103,8 @@ export function PlayPage({
   onDismissError,
 }: Props) {
   const [place, setPlace] = useState<Place>('ciudad');
+  // Para que el saludo quepa entero en la ventana más pequeña
+  const longName = (account?.username.length ?? 0) > 12;
   const firstTime = Boolean(modpack && !modpack.installed_version);
 
   // Lo primero es el motivo; lo que sigue a los dos puntos es el detalle técnico
@@ -143,11 +145,13 @@ export function PlayPage({
           )}
 
           <div className="flex items-end justify-between gap-8">
-            <div className="min-w-0 flex-1">
-              <h1 className="font-display text-[2.6rem] font-extrabold leading-none tracking-tight truncate pb-1">
+            <div className="saludo min-w-0 flex-1 max-w-[34rem]">
+              <h1
+                className={`font-display font-extrabold leading-tight tracking-tight truncate ${longName ? 'text-[2rem]' : 'text-[2.6rem]'}`}
+              >
                 {account ? `Hola, ${account.username}` : 'Te damos la bienvenida'}
               </h1>
-              <p className="mt-2 mb-5 text-base text-[#dfe8f8]">{status}</p>
+              <p className="mt-1 mb-5 text-base text-claro">{status}</p>
 
               {launching && progress ? (
                 <Preparing progress={progress} />
@@ -175,7 +179,7 @@ export function PlayPage({
                     }`}
                   >
                     <img src={`/img/fondos/${p.id}-mini.webp`} alt="" className="w-full h-full object-cover" />
-                    <span className="absolute inset-x-0 bottom-0 pt-4 pb-1 px-2 text-left text-[13px] font-bold bg-gradient-to-t from-noche to-transparent">
+                    <span className="absolute inset-x-0 bottom-0 py-0.5 px-2 text-left text-[13px] font-bold bg-noche/80">
                       {p.title}
                     </span>
                   </button>
