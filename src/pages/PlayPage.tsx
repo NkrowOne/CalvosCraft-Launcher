@@ -4,17 +4,18 @@ import { CrashHelp } from '../components/CrashHelp';
 import { NewsCard } from '../components/NewsCard';
 import { Scene, type Place } from '../components/Scene';
 import { Head, Notice } from '../components/ui';
-import type { Crash, LaunchProgress, ModpackStatus, NavTab, PublicAccount, ServerStatus } from '../lib/types';
+import { landscape, type Moment } from '../lib/daytime';
+import type { Crash, ModpackStatus, NavTab, PublicAccount, ServerStatus } from '../lib/types';
 
 interface Props {
   account: PublicAccount | null;
   server: ServerStatus | null;
   modpack: ModpackStatus | null;
-  launching: boolean;
+  /** Se está preparando o abriendo el juego: la apertura cubre la portada */
+  covered: boolean;
   gameRunning: boolean;
-  opening: boolean;
   animated: boolean;
-  progress: LaunchProgress | null;
+  moment: Moment;
   error: string | null;
   crash: Crash | null;
   onLaunch: (forceRepair?: boolean) => void;
@@ -26,15 +27,7 @@ const PLACES: { id: Place; title: string }[] = [
   { id: 'ciudad', title: 'Ciudad' },
   { id: 'parcelas', title: 'Barrio' },
   { id: 'calvos', title: 'Plaza' },
-  { id: 'noche', title: 'Noche' },
-];
-
-/** Los cuatro pasos que ve el jugador mientras se prepara el juego. */
-const STEPS: { label: string; stages: string[] }[] = [
-  { label: 'Mods', stages: ['init', 'auth', 'modpack'] },
-  { label: 'Java', stages: ['java'] },
-  { label: 'Minecraft', stages: ['minecraft', 'fabric', 'libraries', 'assets'] },
-  { label: 'Inicio', stages: ['launch', 'running'] },
+  { id: 'noria', title: 'Noria' },
 ];
 
 function ServerPill({ server }: { server: ServerStatus | null }) {
@@ -61,34 +54,6 @@ function ServerPill({ server }: { server: ServerStatus | null }) {
           )}
         </>
       )}
-    </div>
-  );
-}
-
-function Preparing({ progress }: { progress: LaunchProgress }) {
-  const step = Math.max(0, STEPS.findIndex((s) => s.stages.includes(progress.stage)));
-  const percent = Math.max(2, Math.min(100, Math.round(progress.percent * 100)));
-  return (
-    <div className="panel w-[min(34rem,100%)] p-5 animate-aparece">
-      <div className="flex justify-between gap-4 text-sm font-bold">
-        <span role="status">{progress.message}</span>
-        <span className="tabular-nums text-oro">{percent} %</span>
-      </div>
-      <div
-        role="progressbar"
-        aria-label="Progreso"
-        aria-valuenow={percent}
-        className="h-3.5 mt-3 rounded-full bg-noche border border-linea overflow-hidden"
-      >
-        <div className="h-full rounded-full bg-oro transition-[width] duration-300" style={{ width: `${percent}%` }} />
-      </div>
-      <ol className="grid grid-cols-4 mt-3.5 text-[13px] font-bold">
-        {STEPS.map((s, i) => (
-          <li key={s.label} className={i < step ? 'text-verde' : i === step ? 'text-white' : 'text-[#8ea3c9]'}>
-            {i + 1}. {s.label}
-          </li>
-        ))}
-      </ol>
     </div>
   );
 }
@@ -121,11 +86,10 @@ export function PlayPage({
   account,
   server,
   modpack,
-  launching,
+  covered,
   gameRunning,
-  opening,
   animated,
-  progress,
+  moment,
   error,
   crash,
   onLaunch,
@@ -142,10 +106,8 @@ export function PlayPage({
   const [, summary, detail] = /^([^:]+)(?::\s*(.+))?$/s.exec(error || '') || [null, error, null];
 
   let status = 'Listo para jugar.';
-  if (launching) status = 'Preparando el juego. No cierres esta ventana.';
-  else if (error) status = 'Pulsa «Jugar» para intentarlo de nuevo.';
+  if (error) status = 'Pulsa «Jugar» para intentarlo de nuevo.';
   else if (!account) status = 'Configura tu cuenta para empezar.';
-  else if (opening) status = 'El launcher se cerrará cuando aparezca el juego.';
   else if (gameRunning) status = 'El juego está en marcha.';
   else if (account.kind === 'calvoscraft' && !account.has_password) status = 'La contraseña se solicitará al pulsar «Jugar».';
   else if (firstTime) status = 'La primera instalación tarda unos minutos.';
@@ -153,9 +115,9 @@ export function PlayPage({
 
   return (
     <div className="relative h-full overflow-hidden">
-      <Scene place={place} animated={animated} paused={gameRunning} />
+      <Scene place={place} moment={moment} animated={animated} paused={gameRunning || covered} />
 
-      <div ref={front} className="frente relative h-full flex flex-col justify-between p-7">
+      <div ref={front} inert={covered} className={`frente relative h-full flex flex-col justify-between p-7 ${covered ? 'apartado' : ''}`}>
         <div className="flex items-start justify-between gap-5">
           {/* A la izquierda, sobre el cielo: así no tapa el rótulo de la ciudad */}
           <div className="w-[17.625rem]">
@@ -190,12 +152,10 @@ export function PlayPage({
               </h1>
               <p className="mt-1 mb-5 text-base text-claro">{status}</p>
 
-              {launching && progress ? (
-                <Preparing progress={progress} />
-              ) : account ? (
-                <button onClick={() => onLaunch(false)} disabled={gameRunning} className="boton verde jugar">
+              {account ? (
+                <button onClick={() => onLaunch(false)} disabled={gameRunning || covered} className="boton verde jugar">
                   <Play className="w-7 h-7 fill-current" />
-                  {opening ? 'Abriendo…' : gameRunning ? 'Jugando' : 'Jugar'}
+                  {gameRunning && !covered ? 'Jugando' : 'Jugar'}
                 </button>
               ) : (
                 <button onClick={() => onNavigate('accounts')} className="boton oro jugar">
@@ -204,25 +164,23 @@ export function PlayPage({
               )}
             </div>
 
-            {!launching && (
-              <div className="grid grid-cols-2 gap-2.5 shrink-0" role="group" aria-label="Fondo de la portada">
-                {PLACES.map((p) => (
-                  <button
-                    key={p.id}
-                    onClick={() => setPlace(p.id)}
-                    aria-pressed={p.id === place}
-                    className={`capa relative w-34 h-19 rounded-xl overflow-hidden border-2 transition ${
-                      p.id === place ? 'border-oro' : 'border-white/35 hover:border-white'
-                    }`}
-                  >
-                    <img src={`/img/fondos/${p.id}-mini.webp`} alt="" className="w-full h-full object-cover" />
-                    <span className="absolute inset-x-0 bottom-0 py-0.5 px-2 text-left text-[13px] font-bold bg-noche/80">
-                      {p.title}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
+            <div className="grid grid-cols-2 gap-2.5 shrink-0" role="group" aria-label="Fondo de la portada">
+              {PLACES.map((p) => (
+                <button
+                  key={p.id}
+                  onClick={() => setPlace(p.id)}
+                  aria-pressed={p.id === place}
+                  className={`capa relative w-34 h-19 rounded-xl overflow-hidden border-2 transition ${
+                    p.id === place ? 'border-oro' : 'border-white/35 hover:border-white'
+                  }`}
+                >
+                  <img src={landscape(p.id, moment, 'mini')} alt="" className="w-full h-full object-cover" />
+                  <span className="absolute inset-x-0 bottom-0 py-0.5 px-2 text-left text-[13px] font-bold bg-noche/80">
+                    {p.title}
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>

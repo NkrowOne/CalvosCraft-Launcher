@@ -20,7 +20,8 @@ Launcher oficial de escritorio para **CalvosCraft** (`minecraft.calvos.gg`), con
 - **Extras**: shaders, texturas y mods de Modrinth, o desde un archivo. Los mods se instalan junto con los que necesitan.
 - **Durante la partida**: el launcher se cierra cuando aparece el juego y vuelve al salir. En Ajustes se puede indicar que no vuelva; entonces no queda nada abierto.
 - **Discord**: acceso directo desde el menú lateral.
-- **Portada animada**: cuatro vistas de la ciudad por capas, con haces de luz, nubes, partículas y grano. Se detiene en segundo plano y mientras se juega, respeta la opción de reducir movimiento del sistema y se puede desactivar en Ajustes. Las imágenes se generan con `web/portada/crear_launcher.py`, del repositorio Calvoscraft.
+- **Portada animada**: cuatro vistas de la ciudad por capas, cada una de día y de noche, con haces de luz, nubes, partículas y grano. Es de día de 7:00 a 19:30 en horario de invierno y de 7:00 a 21:00 en el de verano, según el reloj del ordenador (`src/lib/daytime.ts`). Se detiene en segundo plano y mientras se juega, respeta la opción de reducir movimiento del sistema y se puede desactivar en Ajustes. Las imágenes se generan con `web/portada/crear_launcher.py`, del repositorio Calvoscraft.
+- **Apertura del juego**: al pulsar «Jugar», la vista avanza hacia la ciudad mientras una línea dorada muestra el avance real (mods, Java, Minecraft e inicio) y se turnan los consejos de `src/lib/tips.ts`. Termina con el mismo dibujo con el que empieza la pantalla de carga del juego, que genera `herramientas/generar_carga.py`, del repositorio Calvoscraft.
 
 ## Instalación rápida en Windows (sin firma ni permisos de administrador)
 

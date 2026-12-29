@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { useAway } from '../lib/away';
+import { landscape, type Moment } from '../lib/daytime';
 
-export type Place = 'ciudad' | 'parcelas' | 'calvos' | 'noche';
+export type Place = 'ciudad' | 'parcelas' | 'calvos' | 'noria';
 
 /** Motas en el aire: dónde está cada una, su tamaño, lo que tarda y por qué punto del recorrido empieza. */
 const MOTES = Array.from({ length: 26 }, (_, i) => ({
@@ -12,35 +14,41 @@ const MOTES = Array.from({ length: 26 }, (_, i) => ({
   animationDelay: `${-((i * 17) % 20)}s`,
 }));
 
-/** El fondo de la portada, por capas: cielo, nubes, ciudad, haces de luz, motas y grano de película. */
-export function Scene({ place, animated, paused }: { place: Place; animated: boolean; paused: boolean }) {
-  const [away, setAway] = useState(false);
-  const [shown, setShown] = useState<Place | null>(null);
+export function Motes() {
+  return (
+    <div className="motas">
+      {MOTES.map((style, i) => (
+        <i key={i} style={style as React.CSSProperties} />
+      ))}
+    </div>
+  );
+}
 
-  // En segundo plano no se anima, para no gastar mientras se juega o se usa otro programa
-  useEffect(() => {
-    const check = () => setAway(document.hidden || !document.hasFocus());
-    window.addEventListener('focus', check);
-    window.addEventListener('blur', check);
-    document.addEventListener('visibilitychange', check);
-    return () => {
-      window.removeEventListener('focus', check);
-      window.removeEventListener('blur', check);
-      document.removeEventListener('visibilitychange', check);
-    };
-  }, []);
+interface Props {
+  place: Place;
+  moment: Moment;
+  animated: boolean;
+  paused: boolean;
+}
+
+/** El fondo de la portada, por capas: cielo, nubes, ciudad, haces de luz, motas y grano de película. */
+export function Scene({ place, moment, animated, paused }: Props) {
+  const away = useAway();
+  const [shown, setShown] = useState<string | null>(null);
+
+  const view = `${place}-${moment}`;
 
   // Si se detuviera mientras aparece, la portada quedaría a oscuras
   useEffect(() => {
-    const timer = setTimeout(() => setShown(place), 2000);
+    const timer = setTimeout(() => setShown(view), 2000);
     return () => clearTimeout(timer);
-  }, [place]);
+  }, [view]);
 
-  const still = (paused || away) && shown === place;
+  const still = (paused || away) && shown === view;
   const state = !animated ? 'fija' : still ? 'quieta' : '';
-  const layer = (name: string) => `/img/fondos/${place}-${name}.webp`;
+  const layer = (name: string) => landscape(place, moment, name);
   return (
-    <div key={place} aria-hidden className={`escena ${place} ${state}`}>
+    <div key={view} aria-hidden className={`escena ${place} ${moment} ${state}`}>
       <img src={layer('cielo')} alt="" />
       <img src={layer('nubes')} alt="" className="nubes" />
       <div className="camara">
@@ -49,11 +57,7 @@ export function Scene({ place, animated, paused }: { place: Place; animated: boo
         <img src={layer('haces-1')} alt="" className="haces" />
         <img src={layer('haces-2')} alt="" className="haces otros" />
       </div>
-      <div className="motas">
-        {MOTES.map((style, i) => (
-          <i key={i} style={style as React.CSSProperties} />
-        ))}
-      </div>
+      <Motes />
       <div className="grano" />
       <div className="velo" />
     </div>

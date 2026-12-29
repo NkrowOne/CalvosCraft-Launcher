@@ -8,6 +8,8 @@ interface Props {
   onSelect: (t: NavTab) => void;
   account: PublicAccount | null;
   onOpenGameFolder: () => void;
+  /** Se aparta para dejar toda la ventana a la apertura del juego */
+  hidden: boolean;
 }
 
 const NAV_ITEMS: { id: NavTab; label: string; icon: typeof Play }[] = [
@@ -20,9 +22,14 @@ const NAV_ITEMS: { id: NavTab; label: string; icon: typeof Play }[] = [
 const base =
   'w-full flex flex-col items-center gap-1.5 py-2.5 baja:py-1.5 rounded-xl text-[13px] font-bold transition focus-visible:outline-offset-0';
 
-export function Sidebar({ tab, onSelect, account, onOpenGameFolder }: Props) {
+export function Sidebar({ tab, onSelect, account, onOpenGameFolder, hidden }: Props) {
   return (
-    <aside className="w-[108px] px-2.5 py-4 bg-[#071127] border-r border-[#1b3460] flex flex-col gap-1.5 shrink-0">
+    <aside
+      inert={hidden}
+      className={`w-[108px] px-2.5 py-4 bg-[#071127] border-r border-[#1b3460] flex flex-col gap-1.5 shrink-0 z-30 transition-transform duration-700 ease-in-out ${
+        hidden ? '-translate-x-full' : ''
+      }`}
+    >
       <img src="/img/calvos.webp" alt="Calvos" draggable={false} className="w-16 baja:w-12 mx-auto mb-1.5 baja:mb-0.5 shrink-0" />
       <nav className="flex flex-col gap-1.5" aria-label="Secciones">
         {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
