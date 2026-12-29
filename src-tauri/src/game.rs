@@ -55,6 +55,12 @@ fn log_file() -> PathBuf {
     data_dir().join("juego.log")
 }
 
+/// What Minecraft writes when it starts to close: "[20:50:59] [Render thread/INFO]: Stopping!".
+/// In a chat message, the text after the header is never just that.
+fn is_closing_line(line: &str) -> bool {
+    line.split_once("]: ").is_some_and(|(header, text)| header.contains("[Render thread/") && text == "Stopping!")
+}
+
 fn start_time(pid: u32) -> Option<u64> {
     let pid = Pid::from_u32(pid);
     let mut sys = System::new();
@@ -91,12 +97,19 @@ impl OpenGame {
     /// The report that Minecraft or Java leave when they fail. The exit code is lost with the old launcher.
     fn crash_report(&self, game_dir: &Path) -> Option<PathBuf> {
         let since = UNIX_EPOCH + Duration::from_secs(self.started);
+        let modified = |f: PathBuf| Some((fs::metadata(&f).ok()?.modified().ok().filter(|t| *t >= since)?, f));
         let reports = fs::read_dir(game_dir.join("crash-reports")).into_iter().flatten().flatten().map(|f| f.path());
-        reports
-            .chain([game_dir.join(format!("hs_err_pid{}.log", self.pid))])
-            .filter_map(|f| Some((fs::metadata(&f).ok()?.modified().ok().filter(|t| *t >= since)?, f)))
-            .max()
-            .map(|(_, f)| f)
+        let java = Some(game_dir.join(format!("hs_err_pid{}.log", self.pid))).filter(|_| !self.was_closing(game_dir));
+        reports.chain(java).filter_map(modified).max().map(|(_, f)| f)
+    }
+
+    /// Whether the player had already closed the game. Java can fail while it closes, for example if a font was
+    /// still loading: nothing is lost, because the world and the options are already saved.
+    pub fn was_closing(&self, game_dir: &Path) -> bool {
+        let log = game_dir.join("logs/latest.log");
+        let since = UNIX_EPOCH + Duration::from_secs(self.started);
+        fs::metadata(&log).and_then(|m| m.modified()).is_ok_and(|t| t >= since)
+            && last_lines(&log).unwrap_or_default().iter().any(|l| is_closing_line(l))
     }
 
     /// Leaves a small process without a window that opens the launcher when the game ends.
@@ -233,6 +246,24 @@ mod tests {
         assert_eq!(game.crash_report(&dir), Some(dir.join("crash-reports/crash.txt")));
         game.started += 3600; // The report was already there
         assert!(game.crash_report(&dir).is_none());
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_failure_while_closing_is_not_a_crash() {
+        let dir = folder();
+        let mut game = OpenGame::new(std::process::id());
+        let log = |text: &str| write_atomic(&dir.join("logs/latest.log"), text.as_bytes(), false).unwrap();
+        write_atomic(&dir.join(format!("hs_err_pid{}.log", game.pid)), b"x", false).unwrap();
+        assert!(game.crash_report(&dir).is_some()); // Without a log
+        log("[20:49:53] [Render thread/INFO]: [CHAT] <Calvo> [Render thread/INFO]: Stopping!\n");
+        assert!(game.crash_report(&dir).is_some()); // While playing
+        log("[20:50:59] [Render thread/INFO]: Stopping!\r\n[20:51:00] [Render thread/INFO]: Stopping JEI\r\n");
+        assert!(game.crash_report(&dir).is_none());
+        write_atomic(&dir.join("crash-reports/crash.txt"), b"x", false).unwrap();
+        assert!(game.crash_report(&dir).is_some()); // Minecraft itself says that it failed
+        game.started += 3600; // The log is of another game
+        assert!(!game.was_closing(&dir));
         fs::remove_dir_all(dir).unwrap();
     }
 
