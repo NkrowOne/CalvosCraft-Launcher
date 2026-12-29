@@ -106,7 +106,7 @@ jobs:
             ## Novedades de la 1.3.0
             - Skins: puedes añadir varias a la vez, guardarlas en tu colección, cambiarles el nombre y pasar de una a otra con un clic. El personaje gira al arrastrarlo
             - Extras: cada shader, textura y mod tiene su página, con imágenes, descripción, descargas y seguidores
-            - Calidad gráfica en un clic: Rendimiento, Equilibrado o Alta calidad, en Ajustes
+            - Calidad gráfica en un clic: Rendimiento, Equilibrado o Alta calidad, en Ajustes. «Alta calidad» descarga y activa los shaders BSL
             - Novedades del servidor y del launcher en la portada
             - Si el juego falla, el launcher explica la causa probable y cómo resolverla
             - Portada: nuevo paisaje «Barrio», que sustituye a «Parcelas», y logotipo de Calvos en el menú
