@@ -1,6 +1,18 @@
 [
   {
     "date": "2026-12-29",
+    "title": "Misiones de los vecinos",
+    "text": "Los 14 vecinos de la ciudad tienen misiones que se pagan con monedas. Busca a quien lleve un «!» sobre el nombre y usa /misiones para ver tu progreso.",
+    "link": null
+  },
+  {
+    "date": "2026-12-29",
+    "title": "30 plazas en el servidor",
+    "text": "Ahora pueden jugar hasta 30 personas a la vez, y viajar lejos provoca menos parones.",
+    "link": null
+  },
+  {
+    "date": "2026-12-29",
     "title": "Noria nueva en la ciudad",
     "text": "La noria tiene un diseño nuevo y también se ve desde Bedrock. Usa /noria para llegar y haz clic en ella para subir.",
     "link": null
