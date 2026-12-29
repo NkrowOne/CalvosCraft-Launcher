@@ -104,6 +104,7 @@ jobs:
           releaseName: ${{ startsWith(github.ref, 'refs/tags/v') && 'CalvosCraft Launcher v__VERSION__' || '' }}
           releaseBody: |
             ## Novedades de la 1.1.2
+            - Skins: puedes añadir varias a la vez, guardarlas en tu colección y cambiar de una a otra con un clic
             - Segundo tema musical, que se alterna con el primero
             - Portada: corrección para los textos y botones que a veces quedaban sin dibujar
 
