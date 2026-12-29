@@ -113,6 +113,7 @@ export function SettingsPage({
           <div className="flex flex-col gap-5">
             <section className="panel px-6 py-5">
               <h2 className="font-display text-xl font-extrabold mb-2">Launcher</h2>
+              <Switch label="Volver a abrir al salir del juego" checked={settings.reopen_after_game} onChange={(v) => change({ reopen_after_game: v })} />
               <Switch label="Fondo animado" checked={settings.animated_background} onChange={(v) => change({ animated_background: v })} />
               <Switch label="Música" checked={settings.music_enabled} onChange={(v) => change({ music_enabled: v })} />
               <div className={settings.music_enabled ? '' : 'opacity-70'}>
@@ -129,7 +130,6 @@ export function SettingsPage({
                     className="deslizador max-w-44"
                   />
                 </label>
-                <Switch label="Detener al iniciar el juego" checked={settings.music_pause_on_game} onChange={(v) => change({ music_pause_on_game: v })} />
               </div>
             </section>
 

@@ -10,6 +10,7 @@ interface Props {
   modpack: ModpackStatus | null;
   launching: boolean;
   gameRunning: boolean;
+  opening: boolean;
   animated: boolean;
   progress: LaunchProgress | null;
   error: string | null;
@@ -95,6 +96,7 @@ export function PlayPage({
   modpack,
   launching,
   gameRunning,
+  opening,
   animated,
   progress,
   error,
@@ -114,6 +116,7 @@ export function PlayPage({
   if (launching) status = 'Preparando el juego. No cierres esta ventana.';
   else if (error) status = 'Pulsa «Jugar» para intentarlo de nuevo.';
   else if (!account) status = 'Configura tu cuenta para empezar.';
+  else if (opening) status = 'El launcher se cerrará cuando aparezca el juego.';
   else if (gameRunning) status = 'El juego está en marcha.';
   else if (account.kind === 'calvoscraft' && !account.has_password) status = 'La contraseña se solicitará al pulsar «Jugar».';
   else if (firstTime) status = 'La primera instalación tarda unos minutos.';
@@ -158,7 +161,7 @@ export function PlayPage({
               ) : account ? (
                 <button onClick={() => onLaunch(false)} disabled={gameRunning} className="boton verde jugar">
                   <Play className="w-7 h-7 fill-current" />
-                  {gameRunning ? 'Jugando' : 'Jugar'}
+                  {opening ? 'Abriendo…' : gameRunning ? 'Jugando' : 'Jugar'}
                 </button>
               ) : (
                 <button onClick={() => onNavigate('accounts')} className="boton oro jugar">

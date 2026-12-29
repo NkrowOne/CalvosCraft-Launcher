@@ -1,39 +1,22 @@
-use crate::auth::{clear_launch_session, write_launch_session};
+use crate::auth::{clear_launch_session, launch_session_path, write_launch_session};
+use crate::AppState;
 use crate::config::{data_dir, game_dir, Account, AccountKind, LauncherSettings, SERVER_HOST, SERVER_PORT};
+use crate::game::{self, GameLock, OpenGame};
 use crate::net::{download, download_all, download_if_needed, get_json, with_suffix, Hash, Item};
 use reqwest::Client;
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::fs;
-use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{mpsc, Arc};
-use std::time::Duration;
-use tauri::{AppHandle, Emitter};
+use std::process::{Child, Command, ExitStatus, Stdio};
+use std::time::{Duration, Instant};
+use tauri::{AppHandle, Emitter, Manager};
 
 /// The mod reads the launch session when the game starts loading. After this long, nobody will.
 const SESSION_MAX_LIFE: Duration = Duration::from_secs(5 * 60);
-
-/// Only one game at a time: two would write to the same folder. It is released when dropped.
-pub struct GameLock(Arc<AtomicBool>);
-
-impl GameLock {
-    pub fn take(flag: &Arc<AtomicBool>) -> Result<Self, String> {
-        if flag.swap(true, Ordering::SeqCst) {
-            return Err("El juego ya se está iniciando.".into());
-        }
-        Ok(Self(flag.clone()))
-    }
-}
-
-impl Drop for GameLock {
-    fn drop(&mut self) {
-        self.0.store(false, Ordering::SeqCst);
-    }
-}
+/// From then until its window can be seen, and until it is clear that the graphics card can open it.
+const WINDOW_TIME: Duration = Duration::from_secs(5);
 
 #[derive(Debug, Clone, Serialize)]
 pub struct LaunchProgress {
@@ -392,52 +375,62 @@ pub async fn prepare_and_launch(
         cmd.arg(format!("{SERVER_HOST}:{SERVER_PORT}"));
     }
 
-    cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
+    let (out, err) = game::new_log().map_err(|e| {
+        clear_launch_session(&game_dir());
+        format!("No se ha podido preparar el registro del juego: {e}")
+    })?;
+    cmd.stdin(Stdio::null()).stdout(out).stderr(err);
 
     let mut child = cmd.spawn().map_err(|e| {
         clear_launch_session(&game_dir());
         format!("No se ha podido iniciar Minecraft: {e}")
     })?;
     let pid = child.id();
-
-    if let Some(stdout) = child.stdout.take() {
-        let app_clone = app.clone();
-        std::thread::spawn(move || {
-            for line in BufReader::new(stdout).lines().map_while(Result::ok) {
-                let _ = app_clone.emit("game-log", line);
-            }
-        });
-    }
-    if let Some(stderr) = child.stderr.take() {
-        let app_clone = app.clone();
-        std::thread::spawn(move || {
-            for line in BufReader::new(stderr).lines().map_while(Result::ok) {
-                let _ = app_clone.emit("game-log", format!("[ERR] {line}"));
-            }
-        });
-    }
-
-    // The session file never outlives the game, nor stays for the whole match
-    let (running, ended) = mpsc::channel::<()>();
-    std::thread::spawn(move || {
-        if ended.recv_timeout(SESSION_MAX_LIFE) == Err(mpsc::RecvTimeoutError::Timeout) {
-            clear_launch_session(&game_dir());
-        }
-    });
+    let open = OpenGame::new(pid);
+    open.save();
 
     emit("running", "CalvosCraft iniciado", 1.0); // Before the thread that can announce the end
-    let app_wait = app.clone();
+    let app = app.clone();
     std::thread::spawn(move || {
-        let status = child.wait();
+        let Some(status) = wait_until_open(&mut child) else {
+            let reopen = app.state::<AppState>().data.lock().unwrap().settings.reopen_after_game;
+            if reopen {
+                open.reopen_at_the_end();
+            }
+            app.exit(0);
+            return;
+        };
+        // It has not got to open: the launcher is still here to say so
+        let code = status.code().unwrap_or(-1);
+        game::add_to_log(&format!("[CalvosCraft] El juego se ha cerrado (código {code})."));
         clear_launch_session(&game_dir());
-        drop(running);
+        let crashed = game::end(&open) || !status.success();
         drop(lock);
-        crate::read_launch_result(&app_wait);
-        let code = status.map(|s| s.code().unwrap_or(0)).unwrap_or(-1);
-        let _ = app_wait.emit("game-exit", code);
+        crate::read_launch_result(&app);
+        let _ = app.emit("game-exit", crashed);
     });
 
     Ok(pid)
+}
+
+/// The mod deletes the session as it reads it, just before the window of the game appears.
+/// `None` once the game is on screen, or how it ended if it did not get there.
+fn wait_until_open(child: &mut Child) -> Option<ExitStatus> {
+    let start = Instant::now();
+    let mut read = None;
+    loop {
+        if let Ok(Some(status)) = child.try_wait() {
+            return Some(status);
+        }
+        if read.is_none() && (!launch_session_path(&game_dir()).exists() || start.elapsed() > SESSION_MAX_LIFE) {
+            clear_launch_session(&game_dir());
+            read = Some(Instant::now());
+        }
+        if read.is_some_and(|t| t.elapsed() > WINDOW_TIME) {
+            return None;
+        }
+        std::thread::sleep(Duration::from_millis(250));
+    }
 }
 
 #[cfg(test)]
@@ -462,14 +455,5 @@ mod tests {
             expected.insert(0, "-XX:HeapDumpPath=windows");
         }
         assert_eq!(jvm_arguments(&json, &[("natives_directory", "/a b"), ("classpath", "x:y")]), expected);
-    }
-
-    #[test]
-    fn only_one_game_at_a_time() {
-        let flag = Arc::new(AtomicBool::new(false));
-        let first = GameLock::take(&flag).unwrap();
-        assert!(GameLock::take(&flag).is_err());
-        drop(first);
-        assert!(GameLock::take(&flag).is_ok());
     }
 }

@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core';
 import type {
   AccountsSnapshot,
   DeviceCodeInfo,
+  GameState,
   InstalledAddon,
   LauncherSettings,
   LauncherUpdateInfo,
@@ -107,12 +108,11 @@ const mockSettings: LauncherSettings = {
   height: 900,
   fullscreen: false,
   auto_connect: true,
-  close_on_launch: false,
+  reopen_after_game: true,
   java_path_override: null,
   jvm_args: '-XX:+UseG1GC -XX:+ParallelRefProcEnabled',
   music_enabled: true,
-  music_volume: 80,
-  music_pause_on_game: true,
+  music_volume: 30,
   animated_background: true,
 };
 
@@ -245,6 +245,9 @@ export const api = {
           game_dir: 'C:\\Users\\Jugador\\AppData\\Local\\CalvosCraftLauncher\\instance',
           launcher_version: '1.1.0',
         }),
+  getGameState: () =>
+    isTauri ? invoke<GameState>('get_game_state') : Promise.resolve<GameState>({ running: false, crashed: false }),
+  getGameLog: () => (isTauri ? invoke<string[]>('get_game_log') : Promise.resolve<string[]>([])),
   openGameFolder: () => (isTauri ? invoke<void>('open_game_folder') : Promise.reject('Sin launcher')),
   getServerStatus: () =>
     isTauri

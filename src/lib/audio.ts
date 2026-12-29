@@ -1,7 +1,7 @@
 /**
  * Motor de música del launcher de CalvosCraft.
  * Carga `/audio/theme.m4a` (AAC-LC 112 kbps normalizado a -16 LUFS) en bucle,
- * volumen inicial al 80% y fade-in / fade-out cortos de exactamente 0,6 s (600 ms)
+ * volumen inicial al 30% y fade-in / fade-out cortos de exactamente 0,6 s (600 ms)
  * al iniciar, pausar, silenciar o detener.
  */
 const FADE_MS = 600;
@@ -9,7 +9,7 @@ const FADE_MS = 600;
 class LauncherMusicPlayer {
   private audio: HTMLAudioElement | null = null;
   private enabled = true;
-  private volume = 80; // 0..100 (por defecto 80%)
+  private volume = 30; // 0..100 (por defecto 30%)
   private pausedByGame = false;
   private hasTrack = false;
   private fadeTimer: number | null = null;
@@ -77,8 +77,8 @@ class LauncherMusicPlayer {
     this.syncPlayback();
   }
 
-  setGameRunning(running: boolean, pauseOnGame: boolean) {
-    this.pausedByGame = running && pauseOnGame;
+  setGameRunning(running: boolean) {
+    this.pausedByGame = running;
     this.syncPlayback();
   }
 

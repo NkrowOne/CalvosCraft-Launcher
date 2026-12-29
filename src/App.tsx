@@ -40,6 +40,7 @@ export default function App() {
 
   const [launching, setLaunching] = useState(false);
   const [gameRunning, setGameRunning] = useState(false);
+  const [opening, setOpening] = useState(false); // Hasta que se ve el juego y el launcher se cierra
   const [progress, setProgress] = useState<LaunchProgress | null>(null);
   const [launchError, setLaunchError] = useState<string | null>(null);
   const [folderFailed, setFolderFailed] = useState(false);
@@ -86,28 +87,38 @@ export default function App() {
     const unlistenProgress = listen<LaunchProgress>('launch-progress', (ev) => {
       setProgress(ev.payload);
       // Aquí y no al terminar launchGame: si el juego se cierra al instante, esa respuesta llega después del cierre
-      if (ev.payload.stage === 'running') setGameRunning(true);
+      if (ev.payload.stage === 'running') {
+        setGameRunning(true);
+        setOpening(true);
+      }
     });
     const unlistenUpdate = listen<UpdaterProgress>('launcher-update-progress', (ev) => {
       setUpdateProgress(ev.payload);
     });
     const unlistenAccounts = listen<AccountsSnapshot>('accounts-changed', (ev) => setAccounts(ev.payload));
-    const unlistenLog = listen<string>('game-log', (ev) => {
-      setLogs((prev) => [...prev.slice(-400), ev.payload]);
-    });
-    const unlistenExit = listen<number>('game-exit', (ev) => {
+    const showEnd = (crashed: boolean) => {
+      if (crashed) setLaunchError('El juego se ha cerrado de forma inesperada.');
+    };
+    const unlistenExit = listen<boolean>('game-exit', (ev) => {
       setGameRunning(false);
+      setOpening(false);
       setLaunching(false);
-      setLogs((prev) => [...prev, `[CalvosCraft] El juego se ha cerrado (código ${ev.payload}).`]);
-      if (ev.payload !== 0) setLaunchError('El juego se ha cerrado de forma inesperada.');
+      showEnd(ev.payload);
     });
+    // Después de escuchar el cierre: si ocurre entre medias, no se pierde
+    unlistenExit
+      .then(() => api.getGameState())
+      .then((game) => {
+        setGameRunning(game.running);
+        showEnd(game.crashed);
+      })
+      .catch(() => {});
 
     return () => {
       window.clearInterval(timer);
       unlistenProgress.then((fn) => fn());
       unlistenUpdate.then((fn) => fn());
       unlistenAccounts.then((fn) => fn());
-      unlistenLog.then((fn) => fn());
       unlistenExit.then((fn) => fn());
     };
   }, []);
@@ -116,8 +127,18 @@ export default function App() {
   useEffect(() => {
     if (!settings) return;
     launcherMusic.configure(settings.music_enabled, settings.music_volume);
-    launcherMusic.setGameRunning(gameRunning, settings.music_pause_on_game);
+    launcherMusic.setGameRunning(gameRunning);
   }, [settings, gameRunning]);
+
+  // El juego escribe su registro en un archivo: se lee al mirarlo
+  useEffect(() => {
+    if (tab !== 'settings') return;
+    const read = () => api.getGameLog().then(setLogs).catch(() => {});
+    read();
+    if (!gameRunning) return;
+    const timer = window.setInterval(read, 2000);
+    return () => window.clearInterval(timer);
+  }, [tab, gameRunning]);
 
   // La reparación pendiente de lanzar mientras se pide la contraseña
   const [askingPassword, setAskingPassword] = useState<{ repair: boolean } | null>(null);
@@ -135,7 +156,6 @@ export default function App() {
     setLaunchError(null);
     setLaunching(true);
     setProgress({ stage: 'init', message: 'Preparando CalvosCraft…', percent: 0.02 });
-    setLogs([]);
     try {
       if (settings) await api.saveSettings(settings);
       await api.launchGame(forceRepair);
@@ -221,6 +241,7 @@ export default function App() {
               modpack={modpack}
               launching={launching}
               gameRunning={gameRunning}
+              opening={opening}
               animated={settings?.animated_background ?? true}
               progress={progress}
               error={launchError}

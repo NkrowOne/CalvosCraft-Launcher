@@ -1,6 +1,7 @@
 mod addons;
 mod auth;
 mod config;
+mod game;
 mod java;
 mod minecraft;
 mod modpack;
@@ -16,12 +17,13 @@ use config::{
     game_dir, load_state, save_state, AccountKind, LauncherData, LauncherSettings, PublicAccount,
     SystemInfoDto, SERVER_HOST, SERVER_PORT,
 };
-use minecraft::{GameLock, LaunchProgress};
+use game::{Found, GameLock};
+use minecraft::LaunchProgress;
 use modpack::ModpackStatusDto;
 use reqwest::Client;
 use serde::Serialize;
 use server_ping::ServerStatus;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use sysinfo::System;
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -34,6 +36,14 @@ pub struct AppState {
     pub update: Mutex<Option<Update>>,
     /// While the game is being prepared or is open
     pub playing: Arc<AtomicBool>,
+    /// The last game failed and the player has not been told yet
+    pub crashed: AtomicBool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct GameState {
+    pub running: bool,
+    pub crashed: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -579,6 +589,43 @@ async fn launch_game(
     .await
 }
 
+#[tauri::command]
+fn get_game_state(state: State<'_, AppState>) -> GameState {
+    GameState {
+        running: state.playing.load(Ordering::SeqCst),
+        crashed: state.crashed.swap(false, Ordering::SeqCst),
+    }
+}
+
+#[tauri::command]
+fn get_game_log() -> Vec<String> {
+    game::read_log()
+}
+
+/// The launcher may be opened during a match, or after one that ended without it.
+fn find_game(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    match game::find() {
+        Found::Nothing => {}
+        Found::Ended { crashed } => state.crashed.store(crashed, Ordering::SeqCst),
+        Found::Running(open) => {
+            let Ok(lock) = GameLock::take(&state.playing) else {
+                return;
+            };
+            let app = app.clone();
+            std::thread::spawn(move || {
+                open.wait();
+                let crashed = game::end(&open);
+                drop(lock);
+                read_launch_result(&app);
+                let _ = app.emit("game-exit", crashed);
+            });
+            return;
+        }
+    }
+    auth::clear_launch_session(&game_dir()); // In case the computer went off while the game was starting
+}
+
 /// When the game closes, or at the start if the launcher was closed before it.
 pub(crate) fn read_launch_result(app: &AppHandle) {
     let state = app.state::<AppState>();
@@ -617,8 +664,10 @@ fn apply_launcher_update(app: AppHandle, state: State<'_, AppState>) -> Result<(
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    if !game::wait_if_asked() {
+        return;
+    }
     let initial_data = load_state();
-    auth::clear_launch_session(&config::game_dir()); // In case the computer went off during a match
 
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
@@ -628,8 +677,10 @@ pub fn run() {
             http: net::client(),
             update: Mutex::new(None),
             playing: Arc::new(AtomicBool::new(false)),
+            crashed: AtomicBool::new(false),
         })
         .setup(|app| {
+            find_game(app.handle());
             read_launch_result(app.handle());
             std::thread::spawn(updater::remove_leftovers);
             Ok(())
@@ -664,6 +715,8 @@ pub fn run() {
             search_modrinth,
             install_modrinth,
             launch_game,
+            get_game_state,
+            get_game_log,
             check_launcher_update,
             download_launcher_update,
             apply_launcher_update,
