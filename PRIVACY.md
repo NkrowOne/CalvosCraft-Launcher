@@ -19,7 +19,7 @@ Para descargar el juego, los complementos y conectar al servidor comunitario, la
 - **Servidor comunitario CalvosCraft (`minecraft.calvos.gg`)**: consulta del estado del servidor y descarga del manifiesto/modpack oficial.
 - **Microsoft / Xbox Live / Mojang APIs**: inicio de sesión con una cuenta de Microsoft, descarga de los archivos oficiales de Minecraft, copia de la skin de otro jugador y comprobación de que un nombre nuevo no pertenece a una cuenta oficial.
 - **Fabric Meta (`meta.fabricmc.net`) y Eclipse Adoptium (`api.adoptium.net`)**: descarga de Fabric Loader y Java Runtime.
-- **Modrinth (`api.modrinth.com`)**: búsqueda y descarga opcional de shaders, paquetes de recursos y mods de cliente.
+- **Modrinth (`api.modrinth.com` y `cdn.modrinth.com`)**: búsqueda, páginas con imágenes y descarga opcional de shaders, paquetes de recursos y mods de cliente. Para mostrar la página de un archivo instalado se envía su huella (SHA-512), no el archivo.
 - **MineSkin (`api.mineskin.org`)**: únicamente cuando el usuario usa por primera vez una skin añadida desde un archivo `.png`, para generar una textura pública. Las skins guardadas que no se usan no salen del dispositivo.
 - **MC Heads (`mc-heads.net`)**: imágenes de las skins, a partir del nombre del jugador.
 - **GitHub Releases (`api.github.com` / `github.com`)**: comprobación y descarga de actualizaciones del propio launcher.
@@ -44,7 +44,7 @@ To function as a game modpack manager, the application connects only to the foll
 - **CalvosCraft community server (`minecraft.calvos.gg`)** for server status and modpack updates.
 - **Microsoft / Xbox Live / Mojang** to sign in with a Microsoft account, download official game files, copy another player's skin, and check that a new name does not belong to an official account.
 - **Fabric Meta & Eclipse Adoptium** for Fabric Loader and Java Runtime downloads.
-- **Modrinth** for optional client-side shaders, resource packs, and mods.
+- **Modrinth** for optional client-side shaders, resource packs, and mods, including their pages and pictures. To show the page of an installed file, its SHA-512 hash is sent, not the file.
 - **MineSkin** only when the user wears a skin added from a PNG file for the first time. Saved skins that are not used never leave the device.
 - **MC Heads** for skin previews, based on player names.
 - **GitHub Releases** to check for and download launcher updates.

@@ -375,6 +375,113 @@ button:disabled {
   color: #ffd3d8;
 }
 
+/* Fila de una lista que se abre al pulsarla */
+.fila {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex: 1;
+  min-width: 0;
+  margin-left: -0.5rem;
+  padding: 0.5rem;
+  border-radius: 11px;
+  text-align: left;
+  transition: background 0.14s ease;
+}
+
+.fila:hover {
+  background: rgba(22, 48, 95, 0.55);
+}
+
+/* Descripción que escribe el autor de un extra */
+.descripcion {
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: var(--color-claro);
+  overflow-wrap: anywhere;
+}
+
+.descripcion > * + * {
+  margin-top: 0.85rem;
+}
+
+.descripcion :is(h1, h2, h3, h4, h5, h6) {
+  margin-top: 1.5rem;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.1rem;
+  line-height: 1.3;
+  color: #fff;
+}
+
+.descripcion > :first-child {
+  margin-top: 0;
+}
+
+.descripcion :is(ul, ol) {
+  padding-left: 1.3rem;
+  list-style: disc;
+}
+
+.descripcion ol {
+  list-style: decimal;
+}
+
+.descripcion li + li {
+  margin-top: 0.3rem;
+}
+
+.descripcion a {
+  color: var(--color-cian);
+  font-weight: 700;
+}
+
+.descripcion a:hover {
+  text-decoration: underline;
+}
+
+.descripcion img {
+  display: inline-block;
+  max-width: 100%;
+  max-height: 22rem;
+  border-radius: 10px;
+}
+
+.descripcion hr {
+  border-color: var(--color-linea);
+}
+
+.descripcion :is(code, pre) {
+  padding: 0.1rem 0.35rem;
+  border-radius: 6px;
+  background: #071127;
+  font-size: 0.85em;
+}
+
+.descripcion pre {
+  padding: 0.8rem 1rem;
+  overflow-x: auto;
+}
+
+.descripcion pre code {
+  padding: 0;
+}
+
+.descripcion table {
+  display: block;
+  overflow-x: auto;
+}
+
+.descripcion :is(td, th) {
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--color-linea);
+}
+
+.descripcion summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
 .campo {
   width: 100%;
   min-height: 2.75rem;

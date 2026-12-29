@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core';
 import type {
   AccountsSnapshot,
   AddedSkins,
+  AddonPage,
   DeviceCodeInfo,
   GameState,
   InstalledAddon,
@@ -381,6 +382,9 @@ export const api = {
     isTauri
       ? invoke<ModrinthSearchItem[]>('search_modrinth', { kind, query })
       : Promise.resolve(mockModrinthCatalog[kind] || []),
+  getAddonPage: (projectId: string) => invoke<AddonPage>('get_addon_page', { projectId }),
+  getInstalledAddonPage: (kind: 'shader' | 'resourcepack' | 'mod', filename: string) =>
+    invoke<AddonPage>('get_installed_addon_page', { kind, filename }),
   installModrinth: (kind: 'shader' | 'resourcepack' | 'mod', projectId: string) =>
     invoke<InstalledAddon[]>('install_modrinth', { kind, projectId }),
   launchGame: (forceModpackRepair = false) =>

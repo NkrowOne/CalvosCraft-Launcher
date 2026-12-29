@@ -144,3 +144,18 @@ export interface UpdaterProgress {
 export type UpdateCheck = 'idle' | 'checking' | 'latest' | 'failed';
 
 export type NavTab = 'play' | 'accounts' | 'skin' | 'addons' | 'settings';
+
+/** La página de un extra en Modrinth */
+export interface AddonPage {
+  project_id: string;
+  slug: string;
+  title: string;
+  description: string;
+  /** Markdown con HTML escrito por el autor: hay que limpiarlo antes de mostrarlo */
+  body: string;
+  downloads: number;
+  icon_url: string | null;
+  updated: string | null;
+  images: { small: string; large: string; title: string | null }[];
+  url: string;
+}
