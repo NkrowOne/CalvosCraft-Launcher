@@ -4,6 +4,7 @@ import type {
   DeviceCodeInfo,
   InstalledAddon,
   LauncherSettings,
+  LauncherUpdateInfo,
   ModpackStatus,
   ModrinthSearchItem,
   SavedSkin,
@@ -381,4 +382,19 @@ export const api = {
     invoke<InstalledAddon>('install_modrinth', { kind, projectId }),
   launchGame: (forceModpackRepair = false) =>
     invoke<number>('launch_game', { forceModpackRepair }),
+  checkLauncherUpdate: () =>
+    isTauri
+      ? invoke<LauncherUpdateInfo>('check_launcher_update')
+      : Promise.resolve<LauncherUpdateInfo>({
+          current_version: '1.0.0',
+          latest_version: '1.0.0',
+          update_available: false,
+          release_notes: '',
+          download_url: null,
+          asset_name: null,
+          html_url: 'https://github.com/NkrowOne/CalvosCraft-Launcher/releases',
+        }),
+  downloadLauncherUpdate: (info: LauncherUpdateInfo) =>
+    invoke<string>('download_launcher_update', { info }),
+  applyLauncherUpdate: () => invoke<void>('apply_launcher_update'),
 };

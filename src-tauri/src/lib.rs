@@ -6,6 +6,7 @@ mod minecraft;
 mod modpack;
 mod server_ping;
 mod skins;
+mod updater;
 
 use addons::{InstalledAddon, ModrinthSearchItem};
 use auth::DeviceCodeInfo;
@@ -18,13 +19,16 @@ use modpack::ModpackStatusDto;
 use reqwest::Client;
 use serde::Serialize;
 use server_ping::ServerStatus;
+use std::path::PathBuf;
 use std::sync::Mutex;
 use sysinfo::System;
 use tauri::{AppHandle, Emitter, State};
+use updater::LauncherUpdateInfo;
 
 pub struct AppState {
     pub data: Mutex<LauncherData>,
     pub http: Client,
+    pub staged_update: Mutex<Option<PathBuf>>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -546,6 +550,34 @@ async fn launch_game(
     .await
 }
 
+#[tauri::command]
+async fn check_launcher_update(state: State<'_, AppState>) -> Result<LauncherUpdateInfo, String> {
+    updater::check_for_update(&state.http).await
+}
+
+#[tauri::command]
+async fn download_launcher_update(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    info: LauncherUpdateInfo,
+) -> Result<String, String> {
+    let staged = updater::download_update(&app, &state.http, &info).await?;
+    let path_str = staged.to_string_lossy().to_string();
+    *state.staged_update.lock().unwrap() = Some(staged);
+    Ok(path_str)
+}
+
+#[tauri::command]
+fn apply_launcher_update(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    let staged = state
+        .staged_update
+        .lock()
+        .unwrap()
+        .clone()
+        .ok_or_else(|| "No hay ninguna actualización descargada todavía.".to_string())?;
+    updater::apply_update_and_restart(&app, &staged)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let http = Client::builder()
@@ -561,6 +593,7 @@ pub fn run() {
         .manage(AppState {
             data: Mutex::new(initial_data),
             http,
+            staged_update: Mutex::new(None),
         })
         .invoke_handler(tauri::generate_handler![
             get_system_info,
@@ -590,6 +623,9 @@ pub fn run() {
             search_modrinth,
             install_modrinth,
             launch_game,
+            check_launcher_update,
+            download_launcher_update,
+            apply_launcher_update,
         ])
         .run(tauri::generate_context!())
         .expect("Error iniciando CalvosCraft Launcher");

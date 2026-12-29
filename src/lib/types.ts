@@ -107,4 +107,21 @@ export interface LaunchProgress {
   percent: number;
 }
 
+export interface LauncherUpdateInfo {
+  current_version: string;
+  latest_version: string;
+  update_available: boolean;
+  release_notes: string;
+  download_url: string | null;
+  asset_name: string | null;
+  html_url: string;
+}
+
+export interface UpdaterProgress {
+  status: 'downloading' | 'ready' | 'error' | string;
+  version: string;
+  message: string;
+  percent: number;
+}
+
 export type NavTab = 'play' | 'accounts' | 'skin' | 'addons' | 'settings';
