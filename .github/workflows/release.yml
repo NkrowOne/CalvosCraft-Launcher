@@ -104,6 +104,7 @@ jobs:
           releaseName: ${{ startsWith(github.ref, 'refs/tags/v') && 'CalvosCraft Launcher v__VERSION__' || '' }}
           releaseBody: |
             ## Novedades de la 1.1.1
+            - Canal beta de actualizaciones, que se elige en Ajustes
             - La música vuelve a empezar al terminar, sin pausas
             - Instalador de Windows: los títulos de la cabecera están alineados y la línea dorada llega hasta el borde
 
