@@ -103,14 +103,9 @@ jobs:
           tagName: ${{ startsWith(github.ref, 'refs/tags/v') && 'v__VERSION__' || '' }}
           releaseName: ${{ startsWith(github.ref, 'refs/tags/v') && 'CalvosCraft Launcher v__VERSION__' || '' }}
           releaseBody: |
-            ## Novedades de la 1.1.0
-            - Interfaz renovada, con portada animada de la ciudad que se puede desactivar en Ajustes
-            - Acceso directo a nuestro **Discord**
-            - Textos más grandes y con más contraste, también en ventanas pequeñas
-            - Contraseñas y sesiones cifradas con una clave propia de cada equipo
-            - Descargas comprobadas y repetidas si se cortan; si la web no responde, se juega con la versión instalada
-            - El launcher se cierra al abrir el juego y vuelve al salir; se puede desactivar en Ajustes
-            - «Carpeta» abre la carpeta del juego
+            ## Novedades de la 1.1.1
+            - La música vuelve a empezar al terminar, sin pausas
+            - Instalador de Windows: los títulos de la cabecera están alineados y la línea dorada llega hasta el borde
 
             ## CalvosCraft Launcher
             - Actualización automática del modpack de **CalvosCraft** (`minecraft.calvos.gg`, Minecraft 26.3 Fabric) y del propio launcher
