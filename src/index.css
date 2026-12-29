@@ -63,12 +63,172 @@ button:disabled {
   outline-offset: 2px;
 }
 
-/* El mismo aire que los menús del juego: la ciudad desenfocada detrás */
+/* El mismo aire que los menús del juego: la ciudad desenfocada detrás, con el grano de la portada */
 .escenario {
   background:
-    linear-gradient(180deg, rgba(6, 13, 31, 0.5), rgba(6, 13, 31, 0.86)),
-    url("/img/fondo.webp") center / cover no-repeat,
+    url("/img/fondos/grano.png"),
+    radial-gradient(120% 110% at 50% 30%, transparent 45%, rgba(3, 7, 18, 0.6)),
+    linear-gradient(180deg, rgba(10, 26, 62, 0.62), rgba(6, 13, 31, 0.9)),
+    url("/img/fondos/fondo.webp") center / cover no-repeat,
     var(--color-noche);
+}
+
+/* --- Portada: cada capa se mueve solo con transform y opacity, que las hace la tarjeta gráfica --- */
+.escena,
+.escena > *,
+.camara > img {
+  position: absolute;
+  inset: 0;
+}
+
+.escena {
+  overflow: hidden;
+  background: var(--color-noche);
+  animation: funde 0.7s ease-out both;
+}
+
+.escena img:not(.globo) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.escena .nubes {
+  animation: nubes 80s ease-in-out infinite alternate;
+}
+
+.camara {
+  transform-origin: 50% 62%;
+  animation: camara 34s ease-in-out infinite alternate;
+}
+
+.camara > .globo {
+  inset: 20% auto auto 27%;
+  width: 9%;
+  animation: globo 13s ease-in-out infinite alternate;
+}
+
+.haces {
+  opacity: 0.5;
+  animation: haces 11s ease-in-out infinite alternate;
+}
+
+.haces.otros {
+  animation-direction: alternate-reverse;
+}
+
+.motas > i {
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fffbe8;
+  box-shadow: 0 0 7px 2px rgba(255, 238, 178, 0.55);
+  opacity: 0;
+  animation: mota linear infinite;
+}
+
+.noche .motas > i {
+  background: #ffe9a3;
+  box-shadow: 0 0 9px 3px rgba(255, 190, 70, 0.6);
+}
+
+.escena > .grano {
+  inset: -96px;
+  background: url("/img/fondos/grano.png");
+  animation: grano 0.9s steps(1) infinite;
+}
+
+/* Viñeta, y sombra abajo para que se lea el texto */
+.velo {
+  background:
+    radial-gradient(115% 120% at 50% 38%, transparent 58%, rgba(3, 7, 18, 0.55)),
+    radial-gradient(75% 60% at 0% 88%, rgba(6, 13, 31, 0.72), transparent),
+    linear-gradient(180deg, rgba(6, 13, 31, 0.22) 0%, transparent 20%, transparent 50%, rgba(6, 13, 31, 0.68) 82%, rgba(6, 13, 31, 0.88) 100%);
+}
+
+.quieta,
+.quieta * {
+  animation-play-state: paused !important;
+}
+
+@keyframes funde {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes nubes {
+  from {
+    transform: scale(1.12) translateX(-4%);
+  }
+  to {
+    transform: scale(1.12) translateX(4%);
+  }
+}
+
+@keyframes camara {
+  from {
+    transform: scale(1.01);
+  }
+  to {
+    transform: scale(1.07) translate3d(-0.8%, 0.4%, 0);
+  }
+}
+
+@keyframes globo {
+  from {
+    transform: translate3d(-10%, 5%, 0) rotate(-1.2deg);
+  }
+  to {
+    transform: translate3d(12%, -6%, 0) rotate(1.2deg);
+  }
+}
+
+@keyframes haces {
+  from {
+    opacity: 0.15;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes mota {
+  20%,
+  75% {
+    opacity: 0.85;
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(var(--viaje), -110px, 0);
+  }
+}
+
+@keyframes grano {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  12% {
+    transform: translate3d(-57px, 31px, 0);
+  }
+  25% {
+    transform: translate3d(43px, -71px, 0);
+  }
+  37% {
+    transform: translate3d(-23px, -49px, 0);
+  }
+  50% {
+    transform: translate3d(79px, 17px, 0);
+  }
+  62% {
+    transform: translate3d(-83px, -13px, 0);
+  }
+  75% {
+    transform: translate3d(29px, 67px, 0);
+  }
+  87% {
+    transform: translate3d(-41px, 83px, 0);
+  }
 }
 
 .panel {
@@ -209,19 +369,6 @@ select.campo {
     opacity: 0;
     transform: translateY(6px);
   }
-}
-
-@keyframes slowPan {
-  0%, 100% {
-    transform: scale(1.01);
-  }
-  50% {
-    transform: scale(1.05) translate3d(-0.6%, -0.5%, 0);
-  }
-}
-
-.animate-hero-life {
-  animation: slowPan 28s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -79,7 +79,7 @@ jobs:
             ```powershell
             irm https://raw.githubusercontent.com/NkrowOne/CalvosCraft-Launcher/main/installer/Instalar-CalvosCraft-Launcher.ps1 | iex
             ```
-          releaseDraft: false
+          releaseDraft: true # La publica el último trabajo, cuando ya están todos los archivos
           prerelease: false
           args: ${{ matrix.args }}
 
@@ -194,3 +194,26 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
+
+  publish:
+    name: Publish the release
+    needs: [build, sign-windows-azure, sign-windows]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - name: Check that every file is there
+        run: |
+          assets=$(gh release view "$TAG" --json assets --jq '.assets[].name')
+          for end in Windows-Portable.zip setup.exe .dmg .AppImage .deb; do
+            if ! grep -q -- "$end\$" <<< "$assets"; then
+              echo "::error::Falta el archivo que termina en $end. La versión se queda en borrador."
+              exit 1
+            fi
+          done
+
+      - name: Publish
+        run: gh release edit "$TAG" --draft=false --latest

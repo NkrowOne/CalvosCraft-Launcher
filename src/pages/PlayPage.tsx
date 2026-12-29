@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Play, RotateCw, ScrollText } from 'lucide-react';
+import { Scene, type Place } from '../components/Scene';
 import { Head, Notice } from '../components/ui';
 import type { LaunchProgress, ModpackStatus, NavTab, PublicAccount, ServerStatus } from '../lib/types';
 
@@ -9,6 +10,7 @@ interface Props {
   modpack: ModpackStatus | null;
   launching: boolean;
   gameRunning: boolean;
+  animated: boolean;
   progress: LaunchProgress | null;
   error: string | null;
   onLaunch: (forceRepair?: boolean) => void;
@@ -16,11 +18,11 @@ interface Props {
   onDismissError: () => void;
 }
 
-const PLACES = [
-  { id: 'plaza', image: '/img/01-la-plaza.webp', title: 'La plaza' },
-  { id: 'parcelas', image: '/img/05-tu-barrio-de-parcelas.webp', title: 'Las parcelas' },
-  { id: 'noria', image: '/img/03-la-noria.webp', title: 'La noria' },
-  { id: 'noche', image: '/img/07-la-ciudad-de-noche.webp', title: 'De noche' },
+const PLACES: { id: Place; title: string }[] = [
+  { id: 'ciudad', title: 'Ciudad' },
+  { id: 'parcelas', title: 'Parcelas' },
+  { id: 'calvos', title: 'Plaza' },
+  { id: 'noche', title: 'Noche' },
 ];
 
 /** Los cuatro pasos que ve el jugador mientras se prepara el juego. */
@@ -28,12 +30,12 @@ const STEPS: { label: string; stages: string[] }[] = [
   { label: 'Mods', stages: ['init', 'auth', 'modpack'] },
   { label: 'Java', stages: ['java'] },
   { label: 'Minecraft', stages: ['minecraft', 'fabric', 'libraries', 'assets'] },
-  { label: 'Abrir', stages: ['launch', 'running'] },
+  { label: 'Inicio', stages: ['launch', 'running'] },
 ];
 
 function ServerPill({ server }: { server: ServerStatus | null }) {
   const players = server?.sample_players || [];
-  const text = !server ? 'Comprobando el servidor…' : server.online ? 'Servidor abierto' : 'El servidor está cerrado ahora mismo';
+  const text = !server ? 'Comprobando servidor…' : server.online ? 'Servidor disponible' : 'Servidor no disponible';
   return (
     <div className="inline-flex items-center gap-3 h-11 px-4 rounded-xl bg-noche/85 border border-linea text-sm font-bold">
       <span
@@ -93,30 +95,31 @@ export function PlayPage({
   modpack,
   launching,
   gameRunning,
+  animated,
   progress,
   error,
   onLaunch,
   onNavigate,
   onDismissError,
 }: Props) {
-  const [place, setPlace] = useState(PLACES[0]);
+  const [place, setPlace] = useState<Place>('ciudad');
   const firstTime = Boolean(modpack && !modpack.installed_version);
 
   // Lo primero es el motivo; lo que sigue a los dos puntos es el detalle técnico
   const [, summary, detail] = /^([^:]+)(?::\s*(.+))?$/s.exec(error || '') || [null, error, null];
 
-  let status = 'Todo está preparado.';
-  if (launching) status = 'Estamos preparando el juego. No cierres esta ventana.';
-  else if (error) status = 'Pulsa «Jugar» para volver a intentarlo.';
-  else if (!account) status = 'Elige cómo quieres entrar. Solo tendrás que hacerlo una vez.';
-  else if (gameRunning) status = 'El juego está abierto. ¡Que lo disfrutes!';
-  else if (firstTime) status = 'La primera vez se descarga el juego completo y tarda unos minutos.';
-  else if (modpack?.update_available) status = 'Hay una actualización. Se instalará al pulsar Jugar.';
+  let status = 'Listo para jugar.';
+  if (launching) status = 'Preparando el juego. No cierres esta ventana.';
+  else if (error) status = 'Pulsa «Jugar» para intentarlo de nuevo.';
+  else if (!account) status = 'Configura tu cuenta para empezar.';
+  else if (gameRunning) status = 'El juego está en marcha.';
+  else if (account.kind === 'calvoscraft' && !account.has_password) status = 'La contraseña se solicitará al pulsar «Jugar».';
+  else if (firstTime) status = 'La primera instalación tarda unos minutos.';
+  else if (modpack?.update_available) status = 'Actualización disponible. Se instalará al pulsar «Jugar».';
 
   return (
     <div className="relative h-full overflow-hidden">
-      <img key={place.id} src={place.image} alt="" className="absolute inset-0 w-full h-full object-cover animate-hero-life" />
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(6,13,31,0.35)_0%,transparent_26%,transparent_42%,rgba(6,13,31,0.88)_82%,rgba(6,13,31,0.96)_100%)]" />
+      <Scene place={place} paused={gameRunning || !animated} />
 
       <div className="relative h-full flex flex-col justify-between p-7">
         <div className="flex justify-end">
@@ -133,7 +136,7 @@ export function PlayPage({
                   <RotateCw className="w-4 h-4" /> Reintentar
                 </button>
                 <button onClick={() => onNavigate('settings')} className="boton menor">
-                  <ScrollText className="w-4 h-4" /> Ver el registro
+                  <ScrollText className="w-4 h-4" /> Ver registro
                 </button>
               </div>
             </Notice>
@@ -165,13 +168,13 @@ export function PlayPage({
                 {PLACES.map((p) => (
                   <button
                     key={p.id}
-                    onClick={() => setPlace(p)}
-                    aria-pressed={p.id === place.id}
+                    onClick={() => setPlace(p.id)}
+                    aria-pressed={p.id === place}
                     className={`relative w-34 h-19 rounded-xl overflow-hidden border-2 transition ${
-                      p.id === place.id ? 'border-oro' : 'border-white/35 hover:border-white'
+                      p.id === place ? 'border-oro' : 'border-white/35 hover:border-white'
                     }`}
                   >
-                    <img src={p.image} alt="" className="w-full h-full object-cover" />
+                    <img src={`/img/fondos/${p.id}-mini.webp`} alt="" className="w-full h-full object-cover" />
                     <span className="absolute inset-x-0 bottom-0 pt-4 pb-1 px-2 text-left text-[13px] font-bold bg-gradient-to-t from-noche to-transparent">
                       {p.title}
                     </span>

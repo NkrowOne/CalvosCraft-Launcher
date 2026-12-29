@@ -11,7 +11,7 @@ const control = 'w-11 h-full flex items-center justify-center text-suave hover:t
 export function Titlebar({ musicEnabled, onToggleMusic }: Props) {
   const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
   const win = isTauri ? getCurrentWindow() : null;
-  const music = musicEnabled ? 'Silenciar la música' : 'Activar la música';
+  const music = musicEnabled ? 'Desactivar música' : 'Activar música';
 
   return (
     <header data-tauri-drag-region className="h-10 bg-[#050b1a] border-b border-[#1b3460] flex items-center justify-between shrink-0 z-50">

@@ -1,10 +1,12 @@
 use crate::config::runtime_dir;
-use futures_util::StreamExt;
+use crate::net::{download, get_json, Hash};
 use reqwest::Client;
 use serde::Deserialize;
 use std::fs::{self, File};
-use std::io::Write;
 use std::path::{Path, PathBuf};
+
+/// Written last: without it, the extraction was cut and has to be done again.
+const COMPLETE: &str = ".completo";
 
 #[derive(Debug, Deserialize)]
 struct AdoptiumAsset {
@@ -20,6 +22,7 @@ struct AdoptiumBinary {
 struct AdoptiumPackage {
     link: String,
     name: String,
+    checksum: String,
 }
 
 fn find_java_binary(root: &Path) -> Option<PathBuf> {
@@ -62,7 +65,7 @@ pub async fn ensure_java_25<F>(
     on_progress: F,
 ) -> Result<PathBuf, String>
 where
-    F: Fn(&str, f32),
+    F: Fn(&str, f32) + Sync,
 {
     if let Some(custom) = override_path {
         let trimmed = custom.trim();
@@ -75,11 +78,14 @@ where
     }
 
     let jre_root = runtime_dir().join("java-25");
-    if let Some(existing) = find_java_binary(&jre_root) {
-        return Ok(existing);
+    let complete = jre_root.join(COMPLETE);
+    if complete.is_file() {
+        if let Some(existing) = find_java_binary(&jre_root) {
+            return Ok(existing);
+        }
     }
 
-    on_progress("Buscando Java 25 (Adoptium Temurin)...", 0.05);
+    on_progress("Buscando Java 25…", 0.05);
 
     let os = if cfg!(target_os = "windows") {
         "windows"
@@ -99,71 +105,46 @@ where
         "https://api.adoptium.net/v3/assets/latest/25/hotspot?architecture={arch}&image_type=jre&os={os}&vendor=eclipse"
     );
 
-    let assets: Vec<AdoptiumAsset> = client
-        .get(&api_url)
-        .header("User-Agent", "CalvosCraft-Launcher/1.0")
-        .send()
-        .await
-        .map_err(|e| format!("No se pudo consultar Adoptium para Java 25: {e}"))?
-        .json()
-        .await
-        .map_err(|e| format!("Respuesta inválida de Adoptium: {e}"))?;
+    let assets: Vec<AdoptiumAsset> = get_json(client, &api_url, "el servicio de Java").await?;
 
     let pkg = assets
         .first()
-        .ok_or_else(|| "No hay paquete de Java 25 disponible para tu sistema".to_string())?
+        .ok_or_else(|| "Java 25 no está disponible para este sistema.".to_string())?
         .binary
         .package
         .clone();
 
-    on_progress(&format!("Descargando Java 25 ({})...", pkg.name), 0.15);
+    on_progress("Descargando Java 25…", 0.15);
 
     let archive_path = runtime_dir().join(&pkg.name);
-    let resp = client
-        .get(&pkg.link)
-        .header("User-Agent", "CalvosCraft-Launcher/1.0")
-        .send()
-        .await
-        .map_err(|e| format!("Error descargando Java 25: {e}"))?;
+    let hash = Hash::Sha256(pkg.checksum.clone());
+    download(client, &pkg.link, &archive_path, Some(&hash), &|done| {
+        on_progress("Descargando Java 25…", 0.15 + done * 0.65)
+    })
+    .await?;
 
-    let total = resp.content_length().unwrap_or(50_000_000) as f32;
-    let mut downloaded: f32 = 0.0;
-    let mut file = File::create(&archive_path)
-        .map_err(|e| format!("No se pudo crear archivo temporal de Java: {e}"))?;
-
-    let mut stream = resp.bytes_stream();
-    while let Some(chunk) = stream.next().await {
-        let data = chunk.map_err(|e| format!("Error en descarga de Java 25: {e}"))?;
-        file.write_all(&data)
-            .map_err(|e| format!("Error escribiendo Java 25: {e}"))?;
-        downloaded += data.len() as f32;
-        let pct = 0.15 + (downloaded / total).min(1.0) * 0.65;
-        on_progress("Descargando Java 25...", pct);
-    }
-    drop(file);
-
-    on_progress("Extrayendo Java 25...", 0.85);
+    on_progress("Instalando Java 25…", 0.85);
     let _ = fs::remove_dir_all(&jre_root);
-    fs::create_dir_all(&jre_root).map_err(|e| format!("No se pudo crear carpeta de Java: {e}"))?;
+    fs::create_dir_all(&jre_root).map_err(|e| format!("No se ha podido instalar Java: {e}"))?;
 
     if pkg.name.ends_with(".zip") {
         let f = File::open(&archive_path).map_err(|e| e.to_string())?;
         let mut zip = zip::ZipArchive::new(f).map_err(|e| e.to_string())?;
         zip.extract(&jre_root)
-            .map_err(|e| format!("Error extrayendo ZIP de Java 25: {e}"))?;
+            .map_err(|e| format!("No se ha podido instalar Java: {e}"))?;
     } else {
         let f = File::open(&archive_path).map_err(|e| e.to_string())?;
         let gz = flate2::read::GzDecoder::new(f);
         let mut archive = tar::Archive::new(gz);
         archive
             .unpack(&jre_root)
-            .map_err(|e| format!("Error extrayendo tar.gz de Java 25: {e}"))?;
+            .map_err(|e| format!("No se ha podido instalar Java: {e}"))?;
     }
 
     let _ = fs::remove_file(&archive_path);
 
     let bin = find_java_binary(&jre_root)
-        .ok_or_else(|| "Se extrajo Java 25 pero no se encontró el ejecutable".to_string())?;
+        .ok_or_else(|| "No se ha podido instalar Java: el paquete está incompleto".to_string())?;
 
     #[cfg(unix)]
     {
@@ -175,6 +156,7 @@ where
         }
     }
 
-    on_progress("Java 25 listo", 1.0);
+    fs::write(&complete, &pkg.name).map_err(|e| format!("No se ha podido instalar Java: {e}"))?;
+    on_progress("Java 25 instalado", 1.0);
     Ok(bin)
 }

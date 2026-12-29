@@ -8,13 +8,14 @@ Launcher oficial de escritorio para **CalvosCraft** (`minecraft.calvos.gg`), con
 
 ## Características
 
-- **Actualización automática del modpack y del launcher**: descarga y verifica (SHA-512 en paralelo) el modpack oficial de CalvosCraft (Minecraft 26.3 + Fabric 0.20.1 + Java 25 gestionado automáticamente) y actualiza el propio launcher cuando sale una nueva versión. Nunca borra tus shaders, texturas ni mods opcionales.
-- **Acceso sin complicaciones**:
-  - **Cuenta de Microsoft**: inicio de sesión seguro mediante código de dispositivo (entra directo al servidor sin contraseña).
-  - **Cuenta CalvosCraft (sin Microsoft)**: crea tu cuenta una sola vez en el launcher y se registra/sincroniza automáticamente en `minecraft.calvos.gg` sin escribir `/register` ni `/login`.
-- **Biblioteca de Skins 3D (visible por todos)**: guarda múltiples skins, renómbralas y cámbialas en 1 clic con visor 3D interactivo; el servidor las aplica vía SkinRestorer para que las vean todos (Java y Bedrock).
-- **Shaders (Iris), Texturas y Mods Opcionales**: buscador integrado de Modrinth + importación local `.zip`/`.jar` + activación en 1 clic en `iris.properties`, filtrado solo a complementos de cliente.
-- **Música de inicio integrada y acceso rápido a archivos**: pista ambiental AAC-LC al 80% con fade de 0,6 s, controles de volumen/silencio y botón directo a la carpeta de archivos del juego.
+- **Actualizaciones automáticas**: instala el modpack oficial (Minecraft 26.3, Fabric 0.20.1 y Java 25) y las nuevas versiones del propio launcher. Cada descarga se comprueba con su huella y se repite si llega dañada. Si la web no responde, se juega con lo que ya está instalado.
+- **Cuentas**:
+  - **Microsoft**: conexión mediante un código, sin contraseña para el servidor.
+  - **CalvosCraft**: nombre y contraseña para quienes no tienen Minecraft Java. El launcher los envía al servidor y solicita de nuevo la contraseña si no es correcta.
+  - Las contraseñas y las sesiones se guardan cifradas en el ordenador, con una clave propia de cada equipo.
+- **Skins**: biblioteca con vista en 3D. Los demás jugadores las ven en el servidor.
+- **Extras**: shaders, texturas y mods de Modrinth, o desde un archivo. Los mods se instalan junto con los que necesitan.
+- **Portada animada**: cuatro vistas de la ciudad por capas, con haces de luz, nubes, partículas y grano. Se detiene en segundo plano y mientras se juega, respeta la opción de reducir movimiento del sistema y se puede desactivar en Ajustes. Las imágenes se generan con `web/portada/crear_launcher.py`, del repositorio Calvoscraft.
 
 ## Instalación rápida en Windows (sin firma ni permisos de administrador)
 

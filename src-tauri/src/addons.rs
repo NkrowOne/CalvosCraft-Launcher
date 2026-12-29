@@ -1,7 +1,10 @@
-use crate::config::{game_dir, LauncherData, DEFAULT_MC_VERSION};
+use crate::config::{game_dir, safe_join, LauncherData, DEFAULT_MC_VERSION};
+use crate::net::{download, get_json, Hash};
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+use serde_json::Value;
+use sha2::{Digest, Sha512};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -85,7 +88,7 @@ pub fn set_active_shader(filename: Option<&str>) -> Result<(), String> {
     }
 
     fs::write(&props_path, lines.join("\n") + "\n")
-        .map_err(|e| format!("Error guardando configuración de Iris: {e}"))
+        .map_err(|e| format!("No se ha podido guardar la configuración de los shaders: {e}"))
 }
 
 pub fn list_installed_addons(kind: &str, state: &LauncherData) -> Result<Vec<InstalledAddon>, String> {
@@ -140,16 +143,16 @@ pub fn list_installed_addons(kind: &str, state: &LauncherData) -> Result<Vec<Ins
 pub fn import_local_addon(kind: &str, source_path: &str) -> Result<InstalledAddon, String> {
     let src = Path::new(source_path);
     if !src.is_file() {
-        return Err("El archivo seleccionado no existe.".into());
+        return Err("El archivo no existe.".into());
     }
     let filename = src
         .file_name()
         .and_then(|n| n.to_str())
-        .ok_or_else(|| "Nombre de archivo inválido.".to_string())?
+        .ok_or_else(|| "El nombre del archivo no es válido.".to_string())?
         .to_string();
 
     let dest = dir_for_kind(kind)?.join(&filename);
-    fs::copy(src, &dest).map_err(|e| format!("No se pudo copiar el archivo: {e}"))?;
+    fs::copy(src, &dest).map_err(|e| format!("No se ha podido copiar el archivo: {e}"))?;
     let size_bytes = fs::metadata(&dest).map(|m| m.len()).unwrap_or(0);
 
     if kind == "shader" {
@@ -167,7 +170,7 @@ pub fn import_local_addon(kind: &str, source_path: &str) -> Result<InstalledAddo
 
 pub fn delete_addon(kind: &str, filename: &str, state: &LauncherData) -> Result<(), String> {
     if filename.contains('/') || filename.contains('\\') || filename.contains("..") {
-        return Err("Nombre de archivo no permitido.".into());
+        return Err("El nombre del archivo no es válido.".into());
     }
     if kind == "mod" {
         let is_managed = state.managed_modpack_files.iter().any(|p| {
@@ -177,13 +180,13 @@ pub fn delete_addon(kind: &str, filename: &str, state: &LauncherData) -> Result<
                 == Some(filename)
         });
         if is_managed {
-            return Err("Este mod forma parte del modpack oficial de CalvosCraft y no se puede borrar.".into());
+            return Err("Este mod forma parte de CalvosCraft y no se puede eliminar.".into());
         }
     }
 
     let path = dir_for_kind(kind)?.join(filename);
     if path.is_file() {
-        fs::remove_file(&path).map_err(|e| format!("No se pudo eliminar: {e}"))?;
+        fs::remove_file(&path).map_err(|e| format!("No se ha podido eliminar el archivo: {e}"))?;
     }
     if kind == "shader" && get_active_shader().as_deref() == Some(filename) {
         let _ = set_active_shader(None);
@@ -212,15 +215,7 @@ pub async fn search_modrinth(
         urlencoding::encode(facets)
     );
 
-    let resp: serde_json::Value = client
-        .get(&url)
-        .header("User-Agent", "CalvosCraft-Launcher/1.0 (https://calvos.gg)")
-        .send()
-        .await
-        .map_err(|e| format!("Error buscando en Modrinth: {e}"))?
-        .json()
-        .await
-        .map_err(|e| format!("Respuesta inválida de Modrinth: {e}"))?;
+    let resp: Value = get_json(client, &url, "el catálogo de Modrinth").await?;
 
     let hits = resp["hits"].as_array().cloned().unwrap_or_default();
     let items = hits
@@ -242,97 +237,170 @@ pub async fn search_modrinth(
     Ok(items)
 }
 
+const MODRINTH: &str = "https://api.modrinth.com/v2";
+
+fn lists(version: &Value, field: &str, wanted: &str) -> bool {
+    version[field].as_array().is_some_and(|all| all.iter().any(|x| x == wanted))
+}
+
+/// The newest version for our Minecraft. Mods have to be exact; shaders and textures usually work with any.
+fn choose_version<'a>(versions: &'a [Value], kind: &str, minecraft: &str) -> Option<&'a Value> {
+    let loader = match kind {
+        "mod" => Some("fabric"),
+        "shader" => Some("iris"),
+        _ => None,
+    };
+    let exact = versions
+        .iter()
+        .find(|v| lists(v, "game_versions", minecraft) && loader.is_none_or(|l| lists(v, "loaders", l)));
+    exact.or_else(|| versions.first().filter(|_| kind != "mod"))
+}
+
+/// Mods published for several loaders also list what they need on the others, such as Kotlin for Forge.
+fn for_fabric(versions: &[Value]) -> bool {
+    versions.iter().any(|v| lists(v, "loaders", "fabric"))
+}
+
+/// The projects a version cannot work without.
+fn required_projects(version: &Value) -> Vec<String> {
+    let dependencies = version["dependencies"].as_array().into_iter().flatten();
+    dependencies
+        .filter(|d| d["dependency_type"] == "required")
+        .filter_map(|d| d["project_id"].as_str().map(Into::into))
+        .collect()
+}
+
+/// Modrinth recognises the files by their hash, so it also knows the ones of the modpack.
+async fn installed_projects(client: &Client) -> Result<HashSet<String>, String> {
+    let mut hashes = Vec::new();
+    for entry in fs::read_dir(dir_for_kind("mod")?).map_err(|e| e.to_string())?.flatten() {
+        if entry.path().extension().is_some_and(|e| e == "jar") {
+            let bytes = fs::read(entry.path()).map_err(|e| e.to_string())?;
+            hashes.push(hex::encode(Sha512::digest(bytes)));
+        }
+    }
+    let fail = |e: reqwest::Error| format!("No se han podido consultar los mods instalados: {e}");
+    let known: HashMap<String, Value> = client
+        .post(format!("{MODRINTH}/version_files"))
+        .json(&serde_json::json!({"hashes": hashes, "algorithm": "sha512"}))
+        .send()
+        .await
+        .and_then(|r| r.error_for_status())
+        .map_err(fail)?
+        .json()
+        .await
+        .map_err(fail)?;
+    Ok(known.values().filter_map(|v| v["project_id"].as_str().map(Into::into)).collect())
+}
+
+struct AddonFile {
+    url: String,
+    filename: String,
+    hash: Hash,
+}
+
+fn main_file(version: &Value) -> Option<AddonFile> {
+    let files = version["files"].as_array()?;
+    let file = files.iter().find(|f| f["primary"] == true).or_else(|| files.first())?;
+    Some(AddonFile {
+        url: file["url"].as_str()?.into(),
+        filename: file["filename"].as_str()?.into(),
+        hash: Hash::Sha512(file["hashes"]["sha512"].as_str()?.into()),
+    })
+}
+
+/// Installs an addon and, if it is a mod, the ones it needs. The first of the list is the one asked for.
 pub async fn install_modrinth_project(
     client: &Client,
     kind: &str,
     project_id: &str,
-) -> Result<InstalledAddon, String> {
-    let url = format!(
-        "https://api.modrinth.com/v2/project/{}/version",
-        urlencoding::encode(project_id)
-    );
-
-    let versions: Vec<serde_json::Value> = client
-        .get(&url)
-        .header("User-Agent", "CalvosCraft-Launcher/1.0 (https://calvos.gg)")
-        .send()
-        .await
-        .map_err(|e| format!("Error consultando versiones en Modrinth: {e}"))?
-        .json()
-        .await
-        .map_err(|e| format!("Respuesta inválida de versiones: {e}"))?;
-
-    // Prefer exact MC version (26.3) + loader (iris/fabric), otherwise fall back to latest compatible
-    let chosen = versions
-        .iter()
-        .find(|v| {
-            let mc_ok = v["game_versions"]
-                .as_array()
-                .map(|a| a.iter().any(|x| x.as_str() == Some(DEFAULT_MC_VERSION)))
-                .unwrap_or(false);
-            let loader_ok = match kind {
-                "mod" => v["loaders"]
-                    .as_array()
-                    .map(|a| a.iter().any(|x| x.as_str() == Some("fabric")))
-                    .unwrap_or(false),
-                "shader" => v["loaders"]
-                    .as_array()
-                    .map(|a| a.iter().any(|x| x.as_str() == Some("iris")))
-                    .unwrap_or(true),
-                _ => true,
-            };
-            mc_ok && loader_ok
-        })
-        .or_else(|| {
-            if kind == "mod" {
-                None // Never install an incompatible MC version mod!
-            } else {
-                versions.first() // Shaders & resourcepacks are usually version-agnostic
-            }
-        })
-        .ok_or_else(|| {
-            format!("No hay versión compatible con Minecraft {DEFAULT_MC_VERSION} para este complemento.")
-        })?;
-
-    let files = chosen["files"]
-        .as_array()
-        .ok_or_else(|| "La versión no tiene archivos descargables.".to_string())?;
-    let primary = files
-        .iter()
-        .find(|f| f["primary"].as_bool() == Some(true))
-        .or_else(|| files.first())
-        .ok_or_else(|| "Archivo principal no encontrado.".to_string())?;
-
-    let dl_url = primary["url"]
-        .as_str()
-        .ok_or_else(|| "Sin URL de descarga".to_string())?;
-    let filename = primary["filename"]
-        .as_str()
-        .ok_or_else(|| "Sin nombre de archivo".to_string())?
-        .to_string();
-
-    let bytes = client
-        .get(dl_url)
-        .header("User-Agent", "CalvosCraft-Launcher/1.0 (https://calvos.gg)")
-        .send()
-        .await
-        .map_err(|e| format!("Error descargando {filename}: {e}"))?
-        .bytes()
-        .await
-        .map_err(|e| format!("Error leyendo descarga: {e}"))?;
-
-    let dest = dir_for_kind(kind)?.join(&filename);
-    fs::write(&dest, &bytes).map_err(|e| format!("Error guardando {filename}: {e}"))?;
-
-    if kind == "shader" {
-        let _ = set_active_shader(Some(&filename));
+    state: &LauncherData,
+) -> Result<Vec<InstalledAddon>, String> {
+    let dir = dir_for_kind(kind)?;
+    let minecraft = state.installed_minecraft.as_deref().unwrap_or(DEFAULT_MC_VERSION);
+    let mut known = HashSet::new();
+    if kind == "mod" {
+        known = installed_projects(client).await?;
+        if known.contains(project_id) {
+            return Err("Este mod ya está instalado.".into());
+        }
     }
 
-    Ok(InstalledAddon {
-        filename,
-        path: dest.to_string_lossy().to_string(),
-        size_bytes: bytes.len() as u64,
-        active: true,
-        managed_by_modpack: false,
-    })
+    // First everything is chosen, so that a mod is never left without what it needs
+    known.insert(project_id.to_string());
+    let mut pending = VecDeque::from([project_id.to_string()]);
+    let mut files: Vec<AddonFile> = Vec::new();
+    while let Some(project) = pending.pop_front() {
+        let url = format!("{MODRINTH}/project/{}/version", urlencoding::encode(&project));
+        let versions: Vec<Value> = get_json(client, &url, "Modrinth").await?;
+        if project != project_id && !for_fabric(&versions) {
+            continue;
+        }
+        let version = choose_version(&versions, kind, minecraft).ok_or_else(|| {
+            if project == project_id {
+                format!("No hay ninguna versión para Minecraft {minecraft}.")
+            } else {
+                format!("Este mod depende de otro que no está disponible para Minecraft {minecraft}.")
+            }
+        })?;
+        files.push(main_file(version).ok_or("Modrinth no ofrece ningún archivo para descargar.")?);
+        if kind == "mod" {
+            pending.extend(required_projects(version).into_iter().filter(|p| known.insert(p.clone())));
+        }
+    }
+
+    let mut installed = Vec::new();
+    for file in files.into_iter().rev() {
+        let dest = safe_join(&dir, &file.filename)?;
+        download(client, &file.url, &dest, Some(&file.hash), &|_| {}).await?;
+        installed.insert(
+            0,
+            InstalledAddon {
+                path: dest.to_string_lossy().to_string(),
+                size_bytes: fs::metadata(&dest).map(|m| m.len()).unwrap_or(0),
+                filename: file.filename,
+                active: true,
+                managed_by_modpack: false,
+            },
+        );
+    }
+    if kind == "shader" {
+        let _ = set_active_shader(Some(&installed[0].filename));
+    }
+    Ok(installed)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn a_mod_is_never_installed_for_another_minecraft() {
+        let versions = [
+            json!({"game_versions": ["26.4"], "loaders": ["fabric"]}),
+            json!({"game_versions": ["26.3"], "loaders": ["neoforge"]}),
+            json!({"game_versions": ["26.2", "26.3"], "loaders": ["fabric", "quilt"], "id": "buena"}),
+        ];
+        assert_eq!(choose_version(&versions, "mod", "26.3").unwrap()["id"], "buena");
+        assert!(choose_version(&versions[..2], "mod", "26.3").is_none());
+        assert!(choose_version(&versions[..2], "shader", "26.3").is_some());
+    }
+
+    #[test]
+    fn only_what_is_required_is_added() {
+        let version = json!({"dependencies": [
+            {"project_id": "a", "dependency_type": "required"},
+            {"project_id": "b", "dependency_type": "optional"},
+            {"project_id": null, "dependency_type": "required"},
+            {"project_id": "c", "dependency_type": "incompatible"}
+        ]});
+        assert_eq!(required_projects(&version), ["a"]);
+    }
+
+    #[test]
+    fn what_only_exists_for_other_loaders_is_not_needed() {
+        assert!(!for_fabric(&[json!({"loaders": ["forge"]}), json!({"loaders": ["neoforge"]})]));
+        assert!(for_fabric(&[json!({"loaders": ["neoforge"]}), json!({"loaders": ["fabric"]})]));
+    }
 }

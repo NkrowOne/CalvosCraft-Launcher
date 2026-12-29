@@ -7,10 +7,10 @@ import type { InstalledAddon, ModrinthSearchItem } from '../lib/types';
 
 type AddonKind = 'shader' | 'resourcepack' | 'mod';
 
-const TABS: { id: AddonKind; label: string; one: string; text: string; icon: typeof Sparkles; ext: string[] }[] = [
-  { id: 'shader', label: 'Shaders', one: 'shader', text: 'Mejoran la luz, el agua y las sombras.', icon: Sparkles, ext: ['zip'] },
-  { id: 'resourcepack', label: 'Texturas', one: 'pack de texturas', text: 'Cambian el aspecto de los bloques y los objetos.', icon: Image, ext: ['zip'] },
-  { id: 'mod', label: 'Mods', one: 'mod', text: 'Añaden opciones a tu juego sin afectar a los demás.', icon: Puzzle, ext: ['jar'] },
+const TABS: { id: AddonKind; label: string; text: string; icon: typeof Sparkles; ext: string[] }[] = [
+  { id: 'shader', label: 'Shaders', text: 'Iluminación, agua y sombras avanzadas.', icon: Sparkles, ext: ['zip'] },
+  { id: 'resourcepack', label: 'Texturas', text: 'Aspecto de los bloques y los objetos.', icon: Image, ext: ['zip'] },
+  { id: 'mod', label: 'Mods', text: 'Funciones adicionales para el juego.', icon: Puzzle, ext: ['jar'] },
 ];
 
 const size = (bytes: number) =>
@@ -88,8 +88,10 @@ export function AddonsPage() {
   const handleInstall = async (item: ModrinthSearchItem) => {
     setInstallingId(item.project_id);
     await run(async () => {
-      await api.installModrinth(kind, item.project_id);
-      return `${item.title} está instalado${kind === 'shader' ? ' y activado' : ''}. Lo verás la próxima vez que abras el juego.`;
+      const extra = (await api.installModrinth(kind, item.project_id)).length - 1;
+      const how =
+        kind === 'shader' ? ' y activado' : extra === 1 ? ' junto con otro mod necesario' : extra > 1 ? ` junto con otros ${extra} mods necesarios` : '';
+      return `${item.title} se ha instalado${how}. Estará disponible al iniciar el juego.`;
     });
     setInstallingId(null);
   };
@@ -100,7 +102,7 @@ export function AddonsPage() {
       if (typeof file !== 'string') return null;
       await api.importAddon(kind, file);
       setView('installed');
-      return 'El archivo se ha añadido.';
+      return 'Archivo añadido.';
     });
 
   const own = installed.filter((i) => !i.managed_by_modpack);
@@ -110,7 +112,7 @@ export function AddonsPage() {
     <div className="escenario h-full flex flex-col p-7 gap-5">
       <PageHeader title="Extras" text={tab.text}>
         <button onClick={handleImport} className="boton">
-          <FolderPlus className="w-5 h-5" /> Añadir un archivo
+          <FolderPlus className="w-5 h-5" /> Añadir archivo
         </button>
       </PageHeader>
 
@@ -185,7 +187,7 @@ export function AddonsPage() {
                   <Loader2 className="w-5 h-5 animate-spin text-oro" /> Buscando…
                 </li>
               ) : results.length === 0 ? (
-                <li className="py-16 text-center text-sm text-suave">No hay resultados.</li>
+                <li className="py-16 text-center text-sm text-suave">Sin resultados.</li>
               ) : (
                 results.map((item) => {
                   const busy = installingId === item.project_id;
@@ -232,9 +234,9 @@ export function AddonsPage() {
           <ul className="flex-1 overflow-y-auto divide-y divide-[#1f3a69]">
             {own.length === 0 && (
               <li className="py-16 text-center">
-                <p className="font-display text-xl font-extrabold">Aún no has instalado ningún {tab.one}</p>
+                <p className="font-display text-xl font-extrabold">Sin {tab.label.toLowerCase()}</p>
                 <button onClick={() => setView('catalog')} className="boton mt-5">
-                  Ver el catálogo
+                  Ver catálogo
                 </button>
               </li>
             )}
@@ -261,14 +263,14 @@ export function AddonsPage() {
                     {item.active ? 'Activado' : 'Activar'}
                   </button>
                 )}
-                <button title="Borrar" aria-label={`Borrar ${readable(item.filename)}`} onClick={() => setRemoving(item)} className="icono peligro">
+                <button title="Eliminar" aria-label={`Eliminar ${readable(item.filename)}`} onClick={() => setRemoving(item)} className="icono peligro">
                   <Trash2 className="w-4.5 h-4.5" />
                 </button>
               </li>
             ))}
             {official > 0 && (
               <li className="px-4 py-4 text-[13px] text-suave">
-                Además, CalvosCraft incluye {official} mods que se actualizan solos y no se pueden quitar.
+                CalvosCraft incluye {official} mods propios, que se actualizan automáticamente.
               </li>
             )}
           </ul>
@@ -277,9 +279,9 @@ export function AddonsPage() {
 
       {removing && (
         <Confirm
-          title={`¿Borrar «${readable(removing.filename)}»?`}
-          text="Se borrará de tu ordenador. Podrás instalarlo de nuevo cuando quieras."
-          action="Borrar"
+          title={`¿Eliminar «${readable(removing.filename)}»?`}
+          text="El archivo se eliminará de este ordenador."
+          action="Eliminar"
           onCancel={() => setRemoving(null)}
           onConfirm={() => {
             const { filename } = removing;

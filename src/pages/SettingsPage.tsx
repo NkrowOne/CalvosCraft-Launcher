@@ -54,15 +54,15 @@ export function SettingsPage({
   return (
     <div className="escenario h-full overflow-y-auto">
       <div className="max-w-5xl mx-auto p-7 flex flex-col gap-5">
-        <PageHeader title="Ajustes" text="Los cambios se guardan solos." />
+        <PageHeader title="Ajustes" text="Los cambios se guardan automáticamente." />
 
         <div className="grid grid-cols-2 gap-5 items-start">
           <section className="panel px-6 py-5">
-            <h2 className="font-display text-xl font-extrabold mb-2">El juego</h2>
-            <Switch label="Entrar directamente al servidor" checked={settings.auto_connect} onChange={(v) => change({ auto_connect: v })} />
+            <h2 className="font-display text-xl font-extrabold mb-2">Juego</h2>
+            <Switch label="Conexión automática al servidor" checked={settings.auto_connect} onChange={(v) => change({ auto_connect: v })} />
             <Switch label="Pantalla completa" checked={settings.fullscreen} onChange={(v) => change({ fullscreen: v })} />
             <label className={`flex items-center justify-between gap-6 py-2.5 text-sm font-bold ${settings.fullscreen ? 'opacity-50' : ''}`}>
-              Tamaño de la ventana
+              Resolución
               <select
                 value={resolution}
                 disabled={settings.fullscreen}
@@ -86,7 +86,7 @@ export function SettingsPage({
             </label>
             <div className="pt-2.5 mt-2.5 border-t border-linea">
               <label htmlFor="ram" className="flex items-baseline justify-between text-sm font-bold">
-                Memoria para el juego
+                Memoria asignada
                 <span className="font-display text-xl font-extrabold text-oro tabular-nums">{gb(settings.ram_mb)}</span>
               </label>
               <input
@@ -103,7 +103,7 @@ export function SettingsPage({
                 Recomendado: {gb(goodRam)}
                 {settings.ram_mb !== goodRam && (
                   <button onClick={() => change({ ram_mb: goodRam })} className="font-bold text-cian hover:underline">
-                    Usar lo recomendado
+                    Restablecer
                   </button>
                 )}
               </p>
@@ -112,8 +112,9 @@ export function SettingsPage({
 
           <div className="flex flex-col gap-5">
             <section className="panel px-6 py-5">
-              <h2 className="font-display text-xl font-extrabold mb-2">La música</h2>
-              <Switch label="Música en el launcher" checked={settings.music_enabled} onChange={(v) => change({ music_enabled: v })} />
+              <h2 className="font-display text-xl font-extrabold mb-2">Launcher</h2>
+              <Switch label="Fondo animado" checked={settings.animated_background} onChange={(v) => change({ animated_background: v })} />
+              <Switch label="Música" checked={settings.music_enabled} onChange={(v) => change({ music_enabled: v })} />
               <div className={settings.music_enabled ? '' : 'opacity-50'}>
                 <label className="flex items-center justify-between gap-6 py-2.5 text-sm font-bold">
                   Volumen
@@ -128,19 +129,19 @@ export function SettingsPage({
                     className="deslizador max-w-44"
                   />
                 </label>
-                <Switch label="Parar al abrir el juego" checked={settings.music_pause_on_game} onChange={(v) => change({ music_pause_on_game: v })} />
+                <Switch label="Detener al iniciar el juego" checked={settings.music_pause_on_game} onChange={(v) => change({ music_pause_on_game: v })} />
               </div>
             </section>
 
             <section className="panel px-6 py-5">
-              <h2 className="font-display text-xl font-extrabold">¿Algo no funciona?</h2>
-              <p className="text-[13px] text-suave mt-1 mb-4">Reparar vuelve a descargar los mods. No borra tus partidas ni tus extras.</p>
+              <h2 className="font-display text-xl font-extrabold">Mantenimiento</h2>
+              <p className="text-[13px] text-suave mt-1 mb-4">La reparación descarga de nuevo los mods. Las partidas y los extras se conservan.</p>
               <div className="flex gap-2.5">
                 <button onClick={onRepairModpack} disabled={busy} className="boton">
                   <Wrench className="w-4.5 h-4.5" /> Reparar
                 </button>
                 <button onClick={onOpenGameFolder} className="boton">
-                  <FolderOpen className="w-4.5 h-4.5" /> Abrir la carpeta
+                  <FolderOpen className="w-4.5 h-4.5" /> Abrir carpeta
                 </button>
               </div>
             </section>
@@ -154,11 +155,11 @@ export function SettingsPage({
           </summary>
           <div className="px-6 pb-6">
             <pre className="h-52 p-4 overflow-auto rounded-xl bg-[#050b1a] border border-linea text-xs leading-relaxed font-mono text-suave select-text">
-              {logs.length === 0 ? 'Aquí aparecerán los mensajes cuando abras el juego.' : logs.slice(-250).join('\n')}
+              {logs.length === 0 ? 'Los mensajes aparecerán al iniciar el juego.' : logs.slice(-250).join('\n')}
             </pre>
             <button onClick={handleCopy} disabled={logs.length === 0} className="boton menor mt-3">
               {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-              {copied ? 'Copiado' : 'Copiar el registro'}
+              {copied ? 'Copiado' : 'Copiar registro'}
             </button>
           </div>
         </details>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { open } from '@tauri-apps/plugin-dialog';
-import { Check, Loader2, Pencil, Plus, Trash2, Upload, UserRound, X } from 'lucide-react';
+import { Check, Loader2, Pencil, Plus, RotateCcw, Trash2, Upload, UserRound, X } from 'lucide-react';
 import { SkinViewer3D } from '../components/SkinViewer3D';
 import { Confirm, Notice, PageHeader, Segmented } from '../components/ui';
 import { api } from '../lib/api';
@@ -19,7 +19,7 @@ function isSameSkin(a: PublicAccount['skin'], b: SavedSkin['skin']): boolean {
   return false;
 }
 
-const SAVED = 'Skin guardada. Todos la verán la próxima vez que entres.';
+const SAVED = 'Skin guardada. Se aplicará al entrar en el servidor.';
 
 export function SkinPage({ account, onUpdate, onNavigate }: Props) {
   const [library, setLibrary] = useState<SavedSkin[]>([]);
@@ -106,14 +106,25 @@ export function SkinPage({ account, onUpdate, onNavigate }: Props) {
       return null;
     });
 
+  // Una cuenta oficial ya trae la suya: quitarla solo tiene sentido si lleva otra
+  const { source, mojang_nick } = account?.skin ?? {};
+  const own = account?.kind === 'microsoft' && source === 'mojang' && mojang_nick === account.username;
+  const removable = !own && (source === 'custom' || source === 'mojang');
+
+  const handleClear = () =>
+    run(async () => {
+      onUpdate(await api.clearSkin());
+      return 'Skin retirada. Se aplicará al entrar en el servidor.';
+    });
+
   if (!account) {
     return (
       <div className="escenario h-full flex items-center justify-center p-7">
         <div className="panel max-w-sm text-center p-8">
-          <h1 className="font-display text-2xl font-extrabold">Primero, tu cuenta</h1>
-          <p className="text-sm text-suave mt-2 mb-6">Cuando la tengas podrás elegir tu skin aquí.</p>
+          <h1 className="font-display text-2xl font-extrabold">Sin cuenta</h1>
+          <p className="text-sm text-suave mt-2 mb-6">Añade una cuenta para elegir una skin.</p>
           <button onClick={() => onNavigate('accounts')} className="boton oro">
-            Empezar
+            Añadir cuenta
           </button>
         </div>
       </div>
@@ -122,7 +133,7 @@ export function SkinPage({ account, onUpdate, onNavigate }: Props) {
 
   return (
     <div className="escenario h-full flex flex-col p-7 gap-5">
-      <PageHeader title="Skins" text="La ven todos los jugadores del servidor.">
+      <PageHeader title="Skins" text="Visible para todos los jugadores del servidor.">
         <button onClick={() => setAdding((v) => !v)} className="boton oro">
           {adding ? <X className="w-5 h-5" /> : <Plus className="w-5 h-5" />}
           {adding ? 'Cerrar' : 'Añadir skin'}
@@ -157,13 +168,18 @@ export function SkinPage({ account, onUpdate, onNavigate }: Props) {
               ]}
             />
           </div>
+          {removable && (
+            <button onClick={handleClear} disabled={busy} className="boton menor mt-3">
+              <RotateCcw className="w-4 h-4" /> {account.kind === 'microsoft' ? 'Restablecer' : 'Quitar skin'}
+            </button>
+          )}
         </section>
 
-        <section className="flex-1 min-w-0 flex flex-col gap-4 min-h-0" aria-label="Tus skins">
+        <section className="flex-1 min-w-0 flex flex-col gap-4 min-h-0" aria-label="Skins guardadas">
           {adding && (
             <div className="panel p-5 flex items-end gap-5 shrink-0 animate-aparece">
               <div>
-                <p className="text-sm font-bold mb-2">Desde un archivo</p>
+                <p className="text-sm font-bold mb-2">Archivo</p>
                 <button onClick={handleUpload} disabled={busy} className="boton">
                   {busy ? <Loader2 className="w-4.5 h-4.5 animate-spin" /> : <Upload className="w-4.5 h-4.5" />} Elegir PNG
                 </button>
@@ -176,13 +192,13 @@ export function SkinPage({ account, onUpdate, onNavigate }: Props) {
                 }}
               >
                 <label htmlFor="nick" className="block text-sm font-bold mb-2">
-                  La de otro jugador
+                  Skin de otro jugador
                 </label>
                 <div className="flex gap-2.5">
                   <input
                     id="nick"
                     type="text"
-                    placeholder="Su nombre"
+                    placeholder="Nombre del jugador"
                     value={nick}
                     onChange={(e) => setNick(e.target.value)}
                     maxLength={16}
@@ -199,8 +215,8 @@ export function SkinPage({ account, onUpdate, onNavigate }: Props) {
 
           {library.length === 0 ? (
             <div className="panel flex-1 flex flex-col items-center justify-center text-center p-8">
-              <p className="font-display text-xl font-extrabold">Aún no has guardado ninguna skin</p>
-              <p className="text-sm text-suave mt-1.5">Pulsa «Añadir skin» para guardar la primera.</p>
+              <p className="font-display text-xl font-extrabold">No hay skins guardadas</p>
+              <p className="text-sm text-suave mt-1.5">Pulsa «Añadir skin» para guardar una.</p>
             </div>
           ) : (
             <ul className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] auto-rows-max gap-3.5 overflow-y-auto pr-1 flex-1">
@@ -253,8 +269,8 @@ export function SkinPage({ account, onUpdate, onNavigate }: Props) {
                     )}
                     <div className="flex items-center gap-0.5">
                       {active ? (
-                        <span className="flex-1 flex items-center gap-1.5 text-[13px] font-bold text-verde">
-                          <Check className="w-4.5 h-4.5" /> Puesta
+                        <span className="flex-1 flex items-center whitespace-nowrap gap-1.5 text-[13px] font-bold text-verde">
+                          <Check className="w-4.5 h-4.5" /> En uso
                         </span>
                       ) : (
                         <span className="flex-1">
@@ -272,8 +288,8 @@ export function SkinPage({ account, onUpdate, onNavigate }: Props) {
                         </span>
                       )}
                       <button
-                        title="Cambiar el nombre"
-                        aria-label={`Cambiar el nombre de ${item.name}`}
+                        title="Cambiar nombre"
+                        aria-label={`Cambiar nombre de ${item.name}`}
                         onClick={() => {
                           setRenamingId(item.id);
                           setRenameDraft(item.name);
@@ -282,7 +298,7 @@ export function SkinPage({ account, onUpdate, onNavigate }: Props) {
                       >
                         <Pencil className="w-4 h-4" />
                       </button>
-                      <button title="Borrar" aria-label={`Borrar ${item.name}`} onClick={() => setRemoving(item)} className="icono peligro !w-8">
+                      <button title="Eliminar" aria-label={`Eliminar ${item.name}`} onClick={() => setRemoving(item)} className="icono peligro !w-8">
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
@@ -296,9 +312,9 @@ export function SkinPage({ account, onUpdate, onNavigate }: Props) {
 
       {removing && (
         <Confirm
-          title={`¿Borrar «${removing.name}»?`}
-          text="Se borrará de tus skins guardadas."
-          action="Borrar"
+          title={`¿Eliminar «${removing.name}»?`}
+          text="La skin se eliminará de la lista."
+          action="Eliminar"
           onCancel={() => setRemoving(null)}
           onConfirm={() => {
             const { id } = removing;

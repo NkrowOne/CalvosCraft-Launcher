@@ -28,7 +28,8 @@ export function AccountsPage({ snapshot, onUpdate, onNavigate }: Props) {
 
   const [msFlow, setMsFlow] = useState<DeviceCodeInfo | null>(null);
   const [copied, setCopied] = useState(false);
-  const pollRef = useRef<number | null>(null);
+  // Cambia al salir de la pantalla de Microsoft: lo que conteste después ya no la mueve
+  const flowRef = useRef(0);
 
   const [renaming, setRenaming] = useState<PublicAccount | null>(null);
   const [newName, setNewName] = useState('');
@@ -36,8 +37,7 @@ export function AccountsPage({ snapshot, onUpdate, onNavigate }: Props) {
   const [removing, setRemoving] = useState<PublicAccount | null>(null);
 
   const stopPolling = () => {
-    if (pollRef.current) window.clearInterval(pollRef.current);
-    pollRef.current = null;
+    flowRef.current += 1;
   };
   useEffect(() => stopPolling, []);
 
@@ -59,7 +59,7 @@ export function AccountsPage({ snapshot, onUpdate, onNavigate }: Props) {
     e.preventDefault();
     setError(null);
     if (password !== repeat) {
-      setError('Las dos contraseñas no coinciden.');
+      setError('Las contraseñas no coinciden.');
       return;
     }
     setBusy(true);
@@ -68,7 +68,7 @@ export function AccountsPage({ snapshot, onUpdate, onNavigate }: Props) {
       setUsername('');
       setPassword('');
       setRepeat('');
-      finish(next, 'Tu cuenta está preparada. Ya puedes jugar.');
+      finish(next, 'Cuenta guardada. Ya puedes jugar.');
     } catch (err) {
       setError(String(err));
     } finally {
@@ -78,24 +78,30 @@ export function AccountsPage({ snapshot, onUpdate, onNavigate }: Props) {
 
   const handleMicrosoft = async () => {
     go('microsoft');
-    setBusy(true);
+    const flow = flowRef.current;
+    const cancelled = () => flow !== flowRef.current;
     try {
       const info = await api.startMicrosoftLogin();
+      if (cancelled()) return;
       setMsFlow(info);
-      pollRef.current = window.setInterval(async () => {
-        try {
-          const result = await api.pollMicrosoftLogin(info.device_code);
-          if (result) finish(result, 'Tu cuenta de Microsoft está conectada. Ya puedes jugar.');
-        } catch (err) {
-          go(empty ? 'choose' : 'list');
-          setError(String(err));
+      let wait = Math.max(3, info.interval || 5);
+      const deadline = Date.now() + (info.expires_in || 900) * 1000;
+      while (Date.now() < deadline) {
+        await new Promise((done) => window.setTimeout(done, wait * 1000));
+        if (cancelled()) return;
+        const { accounts, slow_down } = await api.pollMicrosoftLogin(info.device_code);
+        if (accounts) {
+          onUpdate(accounts);
+          if (!cancelled()) finish(accounts, 'Cuenta de Microsoft conectada. Ya puedes jugar.');
+          return;
         }
-      }, Math.max(3, info.interval || 5) * 1000);
+        if (slow_down) wait += 5;
+      }
+      throw 'El código ha caducado. Solicita uno nuevo.';
     } catch (err) {
+      if (cancelled()) return;
       go(empty ? 'choose' : 'list');
       setError(String(err));
-    } finally {
-      setBusy(false);
     }
   };
 
@@ -117,7 +123,7 @@ export function AccountsPage({ snapshot, onUpdate, onNavigate }: Props) {
     try {
       onUpdate(await api.renameCalvosAccount(renaming.id, newName.trim()));
       setRenaming(null);
-      setNotice('El nombre se ha cambiado.');
+      setNotice('Nombre actualizado.');
     } catch (err) {
       setError(String(err));
     }
@@ -160,22 +166,22 @@ export function AccountsPage({ snapshot, onUpdate, onNavigate }: Props) {
       <div className="min-h-full max-w-4xl mx-auto p-7 flex flex-col gap-5">
         {view === 'choose' && (
           <>
-            <PageHeader title="¿Tienes Minecraft Java comprado?">{back}</PageHeader>
+            <PageHeader title="Tipo de cuenta">{back}</PageHeader>
             {alerts}
             <div className="grid grid-cols-2 gap-5">
               {[
                 {
                   icon: ShieldCheck,
-                  title: 'Sí, lo tengo',
-                  text: 'Entra con tu cuenta de Microsoft. Conservarás tu nombre y tu skin.',
-                  action: 'Usar Microsoft',
+                  title: 'Cuenta de Microsoft',
+                  text: 'Para quienes tienen Minecraft Java. Conserva el nombre y la skin.',
+                  action: 'Conectar',
                   run: handleMicrosoft,
                   color: 'text-verde',
                 },
                 {
                   icon: KeyRound,
-                  title: 'No, no lo tengo',
-                  text: 'Crea una cuenta de CalvosCraft con un nombre y una contraseña.',
+                  title: 'Cuenta de CalvosCraft',
+                  text: 'Para quienes no tienen Minecraft Java. Requiere un nombre y una contraseña.',
                   action: 'Crear cuenta',
                   run: () => go('create'),
                   color: 'text-oro',
@@ -198,16 +204,16 @@ export function AccountsPage({ snapshot, onUpdate, onNavigate }: Props) {
 
         {view === 'microsoft' && (
           <>
-            <PageHeader title="Conecta tu cuenta de Microsoft">{back}</PageHeader>
+            <PageHeader title="Cuenta de Microsoft">{back}</PageHeader>
             {alerts}
             <div className="panel p-7 max-w-xl">
               {msFlow ? (
                 <ol className="flex flex-col gap-6">
                   <li>
-                    <p className="font-bold">1. Copia este código</p>
+                    <p className="font-bold">1. Copia el código</p>
                     <button
                       onClick={copyCode}
-                      title="Copiar el código"
+                      title="Copiar código"
                       className="mt-2.5 w-full flex items-center justify-between gap-4 px-5 py-3.5 rounded-xl bg-[#071127] border-2 border-linea hover:border-oro transition"
                     >
                       <span className="font-mono text-3xl font-extrabold tracking-[0.18em] text-oro">{msFlow.user_code}</span>
@@ -218,7 +224,7 @@ export function AccountsPage({ snapshot, onUpdate, onNavigate }: Props) {
                     </button>
                   </li>
                   <li>
-                    <p className="font-bold">2. Pégalo en la página de Microsoft</p>
+                    <p className="font-bold">2. Introdúcelo en la página de Microsoft</p>
                     <button
                       onClick={() => {
                         copyCode();
@@ -226,16 +232,16 @@ export function AccountsPage({ snapshot, onUpdate, onNavigate }: Props) {
                       }}
                       className="boton oro mt-2.5"
                     >
-                      <ExternalLink className="w-4.5 h-4.5" /> Abrir la página
+                      <ExternalLink className="w-4.5 h-4.5" /> Abrir página
                     </button>
                   </li>
                   <li className="flex items-center gap-2.5 text-sm text-suave" role="status">
-                    <Loader2 className="w-4.5 h-4.5 animate-spin" /> Esperando a que termines en el navegador…
+                    <Loader2 className="w-4.5 h-4.5 animate-spin" /> Esperando la confirmación de Microsoft…
                   </li>
                 </ol>
               ) : (
                 <p className="flex items-center gap-2.5 text-sm" role="status">
-                  <Loader2 className="w-5 h-5 animate-spin text-oro" /> Pidiendo el código a Microsoft…
+                  <Loader2 className="w-5 h-5 animate-spin text-oro" /> Solicitando el código a Microsoft…
                 </p>
               )}
             </div>
@@ -244,11 +250,11 @@ export function AccountsPage({ snapshot, onUpdate, onNavigate }: Props) {
 
         {view === 'create' && (
           <>
-            <PageHeader title="Crea tu cuenta">{back}</PageHeader>
+            <PageHeader title="Cuenta de CalvosCraft">{back}</PageHeader>
             {alerts}
             <form onSubmit={handleCreate} className="panel p-7 max-w-xl flex flex-col gap-5">
               <label className="block text-sm font-bold">
-                Nombre en el juego
+                Nombre de jugador
                 <input
                   autoFocus
                   type="text"
@@ -278,7 +284,7 @@ export function AccountsPage({ snapshot, onUpdate, onNavigate }: Props) {
                   />
                 </label>
                 <label className="block text-sm font-bold">
-                  Repite la contraseña
+                  Confirmar contraseña
                   <input
                     type={visible ? 'text' : 'password'}
                     required
@@ -293,14 +299,14 @@ export function AccountsPage({ snapshot, onUpdate, onNavigate }: Props) {
               <div className="flex items-center justify-between gap-4 mt-1">
                 <button type="button" onClick={() => setVisible((v) => !v)} className="flex items-center gap-2 text-sm font-bold text-suave hover:text-white">
                   {visible ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                  {visible ? 'Ocultar la contraseña' : 'Ver la contraseña'}
+                  {visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                 </button>
                 <button type="submit" disabled={busy} className="boton oro">
                   {busy && <Loader2 className="w-4.5 h-4.5 animate-spin" />} Crear cuenta
                 </button>
               </div>
               <p className="text-[13px] text-suave border-t border-linea pt-4">
-                Si ya tienes cuenta en el servidor, escribe el mismo nombre y la misma contraseña.
+                Si ya tienes cuenta en el servidor, introduce el mismo nombre y la misma contraseña.
               </p>
             </form>
           </>
@@ -308,12 +314,12 @@ export function AccountsPage({ snapshot, onUpdate, onNavigate }: Props) {
 
         {view === 'list' && (
           <>
-            <PageHeader title="Tu cuenta">
+            <PageHeader title="Cuentas">
               <button onClick={() => go('choose')} className="boton">
-                <Plus className="w-5 h-5" /> Añadir otra
+                <Plus className="w-5 h-5" /> Añadir cuenta
               </button>
               <button onClick={() => onNavigate('play')} className="boton verde">
-                <Play className="w-4.5 h-4.5 fill-current" /> Ir a jugar
+                <Play className="w-4.5 h-4.5 fill-current" /> Continuar
               </button>
             </PageHeader>
             {alerts}
@@ -356,7 +362,7 @@ export function AccountsPage({ snapshot, onUpdate, onNavigate }: Props) {
                         <div className="flex-1 min-w-0">
                           <p className="font-display text-lg font-extrabold truncate">{acc.username}</p>
                           <p className="text-[13px] text-suave">
-                            {acc.kind === 'microsoft' ? 'Cuenta de Microsoft' : acc.has_password ? 'Cuenta de CalvosCraft' : 'Cuenta de CalvosCraft sin contraseña'}
+                            {acc.kind === 'microsoft' ? 'Cuenta de Microsoft' : acc.has_password ? 'Cuenta de CalvosCraft' : 'Cuenta de CalvosCraft, sin contraseña guardada'}
                           </p>
                         </div>
                         {active ? (
@@ -365,13 +371,13 @@ export function AccountsPage({ snapshot, onUpdate, onNavigate }: Props) {
                           </span>
                         ) : (
                           <button onClick={() => api.selectAccount(acc.id).then(onUpdate, (err) => setError(String(err)))} className="boton">
-                            Usar esta
+                            Usar
                           </button>
                         )}
                         {acc.kind === 'calvoscraft' && (
                           <button
-                            title="Cambiar el nombre"
-                            aria-label={`Cambiar el nombre de ${acc.username}`}
+                            title="Cambiar nombre"
+                            aria-label={`Cambiar nombre de ${acc.username}`}
                             onClick={() => {
                               setRenaming(acc);
                               setNewName(acc.username);
@@ -382,8 +388,8 @@ export function AccountsPage({ snapshot, onUpdate, onNavigate }: Props) {
                           </button>
                         )}
                         <button
-                          title="Quitar la cuenta"
-                          aria-label={`Quitar la cuenta ${acc.username}`}
+                          title="Quitar cuenta"
+                          aria-label={`Quitar cuenta ${acc.username}`}
                           onClick={() => setRemoving(acc)}
                           className="icono peligro"
                         >
@@ -401,8 +407,8 @@ export function AccountsPage({ snapshot, onUpdate, onNavigate }: Props) {
 
       {removing && (
         <Confirm
-          title={`¿Quitar a ${removing.username}?`}
-          text="Se quita solo de este ordenador. En el servidor se conserva todo lo que tienes, y podrás volver a entrar con tu contraseña."
+          title={`¿Quitar la cuenta ${removing.username}?`}
+          text="La cuenta se quitará de este ordenador. El progreso en el servidor se conserva."
           action="Quitar"
           onConfirm={handleRemove}
           onCancel={() => setRemoving(null)}
@@ -411,8 +417,8 @@ export function AccountsPage({ snapshot, onUpdate, onNavigate }: Props) {
       {confirmRename && renaming && (
         <Confirm
           title={`¿Cambiar ${renaming.username} por ${newName.trim()}?`}
-          text="Para el servidor serás un jugador nuevo: empezarás sin tu inventario, tus monedas ni tus parcelas. Si vuelves al nombre anterior, lo recuperarás."
-          action="Cambiar el nombre"
+          text="El servidor te reconocerá como un jugador nuevo, sin inventario, monedas ni parcelas. El progreso actual queda asociado al nombre anterior."
+          action="Cambiar nombre"
           onConfirm={handleRename}
           onCancel={() => setConfirmRename(false)}
         />

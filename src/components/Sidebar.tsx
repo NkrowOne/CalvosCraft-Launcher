@@ -41,7 +41,7 @@ export function Sidebar({ tab, onSelect, account, onOpenGameFolder }: Props) {
 
       <button
         onClick={onOpenGameFolder}
-        title="Abrir la carpeta del juego: capturas, mods y shaders"
+        title="Abrir la carpeta del juego"
         className={`${base} mt-auto text-suave hover:bg-panel hover:text-white`}
       >
         <FolderOpen className="w-6 h-6" />

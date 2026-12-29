@@ -5,6 +5,7 @@ import type {
   InstalledAddon,
   LauncherSettings,
   LauncherUpdateInfo,
+  MicrosoftPoll,
   ModpackStatus,
   ModrinthSearchItem,
   SavedSkin,
@@ -112,6 +113,7 @@ const mockSettings: LauncherSettings = {
   music_enabled: true,
   music_volume: 80,
   music_pause_on_game: true,
+  animated_background: true,
 };
 
 const mockShaders: InstalledAddon[] = [
@@ -257,7 +259,7 @@ export const api = {
         }),
   getAccounts: () =>
     isTauri ? invoke<AccountsSnapshot>('get_accounts') : Promise.resolve(mockAccounts),
-  addCalvosAccount: (username: string, password: string | null) =>
+  addCalvosAccount: (username: string, password: string) =>
     isTauri
       ? invoke<AccountsSnapshot>('add_calvos_account', { username, password })
       : Promise.resolve(mockAccounts),
@@ -275,7 +277,7 @@ export const api = {
       : Promise.resolve(mockAccounts),
   startMicrosoftLogin: () => invoke<DeviceCodeInfo>('start_microsoft_login'),
   pollMicrosoftLogin: (deviceCode: string) =>
-    invoke<AccountsSnapshot | null>('poll_microsoft_login', { deviceCode }),
+    invoke<MicrosoftPoll>('poll_microsoft_login', { deviceCode }),
   getSkinLibrary: () =>
     isTauri
       ? invoke<SavedSkin[]>('get_skin_library')
@@ -325,6 +327,7 @@ export const api = {
             accounts: mockAccounts.accounts.map((a) => ({ ...a })),
           });
         })(),
+  clearSkin: () => (isTauri ? invoke<AccountsSnapshot>('clear_skin') : Promise.resolve(mockAccounts)),
   renameSavedSkin: (skinId: string, newName: string) =>
     isTauri
       ? invoke<SavedSkin[]>('rename_saved_skin', { skinId, newName })
@@ -378,7 +381,7 @@ export const api = {
       ? invoke<ModrinthSearchItem[]>('search_modrinth', { kind, query })
       : Promise.resolve(mockModrinthCatalog[kind] || []),
   installModrinth: (kind: 'shader' | 'resourcepack' | 'mod', projectId: string) =>
-    invoke<InstalledAddon>('install_modrinth', { kind, projectId }),
+    invoke<InstalledAddon[]>('install_modrinth', { kind, projectId }),
   launchGame: (forceModpackRepair = false) =>
     invoke<number>('launch_game', { forceModpackRepair }),
   checkLauncherUpdate: () =>
@@ -389,11 +392,8 @@ export const api = {
           latest_version: '1.0.0',
           update_available: false,
           release_notes: '',
-          download_url: null,
-          asset_name: null,
           html_url: 'https://github.com/NkrowOne/CalvosCraft-Launcher/releases',
         }),
-  downloadLauncherUpdate: (info: LauncherUpdateInfo) =>
-    invoke<string>('download_launcher_update', { info }),
+  downloadLauncherUpdate: () => invoke<void>('download_launcher_update'),
   applyLauncherUpdate: () => invoke<void>('apply_launcher_update'),
 };

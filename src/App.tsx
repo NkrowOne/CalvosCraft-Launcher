@@ -4,6 +4,7 @@ import { openPath } from '@tauri-apps/plugin-opener';
 import { DownloadCloud, RefreshCw } from 'lucide-react';
 import { Sidebar } from './components/Sidebar';
 import { Titlebar } from './components/Titlebar';
+import { AskPassword } from './components/AskPassword';
 import { PlayPage } from './pages/PlayPage';
 import { AccountsPage } from './pages/AccountsPage';
 import { SkinPage } from './pages/SkinPage';
@@ -65,9 +66,9 @@ export default function App() {
       api
         .checkLauncherUpdate()
         .then((info) => {
-          if (info.update_available && info.download_url) {
+          if (info.update_available) {
             setLauncherUpdate(info);
-            api.downloadLauncherUpdate(info).catch(() => setUpdateProgress(null));
+            api.downloadLauncherUpdate().catch(() => setUpdateProgress(null));
           }
         })
         .catch(() => {});
@@ -89,13 +90,14 @@ export default function App() {
     const unlistenUpdate = listen<UpdaterProgress>('launcher-update-progress', (ev) => {
       setUpdateProgress(ev.payload);
     });
+    const unlistenAccounts = listen<AccountsSnapshot>('accounts-changed', (ev) => setAccounts(ev.payload));
     const unlistenLog = listen<string>('game-log', (ev) => {
       setLogs((prev) => [...prev.slice(-400), ev.payload]);
     });
     const unlistenExit = listen<number>('game-exit', (ev) => {
       setGameRunning(false);
       setLaunching(false);
-      setLogs((prev) => [...prev, `[CalvosCraft] El juego se cerró (código ${ev.payload}).`]);
+      setLogs((prev) => [...prev, `[CalvosCraft] El juego se ha cerrado (código ${ev.payload}).`]);
       if (ev.payload !== 0) setLaunchError('El juego se ha cerrado de forma inesperada.');
     });
 
@@ -103,6 +105,7 @@ export default function App() {
       window.clearInterval(timer);
       unlistenProgress.then((fn) => fn());
       unlistenUpdate.then((fn) => fn());
+      unlistenAccounts.then((fn) => fn());
       unlistenLog.then((fn) => fn());
       unlistenExit.then((fn) => fn());
     };
@@ -115,10 +118,22 @@ export default function App() {
     launcherMusic.setGameRunning(gameRunning, settings.music_pause_on_game);
   }, [settings, gameRunning]);
 
-  const handleLaunch = async (forceRepair = false) => {
+  // La reparación pendiente de lanzar mientras se pide la contraseña
+  const [askingPassword, setAskingPassword] = useState<{ repair: boolean } | null>(null);
+  const preparing = useRef(false); // El estado llega tarde para un segundo clic inmediato
+
+  const handleLaunch = (forceRepair = false) => {
+    if (activeAccount?.kind === 'calvoscraft' && !activeAccount.has_password) setAskingPassword({ repair: forceRepair });
+    else launch(forceRepair);
+  };
+
+  const launch = async (forceRepair: boolean) => {
+    if (preparing.current) return;
+    preparing.current = true;
+    setAskingPassword(null);
     setLaunchError(null);
     setLaunching(true);
-    setProgress({ stage: 'init', message: 'Preparando CalvosCraft...', percent: 0.02 });
+    setProgress({ stage: 'init', message: 'Preparando CalvosCraft…', percent: 0.02 });
     setLogs([]);
     try {
       if (settings) await api.saveSettings(settings);
@@ -130,6 +145,8 @@ export default function App() {
       setLaunching(false);
       setGameRunning(false);
       setLaunchError(String(err));
+    } finally {
+      preparing.current = false;
     }
   };
 
@@ -170,16 +187,16 @@ export default function App() {
           {updateProgress.status === 'ready' ? (
             <>
               <span className="flex items-center gap-2.5">
-                <RefreshCw className="w-4.5 h-4.5 text-oro" /> Hay una versión nueva del launcher.
+                <RefreshCw className="w-4.5 h-4.5 text-oro" /> Actualización del launcher disponible.
               </span>
               <button onClick={handleApplyLauncherUpdate} disabled={launching || gameRunning} className="boton oro menor">
-                Actualizar y reiniciar
+                Instalar y reiniciar
               </button>
             </>
           ) : (
             <>
               <span className="flex items-center gap-2.5">
-                <DownloadCloud className="w-4.5 h-4.5 text-cian" /> Descargando una versión nueva del launcher…
+                <DownloadCloud className="w-4.5 h-4.5 text-cian" /> Descargando la actualización del launcher…
               </span>
               <span className="w-40 h-2.5 rounded-full bg-noche border border-linea overflow-hidden shrink-0">
                 <span className="block h-full bg-oro transition-[width]" style={{ width: `${Math.round(updateProgress.percent * 100)}%` }} />
@@ -205,6 +222,7 @@ export default function App() {
               modpack={modpack}
               launching={launching}
               gameRunning={gameRunning}
+              animated={settings?.animated_background ?? true}
               progress={progress}
               error={launchError}
               onLaunch={handleLaunch}
@@ -241,6 +259,17 @@ export default function App() {
           )}
         </main>
       </div>
+
+      {askingPassword && activeAccount && (
+        <AskPassword
+          username={activeAccount.username}
+          onSave={async (password) => {
+            setAccounts(await api.addCalvosAccount(activeAccount.username, password));
+            launch(askingPassword.repair);
+          }}
+          onCancel={() => setAskingPassword(null)}
+        />
+      )}
     </div>
   );
 }
