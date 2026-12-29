@@ -39,6 +39,10 @@
       "icons/icon.ico",
       "icons/icon.png"
     ],
+    "macOS": {
+      "signingIdentity": "-",
+      "hardenedRuntime": false
+    },
     "windows": {
       "nsis": {
         "displayLanguageSelector": false,
