@@ -225,7 +225,7 @@ button:disabled {
   left: 50%;
   width: max(100cqw, 160cqh);
   aspect-ratio: 1680 / 1050;
-  transform: translate(-50.5%, -56%) scale(1.28); /* Lleva el rótulo, que está algo por debajo del centro, al 48 % */
+  transform: translate(-50%, -55.8%) scale(1.55); /* Lleva el rótulo, que está algo por debajo del centro, al 48 % */
   animation: avance 24s cubic-bezier(0.2, 0.55, 0.35, 1) both;
 }
 
@@ -236,7 +236,7 @@ button:disabled {
 }
 
 .empuje {
-  transform-origin: 50% 48%;
+  transform-origin: var(--origen, 50% 48%);
 }
 
 .empuje,
@@ -249,13 +249,20 @@ button:disabled {
   transform: translateX(54px);
 }
 
-.lista .empuje {
-  transform: scale(1.12);
-  transition: transform 2.4s cubic-bezier(0.45, 0, 0.2, 1);
+/* El rótulo del paisaje y el logotipo hacen el mismo recorrido, uno sobre otro: las medidas salen de landing() */
+.lista .avance {
+  animation-play-state: paused;
 }
 
+.lista .empuje {
+  transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(var(--e, 1));
+  transition: transform 1.9s 0.15s cubic-bezier(0.45, 0, 0.15, 1);
+}
+
+/* Las orillas se oscurecen por igual: la ciudad tiene una torre alta a la derecha y no a la izquierda */
 .penumbra {
   background:
+    linear-gradient(90deg, rgba(3, 7, 18, 0.8), transparent 15%, transparent 85%, rgba(3, 7, 18, 0.8)),
     radial-gradient(90% 85% at 50% 42%, transparent 55%, rgba(3, 7, 18, 0.6)),
     linear-gradient(180deg, transparent 50%, rgba(6, 13, 31, 0.8) 78%, rgba(6, 13, 31, 0.96) 100%);
 }
@@ -279,17 +286,60 @@ button:disabled {
 
 /* La ciudad en píxeles, que sube desde abajo. Se dibuja a dos o tres veces su tamaño, para que no se deforme */
 .horizonte {
+  --u: 2px; /* Lo que mide cada píxel del dibujo */
   position: absolute;
   inset: auto 0 0;
-  height: 224px;
-  background: url("/img/apertura/ciudad-noche.png") center bottom / 1280px repeat-x;
+  height: calc(112 * var(--u));
   image-rendering: pixelated;
   transform: translateY(45%);
   transition: transform 1.9s 0.2s cubic-bezier(0.2, 0.7, 0.25, 1);
 }
 
-.dia .horizonte {
-  background-image: url("/img/apertura/ciudad-dia.png");
+/* Es simétrica: la noria queda bajo el logotipo y los edificios, a la misma distancia a cada lado */
+.horizonte > * {
+  position: absolute;
+  inset: 0;
+  background: center bottom / calc(640 * var(--u)) repeat-x;
+}
+
+.horizonte > .noria {
+  inset: auto auto calc(14 * var(--u)) 50%;
+  width: calc(72 * var(--u));
+  height: calc(72 * var(--u));
+  margin-left: calc(-36 * var(--u));
+  background-position: 0 0;
+  background-size: calc(1152 * var(--u)) calc(288 * var(--u));
+}
+
+/* 64 posturas, en cuatro filas de 16 */
+.lista .noria {
+  animation:
+    gira 2.3s steps(16) infinite,
+    gira-fila 9.2s steps(4) infinite;
+}
+
+.horizonte > .lejos {
+  background-image: url("/img/apertura/lejos-noche.png");
+}
+
+.horizonte > .noria {
+  background-image: url("/img/apertura/noria-noche.png");
+}
+
+.horizonte > .cerca {
+  background-image: url("/img/apertura/cerca-noche.png");
+}
+
+.dia .horizonte > .lejos {
+  background-image: url("/img/apertura/lejos-dia.png");
+}
+
+.dia .horizonte > .noria {
+  background-image: url("/img/apertura/noria-dia.png");
+}
+
+.dia .horizonte > .cerca {
+  background-image: url("/img/apertura/cerca-dia.png");
 }
 
 .lista .horizonte {
@@ -298,8 +348,7 @@ button:disabled {
 
 @media (min-height: 950px) {
   .horizonte {
-    height: 336px;
-    background-size: 1920px;
+    --u: 3px;
   }
 }
 
@@ -309,12 +358,11 @@ button:disabled {
   left: 50%;
   width: min(56%, 60rem);
   aspect-ratio: 960 / 209;
-  transform: translate(-50%, -50%) scale(0.94);
-  transition: transform 1.9s 0.3s cubic-bezier(0.45, 0, 0.15, 1);
+  transform: translate(-50%, calc(-50% - 8cqh));
 }
 
 .lista .rotulo {
-  transform: translate(-50%, calc(-50% - 8cqh));
+  animation: asienta 1.9s 0.15s cubic-bezier(0.45, 0, 0.15, 1) both;
 }
 
 .rotulo > * {
@@ -436,6 +484,10 @@ button:disabled {
   animation: none !important;
 }
 
+.fija :is(.empuje, .horizonte) {
+  transition: none;
+}
+
 @keyframes funde {
   from {
     opacity: 0;
@@ -445,6 +497,24 @@ button:disabled {
 @keyframes avance {
   from {
     transform: translate(calc(var(--x, 0px) - 50%), calc(var(--y, 0px) - 50%)) scale(var(--escala, 1.01));
+  }
+}
+
+@keyframes asienta {
+  from {
+    transform: translate(calc(-50% - var(--dx, 0px)), calc(-50% - 8cqh - var(--dy, 0px))) scale(calc(1 / var(--e, 1)));
+  }
+}
+
+@keyframes gira {
+  to {
+    background-position-x: calc(-1152 * var(--u));
+  }
+}
+
+@keyframes gira-fila {
+  to {
+    background-position-y: calc(-288 * var(--u));
   }
 }
 
