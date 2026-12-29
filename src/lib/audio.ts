@@ -1,13 +1,12 @@
 /**
  * Motor de música del launcher de CalvosCraft.
- * Carga `/audio/theme.m4a` (AAC-LC 112 kbps normalizado a -16 LUFS) en bucle,
+ * Reproduce por turnos los temas de `TRACKS` (AAC-LC 112 kbps, a unos -15,5 LUFS) y, tras el último,
+ * vuelve al primero. Todos deben tener la misma sonoridad para que el volumen no salte entre ellos;
  * volumen inicial al 30% y fade-in / fade-out cortos de exactamente 0,6 s (600 ms)
  * al iniciar, pausar, silenciar o detener.
  */
-const TRACK_URL = '/audio/theme.m4a';
+const TRACKS = ['/audio/theme.m4a', '/audio/theme-2.m4a'];
 const FADE_MS = 600;
-/** La pista termina con 0,7 s de silencio: se vuelve al principio antes de llegar a él. */
-const TRAILING_SILENCE_S = 0.7;
 
 class LauncherMusicPlayer {
   private audio: HTMLAudioElement | null = null;
@@ -16,35 +15,31 @@ class LauncherMusicPlayer {
   private pausedByGame = false;
   private hasTrack = false;
   private fadeTimer: number | null = null;
+  private track = 0;
+  private failures = 0; // temas seguidos que no se han podido cargar
+  private sources = new Map<number, Promise<string>>();
 
   init() {
     if (this.audio) return;
     const el = new Audio();
-    el.loop = true;
     el.preload = 'auto';
     el.volume = 0;
 
     el.addEventListener('canplaythrough', () => {
       this.hasTrack = true;
+      this.failures = 0;
       this.syncPlayback();
     });
+    // Si un tema falla, suena el siguiente; si fallan todos, no se insiste
     el.addEventListener('error', () => {
-      this.hasTrack = false;
+      this.failures++;
+      if (this.failures < TRACKS.length) void this.next();
+      else this.hasTrack = false;
     });
-
-    el.addEventListener('timeupdate', () => {
-      if (el.duration > 10 && el.seekable.length > 0 && el.currentTime >= el.duration - TRAILING_SILENCE_S) {
-        el.currentTime = 0;
-      }
-    });
-    // Con `loop` no debería llegar aquí; si llega, la música empieza otra vez
-    el.addEventListener('ended', () => {
-      el.currentTime = 0;
-      this.syncPlayback();
-    });
+    el.addEventListener('ended', () => void this.next());
 
     this.audio = el;
-    void this.load(el);
+    void this.load();
 
     // Desbloqueo automático al primer clic/tecla si el webview bloquea autoplay
     const unlock = () => {
@@ -56,17 +51,39 @@ class LauncherMusicPlayer {
     window.addEventListener('keydown', unlock);
   }
 
+  /** Pasa al tema siguiente. `canplaythrough` lo pone en marcha si la música sigue activada. */
+  private next() {
+    this.track = (this.track + 1) % TRACKS.length;
+    return this.load();
+  }
+
+  private async load() {
+    const url = await this.source(this.track);
+    if (this.audio) this.audio.src = url;
+    // El tema siguiente se prepara ya, para que el cambio no tenga espera
+    void this.source((this.track + 1) % TRACKS.length);
+  }
+
   /**
-   * La pista se guarda entera en memoria. Tauri no sirve trozos sueltos de un archivo, y sin eso
+   * Cada tema se guarda entero en memoria. Tauri no sirve trozos sueltos de un archivo, y sin eso
    * volver al principio depende de lo que conserve cada sistema.
    */
-  private async load(el: HTMLAudioElement) {
+  private source(track: number): Promise<string> {
+    let source = this.sources.get(track);
+    if (!source) {
+      source = this.fetchTrack(TRACKS[track]);
+      this.sources.set(track, source);
+    }
+    return source;
+  }
+
+  private async fetchTrack(url: string): Promise<string> {
     try {
-      const response = await fetch(TRACK_URL);
+      const response = await fetch(url);
       if (!response.ok) throw new Error(String(response.status));
-      el.src = URL.createObjectURL(await response.blob());
+      return URL.createObjectURL(await response.blob());
     } catch {
-      el.src = TRACK_URL;
+      return url;
     }
   }
 
