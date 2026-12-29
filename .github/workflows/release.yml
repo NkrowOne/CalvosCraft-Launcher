@@ -4,7 +4,7 @@ on:
   push:
     tags:
       - 'v*'
-  workflow_dispatch:
+  workflow_dispatch: # Solo compila, para probar: no crea ni cambia ninguna versión
 
 permissions:
   contents: write
@@ -65,9 +65,17 @@ jobs:
           # Identificador propio de Microsoft (Settings > Secrets and variables > Actions > Variables)
           MICROSOFT_CLIENT_ID: ${{ vars.MICROSOFT_CLIENT_ID }}
         with:
-          tagName: v__VERSION__
-          releaseName: 'CalvosCraft Launcher v__VERSION__'
+          tagName: ${{ startsWith(github.ref, 'refs/tags/v') && 'v__VERSION__' || '' }}
+          releaseName: ${{ startsWith(github.ref, 'refs/tags/v') && 'CalvosCraft Launcher v__VERSION__' || '' }}
           releaseBody: |
+            ## Novedades de la 1.1.0
+            - Interfaz renovada, con portada animada de la ciudad que se puede desactivar en Ajustes
+            - Acceso directo a nuestro **Discord**
+            - Textos más grandes y con más contraste, también en ventanas pequeñas
+            - Contraseñas y sesiones cifradas con una clave propia de cada equipo
+            - Descargas comprobadas y repetidas si se cortan; si la web no responde, se juega con la versión instalada
+            - «Carpeta» abre la carpeta del juego
+
             ## CalvosCraft Launcher
             - Actualización automática del modpack de **CalvosCraft** (`minecraft.calvos.gg`, Minecraft 26.3 Fabric) y del propio launcher
             - Cuenta **Microsoft** (autologin) y **Cuenta CalvosCraft** (auto-registro y auto-login sin `/register` ni `/login`)
@@ -103,8 +111,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Upload unsigned Windows artifacts for signing
-        if: matrix.platform == 'windows-latest' && startsWith(github.ref, 'refs/tags/v')
+      - name: Upload unsigned Windows artifacts for signing or testing
+        if: matrix.platform == 'windows-latest'
         uses: actions/upload-artifact@v4
         with:
           name: windows-unsigned

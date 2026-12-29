@@ -86,6 +86,7 @@ export function Confirm({
   color = 'rojo',
   onConfirm,
   onCancel,
+  children,
 }: {
   title: string;
   text: string;
@@ -93,6 +94,7 @@ export function Confirm({
   color?: 'rojo' | 'oro';
   onConfirm: () => void;
   onCancel: () => void;
+  children?: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -102,10 +104,11 @@ export function Confirm({
     <dialog
       ref={ref}
       onCancel={onCancel}
-      className="panel m-auto w-[min(27rem,90vw)] p-6 text-texto backdrop:bg-noche/75 animate-aparece"
+      className="panel m-auto w-[min(27rem,90vw)] p-6 bg-[#0d1d40]! text-texto backdrop:bg-noche/75 animate-aparece"
     >
       <h2 className="font-display text-xl font-extrabold">{title}</h2>
       <p className="text-sm text-suave mt-2 leading-relaxed">{text}</p>
+      {children}
       <div className="flex justify-end gap-2.5 mt-6">
         <button autoFocus onClick={onCancel} className="boton">
           Cancelar
@@ -118,6 +121,37 @@ export function Confirm({
   );
 }
 
+/** Cuando no se puede abrir algo: la dirección a la vista y un botón para copiarla. */
+export function CopyAddress({
+  title,
+  text,
+  address,
+  action = 'Copiar dirección',
+  onClose,
+}: {
+  title: string;
+  text: string;
+  address: string;
+  action?: string;
+  onClose: () => void;
+}) {
+  return (
+    <Confirm
+      title={title}
+      text={text}
+      action={action}
+      color="oro"
+      onConfirm={() => navigator.clipboard.writeText(address).then(onClose, () => {})}
+      onCancel={onClose}
+    >
+      <p className="mt-3 px-3.5 py-2.5 rounded-xl bg-[#071127] border border-linea text-[13px] font-mono break-all select-text">{address}</p>
+    </Confirm>
+  );
+}
+
+/** Solo para la cara: el icono ya trae sus esquinas y su marco, y redondeado otra vez se corta. */
+const FACE = ['rounded-lg', '[image-rendering:pixelated]'];
+
 /** Cara del jugador, con el icono de CalvosCraft si no se puede cargar. */
 export function Head({ nick, className = 'w-10 h-10' }: { nick?: string | null; className?: string }) {
   return (
@@ -128,9 +162,9 @@ export function Head({ nick, className = 'w-10 h-10' }: { nick?: string | null; 
       onError={(e) => {
         e.currentTarget.onerror = null;
         e.currentTarget.src = '/img/app-icon-64.png';
+        e.currentTarget.classList.remove(...FACE);
       }}
-      className={`${className} rounded-lg shrink-0`}
-      style={{ imageRendering: 'pixelated' }}
+      className={`${className} shrink-0 ${nick ? FACE.join(' ') : ''}`}
     />
   );
 }

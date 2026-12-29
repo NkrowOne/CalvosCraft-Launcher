@@ -16,7 +16,7 @@ export function Titlebar({ musicEnabled, onToggleMusic }: Props) {
   return (
     <header data-tauri-drag-region className="h-10 bg-[#050b1a] border-b border-[#1b3460] flex items-center justify-between shrink-0 z-50">
       <div data-tauri-drag-region className="flex items-center gap-2.5 pl-3.5">
-        <img src="/img/app-icon-64.png" alt="" className="w-6 h-6 rounded-md pointer-events-none" />
+        <img src="/img/app-icon-64.png" alt="" className="w-6 h-6 pointer-events-none" />
         <span data-tauri-drag-region className="font-display font-extrabold text-sm">
           CalvosCraft
         </span>

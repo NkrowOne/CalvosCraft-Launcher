@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { ArrowLeft, Check, Copy, ExternalLink, Eye, EyeOff, KeyRound, Loader2, Pencil, Play, Plus, ShieldCheck, Trash2 } from 'lucide-react';
-import { Confirm, Head, Notice, PageHeader } from '../components/ui';
+import { Confirm, CopyAddress, Head, Notice, PageHeader } from '../components/ui';
 import { api } from '../lib/api';
 import type { AccountsSnapshot, DeviceCodeInfo, NavTab, PublicAccount } from '../lib/types';
 
@@ -28,6 +28,7 @@ export function AccountsPage({ snapshot, onUpdate, onNavigate }: Props) {
 
   const [msFlow, setMsFlow] = useState<DeviceCodeInfo | null>(null);
   const [copied, setCopied] = useState(false);
+  const [pageFailed, setPageFailed] = useState(false);
   // Cambia al salir de la pantalla de Microsoft: lo que conteste después ya no la mueve
   const flowRef = useRef(0);
 
@@ -207,6 +208,14 @@ export function AccountsPage({ snapshot, onUpdate, onNavigate }: Props) {
             <PageHeader title="Cuenta de Microsoft">{back}</PageHeader>
             {alerts}
             <div className="panel p-7 max-w-xl">
+              {msFlow && pageFailed && (
+                <CopyAddress
+                  title="No se ha podido abrir la página"
+                  text="Copia la dirección, pégala en tu navegador e introduce el código."
+                  address={msFlow.verification_uri}
+                  onClose={() => setPageFailed(false)}
+                />
+              )}
               {msFlow ? (
                 <ol className="flex flex-col gap-6">
                   <li>
@@ -228,7 +237,7 @@ export function AccountsPage({ snapshot, onUpdate, onNavigate }: Props) {
                     <button
                       onClick={() => {
                         copyCode();
-                        openUrl(msFlow.verification_uri).catch(() => {});
+                        openUrl(msFlow.verification_uri).catch(() => setPageFailed(true));
                       }}
                       className="boton oro mt-2.5"
                     >

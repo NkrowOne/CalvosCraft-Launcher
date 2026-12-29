@@ -47,9 +47,24 @@ struct MrpackFile {
     downloads: Vec<String>,
 }
 
+/// The web may be configured without `https://`, and an address without it cannot be downloaded.
+fn full_address(url: &str) -> String {
+    let url = url.trim();
+    if url.starts_with("https://") || url.starts_with("http://") {
+        url.to_string()
+    } else if url.starts_with('/') {
+        format!("{WEB_BASE_URL}{url}")
+    } else {
+        format!("https://{url}")
+    }
+}
+
 /// What the web announces, or `None` if it cannot be reached.
 async fn fetch_manifest(client: &Client) -> Option<ModpackManifest> {
-    get_json(client, &format!("{WEB_BASE_URL}/api/launcher/manifest.json"), "la web de CalvosCraft").await.ok()
+    let url = format!("{WEB_BASE_URL}/api/launcher/manifest.json");
+    let mut manifest: ModpackManifest = get_json(client, &url, "la web de CalvosCraft").await.ok()?;
+    manifest.mrpack_url = full_address(&manifest.mrpack_url);
+    Some(manifest)
 }
 
 /// For a first installation when the web does not have the manifest.
@@ -243,6 +258,14 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_package_address_always_says_how_to_reach_it() {
+        let whole = "https://minecraft.calvos.gg/descargas/a.mrpack";
+        for url in [whole, "minecraft.calvos.gg/descargas/a.mrpack", "/descargas/a.mrpack"] {
+            assert_eq!(full_address(url), whole);
+        }
+    }
 
     #[test]
     fn a_missing_mod_means_installing_again() {

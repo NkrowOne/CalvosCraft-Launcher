@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { openUrl } from '@tauri-apps/plugin-opener';
-import { Confirm } from './ui';
+import { CopyAddress } from './ui';
 
 const ADDRESS = 'https://discord.gg/calvos';
 
@@ -21,13 +21,11 @@ export function DiscordButton({ className }: { className: string }) {
         Discord
       </button>
       {failed && (
-        <Confirm
+        <CopyAddress
           title="No se ha podido abrir Discord"
-          text="Copia la dirección discord.gg/calvos y pégala en tu navegador."
-          action="Copiar dirección"
-          color="oro"
-          onConfirm={() => navigator.clipboard.writeText(ADDRESS).then(() => setFailed(false), () => {})}
-          onCancel={() => setFailed(false)}
+          text="Copia la dirección y pégala en tu navegador."
+          address={ADDRESS}
+          onClose={() => setFailed(false)}
         />
       )}
     </>

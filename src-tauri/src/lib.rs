@@ -80,6 +80,13 @@ fn get_system_info() -> SystemInfoDto {
     }
 }
 
+/// From here and not from the page, which only has permission to open web addresses.
+#[tauri::command]
+fn open_game_folder() -> Result<(), String> {
+    tauri_plugin_opener::open_path(game_dir(), None::<&str>)
+        .map_err(|e| format!("No se ha podido abrir la carpeta del juego: {e}"))
+}
+
 #[tauri::command]
 async fn get_server_status() -> ServerStatus {
     server_ping::ping_server(SERVER_HOST, SERVER_PORT).await
@@ -629,6 +636,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             get_system_info,
+            open_game_folder,
             get_server_status,
             get_accounts,
             add_calvos_account,

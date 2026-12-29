@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { listen } from '@tauri-apps/api/event';
-import { openPath } from '@tauri-apps/plugin-opener';
 import { DownloadCloud, RefreshCw } from 'lucide-react';
 import { Sidebar } from './components/Sidebar';
 import { Titlebar } from './components/Titlebar';
 import { AskPassword } from './components/AskPassword';
+import { CopyAddress } from './components/ui';
 import { PlayPage } from './pages/PlayPage';
 import { AccountsPage } from './pages/AccountsPage';
 import { SkinPage } from './pages/SkinPage';
@@ -42,6 +42,7 @@ export default function App() {
   const [gameRunning, setGameRunning] = useState(false);
   const [progress, setProgress] = useState<LaunchProgress | null>(null);
   const [launchError, setLaunchError] = useState<string | null>(null);
+  const [folderFailed, setFolderFailed] = useState(false);
   const [logs, setLogs] = useState<string[]>([]);
 
   const activeAccount =
@@ -165,9 +166,7 @@ export default function App() {
   };
 
   const handleOpenGameFolder = () => {
-    if (sysInfo?.game_dir) {
-      openPath(sysInfo.game_dir).catch(() => {});
-    }
+    api.openGameFolder().catch(() => setFolderFailed(true));
   };
 
   const handleApplyLauncherUpdate = () => {
@@ -259,6 +258,16 @@ export default function App() {
           )}
         </main>
       </div>
+
+      {folderFailed && sysInfo && (
+        <CopyAddress
+          title="No se ha podido abrir la carpeta"
+          text="Copia la ruta y pégala en el explorador de archivos."
+          address={sysInfo.game_dir}
+          action="Copiar ruta"
+          onClose={() => setFolderFailed(false)}
+        />
+      )}
 
       {askingPassword && activeAccount && (
         <AskPassword
