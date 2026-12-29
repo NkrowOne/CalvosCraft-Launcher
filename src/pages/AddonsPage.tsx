@@ -1,353 +1,298 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { open } from '@tauri-apps/plugin-dialog';
-import {
-  Sparkles,
-  Image,
-  Puzzle,
-  Search,
-  Download,
-  Trash2,
-  FolderPlus,
-  CheckCircle2,
-  Lock,
-  Loader2,
-} from 'lucide-react';
+import { Check, Download, FolderPlus, Image, Loader2, Puzzle, Search, Sparkles, Trash2 } from 'lucide-react';
+import { Confirm, Notice, PageHeader, Segmented } from '../components/ui';
 import { api } from '../lib/api';
 import type { InstalledAddon, ModrinthSearchItem } from '../lib/types';
 
 type AddonKind = 'shader' | 'resourcepack' | 'mod';
 
-interface Props {
-  onShaderChanged: (shader: string | null) => void;
-}
-
-const TABS: { id: AddonKind; label: string; subtitle: string; icon: typeof Sparkles; ext: string[] }[] = [
-  {
-    id: 'shader',
-    label: 'Shaders (Iris)',
-    subtitle: 'Iluminación, agua y sombras realistas. No afectan al servidor.',
-    icon: Sparkles,
-    ext: ['zip'],
-  },
-  {
-    id: 'resourcepack',
-    label: 'Texturas',
-    subtitle: 'Paquetes de recursos visuales y sonidos locales.',
-    icon: Image,
-    ext: ['zip'],
-  },
-  {
-    id: 'mod',
-    label: 'Mods Opcionales',
-    subtitle: 'Solo mods de cliente compatibles con Fabric 26.3. Las actualizaciones del modpack no los borran.',
-    icon: Puzzle,
-    ext: ['jar'],
-  },
+const TABS: { id: AddonKind; label: string; text: string; icon: typeof Sparkles; ext: string[] }[] = [
+  { id: 'shader', label: 'Shaders', text: 'Iluminación, agua y sombras avanzadas.', icon: Sparkles, ext: ['zip'] },
+  { id: 'resourcepack', label: 'Texturas', text: 'Aspecto de los bloques y los objetos.', icon: Image, ext: ['zip'] },
+  { id: 'mod', label: 'Mods', text: 'Funciones adicionales para el juego.', icon: Puzzle, ext: ['jar'] },
 ];
 
-function formatBytes(bytes: number): string {
-  if (bytes >= 1_048_576) return `${(bytes / 1_048_576).toFixed(1)} MB`;
-  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-}
+const size = (bytes: number) =>
+  bytes >= 1_048_576 ? `${(bytes / 1_048_576).toLocaleString('es-ES', { maximumFractionDigits: 1 })} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
-export function AddonsPage({ onShaderChanged }: Props) {
+const downloads = (n: number) =>
+  n >= 1_000_000 ? `${(n / 1_000_000).toLocaleString('es-ES', { maximumFractionDigits: 1 })} millones` : n >= 1000 ? `${Math.round(n / 1000)} mil` : `${n}`;
+
+const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/** El nombre del archivo sin extensión, versión ni guiones. */
+const readable = (filename: string) =>
+  filename
+    .replace(/\.(zip|jar)$/i, '')
+    .replace(/[-_ ]?[rv]?\d[\w.+-]*$/i, '')
+    .replace(/[-_]+/g, ' ')
+    .trim() || filename;
+
+export function AddonsPage() {
   const [kind, setKind] = useState<AddonKind>('shader');
+  const [view, setView] = useState<'catalog' | 'installed'>('catalog');
   const [installed, setInstalled] = useState<InstalledAddon[]>([]);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<ModrinthSearchItem[]>([]);
   const [searching, setSearching] = useState(false);
   const [installingId, setInstallingId] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<InstalledAddon | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const latest = useRef(0);
 
-  const currentTab = TABS.find((t) => t.id === kind)!;
+  const tab = TABS.find((t) => t.id === kind)!;
+  const isInstalled = (item: ModrinthSearchItem) =>
+    installed.some((i) => [item.slug, item.title].some((n) => plain(n).length > 3 && plain(i.filename).includes(plain(n))));
 
-  const reloadInstalled = async (targetKind: AddonKind = kind) => {
-    try {
-      const list = await api.listAddons(targetKind);
-      setInstalled(list);
-      if (targetKind === 'shader') {
-        const active = list.find((s) => s.active)?.filename || null;
-        onShaderChanged(active);
-      }
-    } catch (err) {
-      setError(String(err));
-    }
-  };
+  const reload = (target: AddonKind) => api.listAddons(target).then(setInstalled);
 
-  const runSearch = async (targetKind: AddonKind, q: string) => {
+  const search = async (target: AddonKind, text: string) => {
+    const turn = ++latest.current;
     setSearching(true);
     setError(null);
     try {
-      const items = await api.searchModrinth(targetKind, q);
-      setResults(items);
+      const items = await api.searchModrinth(target, text);
+      if (turn === latest.current) setResults(items);
     } catch (err) {
-      setError(String(err));
+      if (turn === latest.current) {
+        setResults([]);
+        setError(String(err));
+      }
     } finally {
-      setSearching(false);
+      if (turn === latest.current) setSearching(false);
     }
   };
 
   useEffect(() => {
     setQuery('');
-    reloadInstalled(kind);
-    runSearch(kind, '');
+    setResults([]);
+    setInstalled([]);
+    setNotice(null);
+    search(kind, '');
+    reload(kind).catch((err) => setError(String(err)));
   }, [kind]);
+
+  const run = async (task: () => Promise<string | null>) => {
+    setError(null);
+    setNotice(null);
+    try {
+      setNotice(await task());
+      await reload(kind);
+    } catch (err) {
+      setError(String(err));
+    }
+  };
 
   const handleInstall = async (item: ModrinthSearchItem) => {
     setInstallingId(item.project_id);
-    setError(null);
-    try {
-      await api.installModrinth(kind, item.project_id);
-      await reloadInstalled(kind);
-    } catch (err) {
-      setError(String(err));
-    } finally {
-      setInstallingId(null);
-    }
+    await run(async () => {
+      const extra = (await api.installModrinth(kind, item.project_id)).length - 1;
+      const how =
+        kind === 'shader' ? ' y activado' : extra === 1 ? ' junto con otro mod necesario' : extra > 1 ? ` junto con otros ${extra} mods necesarios` : '';
+      return `${item.title} se ha instalado${how}. Estará disponible al iniciar el juego.`;
+    });
+    setInstallingId(null);
   };
 
-  const handleImport = async () => {
-    setError(null);
-    try {
-      const selected = await open({
-        multiple: false,
-        filters: [{ name: currentTab.label, extensions: currentTab.ext }],
-      });
-      if (!selected || typeof selected !== 'string') return;
-      await api.importAddon(kind, selected);
-      await reloadInstalled(kind);
-    } catch (err) {
-      setError(String(err));
-    }
-  };
+  const handleImport = () =>
+    run(async () => {
+      const file = await open({ multiple: false, filters: [{ name: tab.label, extensions: tab.ext }] });
+      if (typeof file !== 'string') return null;
+      await api.importAddon(kind, file);
+      setView('installed');
+      return 'Archivo añadido.';
+    });
 
-  const handleDelete = async (filename: string) => {
-    setError(null);
-    try {
-      await api.deleteAddon(kind, filename);
-      await reloadInstalled(kind);
-    } catch (err) {
-      setError(String(err));
-    }
-  };
-
-  const handleToggleShader = async (filename: string, isActive: boolean) => {
-    setError(null);
-    try {
-      const next = isActive ? null : filename;
-      await api.activateShader(next);
-      await reloadInstalled('shader');
-    } catch (err) {
-      setError(String(err));
-    }
-  };
+  const own = installed.filter((i) => !i.managed_by_modpack);
+  const official = installed.length - own.length;
 
   return (
-    <div className="h-full flex flex-col overflow-hidden p-7 gap-5 bg-[#060d1f]">
-      <div className="flex items-start justify-between gap-4 shrink-0 border-b border-[#1c3561] pb-4">
-        <div>
-          <h1 className="font-display text-2xl font-extrabold text-white tracking-tight">
-            Shaders, Texturas y Mods
-          </h1>
-          <p className="text-xs text-[#92a8cf] mt-1">{currentTab.subtitle}</p>
-        </div>
-        <button
-          onClick={handleImport}
-          className="btn-stone px-4 py-2 rounded-[3px] text-xs font-bold inline-flex items-center gap-2 cursor-pointer shrink-0"
-        >
-          <FolderPlus className="w-4 h-4 text-[#f5c542]" />
-          <span>Importar archivo local</span>
+    <div className="escenario h-full flex flex-col p-7 gap-5">
+      <PageHeader title="Extras" text={tab.text}>
+        <button onClick={handleImport} className="boton">
+          <FolderPlus className="w-5 h-5" /> Añadir archivo
         </button>
-      </div>
+      </PageHeader>
 
-      {/* Tabs */}
-      <div className="flex gap-2 shrink-0">
-        {TABS.map((t) => {
-          const Icon = t.icon;
-          const active = t.id === kind;
-          return (
+      <div className="flex items-center justify-between gap-4 shrink-0">
+        <div role="tablist" aria-label="Tipo de extra" className="flex gap-2">
+          {TABS.map((t) => (
             <button
               key={t.id}
+              role="tab"
+              aria-selected={t.id === kind}
               onClick={() => setKind(t.id)}
-              className={`px-4 py-2 rounded-[3px] text-xs font-bold flex items-center gap-2 border transition cursor-pointer ${
-                active
-                  ? 'bg-[#222630] border-[#5eb344] text-white'
-                  : 'bg-[#0a1830] border-[#24406f] text-[#92a8cf] hover:text-white'
+              className={`flex items-center gap-2 h-11 px-4 rounded-xl border-2 text-sm font-bold transition ${
+                t.id === kind ? 'bg-panel-2 border-oro text-white' : 'bg-panel/80 border-linea text-suave hover:text-white'
               }`}
             >
-              <Icon className={`w-3.5 h-3.5 ${active ? 'text-[#5eb344]' : ''}`} />
-              <span>{t.label}</span>
+              <t.icon className={`w-4.5 h-4.5 ${t.id === kind ? 'text-oro' : ''}`} />
+              {t.label}
             </button>
-          );
-        })}
+          ))}
+        </div>
+        <Segmented
+          label="Qué mostrar"
+          value={view}
+          onChange={setView}
+          options={[
+            { id: 'catalog', label: 'Catálogo' },
+            { id: 'installed', label: `Instalados (${own.length})` },
+          ]}
+        />
       </div>
 
       {error && (
-        <div className="p-3 rounded-[3px] bg-[#2a1215] border border-[#b93842] text-rose-100 text-xs shrink-0">
+        <Notice kind="error" onClose={() => setError(null)}>
           {error}
-        </div>
+        </Notice>
+      )}
+      {notice && (
+        <Notice kind="ok" onClose={() => setNotice(null)}>
+          {notice}
+        </Notice>
       )}
 
-      {/* Split view */}
-      <div className="grid grid-cols-12 gap-5 flex-1 min-h-0">
-        {/* Installed */}
-        <div className="col-span-5 mc-panel rounded-[3px] flex flex-col min-h-0">
-          <div className="px-4 py-2.5 border-b border-[#1c3561] bg-[#0d1f3d]">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#92a8cf]">
-              Instalados ({installed.length})
-            </span>
-          </div>
-          <div className="p-3 space-y-2 overflow-y-auto flex-1">
-            {installed.length === 0 ? (
-              <div className="p-6 text-center text-xs text-[#6b7280]">
-                Nada instalado aquí todavía. Elige uno de Modrinth o importa un archivo local.
+      <section className="panel flex-1 min-h-0 flex flex-col overflow-hidden">
+        {view === 'catalog' ? (
+          <>
+            <form
+              role="search"
+              onSubmit={(e) => {
+                e.preventDefault();
+                search(kind, query);
+              }}
+              className="flex gap-2.5 p-4 border-b border-linea shrink-0"
+            >
+              <div className="relative flex-1">
+                <Search className="w-5 h-5 text-suave absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="search"
+                  aria-label={`Buscar ${tab.label.toLowerCase()}`}
+                  placeholder={`Buscar ${tab.label.toLowerCase()}`}
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  className="campo !pl-11"
+                />
               </div>
-            ) : (
-              installed.map((item) => (
-                <div
-                  key={item.filename}
-                  className={`p-3 rounded-[3px] border flex items-center justify-between gap-2.5 ${
-                    kind === 'shader' && item.active
-                      ? 'bg-[#1c261b] border-[#4aa331]'
-                      : 'bg-[#060d1f] border-[#1c3561]'
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-white truncate flex items-center gap-1.5">
-                      {item.managed_by_modpack && (
-                        <span title="Incluido en el modpack oficial de CalvosCraft">
-                          <Lock className="w-3.5 h-3.5 text-[#f5c542] shrink-0" />
+              <button type="submit" disabled={searching} className="boton">
+                Buscar
+              </button>
+            </form>
+            <ul className="flex-1 overflow-y-auto divide-y divide-[#1f3a69]">
+              {searching ? (
+                <li role="status" className="py-16 flex items-center justify-center gap-2.5 text-sm font-bold">
+                  <Loader2 className="w-5 h-5 animate-spin text-oro" /> Buscando…
+                </li>
+              ) : results.length === 0 ? (
+                <li className="py-16 text-center text-sm text-suave">Sin resultados.</li>
+              ) : (
+                results.map((item) => {
+                  const busy = installingId === item.project_id;
+                  const done = isInstalled(item);
+                  return (
+                    <li key={item.project_id} className="flex items-center gap-4 px-4 py-3.5">
+                      {item.icon_url ? (
+                        <img
+                          src={item.icon_url}
+                          alt=""
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = '/img/app-icon-64.png';
+                          }}
+                          className="w-14 h-14 rounded-xl object-cover shrink-0"
+                        />
+                      ) : (
+                        <span className="w-14 h-14 rounded-xl bg-panel-2 flex items-center justify-center shrink-0">
+                          <tab.icon className="w-6 h-6 text-oro" />
                         </span>
                       )}
-                      <span className="truncate">{item.filename}</span>
-                    </div>
-                    <div className="text-[11px] text-[#7b8394] mt-0.5">
-                      {formatBytes(item.size_bytes)}
-                      {item.managed_by_modpack && ' · Oficial CalvosCraft'}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {kind === 'shader' && (
-                      <button
-                        onClick={() => handleToggleShader(item.filename, item.active)}
-                        className={`px-2.5 py-1 rounded-[2px] text-[11px] font-bold cursor-pointer ${
-                          item.active
-                            ? 'bg-[#3c8527] text-white'
-                            : 'btn-stone'
-                        }`}
-                      >
-                        {item.active ? 'Activo' : 'Activar'}
-                      </button>
-                    )}
-                    {!item.managed_by_modpack && (
-                      <button
-                        onClick={() => handleDelete(item.filename)}
-                        title="Eliminar"
-                        className="p-1.5 rounded-[2px] text-[#92a8cf] hover:text-[#ff6b6b] hover:bg-[#2a1215] cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-
-        {/* Modrinth Catalog */}
-        <div className="col-span-7 mc-panel rounded-[3px] flex flex-col min-h-0">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              runSearch(kind, query);
-            }}
-            className="p-3 border-b border-[#1c3561] bg-[#0d1f3d] flex gap-2"
-          >
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-[#6b7280] absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={`Buscar ${currentTab.label.toLowerCase()} en Modrinth...`}
-                className="w-full pl-9 pr-3 py-2 rounded-[3px] bg-[#050b1a] border border-[#24406f] focus:border-[#f5c542] focus:outline-none text-xs text-white placeholder-[#6b7280]"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={searching}
-              className="btn-stone px-4 py-2 rounded-[3px] text-xs font-bold cursor-pointer"
-            >
-              Buscar
-            </button>
-          </form>
-
-          <div className="p-3 space-y-2 overflow-y-auto flex-1">
-            {searching ? (
-              <div className="py-12 flex items-center justify-center gap-2 text-xs text-[#f5c542]">
-                <Loader2 className="w-4 h-4 animate-spin" /> Buscando en Modrinth...
-              </div>
-            ) : (
-              results.map((item) => {
-                const isInstalling = installingId === item.project_id;
-                const maybeInstalled = installed.some((i) =>
-                  i.filename.toLowerCase().includes(item.slug.toLowerCase().split('-')[0]),
-                );
-                return (
-                  <div
-                    key={item.project_id}
-                    className="p-3 rounded-[3px] bg-[#060d1f] border border-[#1c3561] hover:border-[#3d4352] flex items-center gap-3 transition"
-                  >
-                    {item.icon_url ? (
-                      <img
-                        src={item.icon_url}
-                        alt={item.title}
-                        onError={(e) => {
-                          (e.currentTarget as HTMLImageElement).src = '/img/app-icon-64.png';
-                        }}
-                        className="w-11 h-11 rounded-[3px] object-cover bg-[#0a1830] border border-[#24406f] shrink-0"
-                      />
-                    ) : (
-                      <div className="w-11 h-11 rounded-[3px] bg-gradient-to-br from-[#13294f] to-[#0a1830] border border-[#2b4d82] flex items-center justify-center shrink-0">
-                        {kind === 'shader' ? (
-                          <Sparkles className="w-5 h-5 text-[#f5c542]" />
-                        ) : kind === 'resourcepack' ? (
-                          <Image className="w-5 h-5 text-[#5eb344]" />
-                        ) : (
-                          <Puzzle className="w-5 h-5 text-[#6ceaff]" />
-                        )}
+                      <div className="min-w-0 flex-1">
+                        <p className="font-bold truncate">{item.title}</p>
+                        <p className="text-[13px] text-suave line-clamp-1">{item.description}</p>
+                        <p className="text-xs text-suave mt-0.5">{downloads(item.downloads)} de descargas</p>
                       </div>
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <div className="text-sm font-bold text-white truncate">{item.title}</div>
-                      <div className="text-xs text-[#92a8cf] line-clamp-1">{item.description}</div>
-                      <div className="text-[11px] text-[#6b7280] mt-0.5">
-                        por {item.author} · {(item.downloads / 1000).toFixed(0)}k descargas
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => handleInstall(item)}
-                      disabled={isInstalling}
-                      className="btn-oro px-3.5 py-2 rounded-[3px] text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
-                    >
-                      {isInstalling ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : maybeInstalled ? (
-                        <CheckCircle2 className="w-3.5 h-3.5" />
+                      {done ? (
+                        <span className="flex items-center gap-1.5 text-sm font-bold text-verde pr-2 shrink-0">
+                          <Check className="w-5 h-5" /> Instalado
+                        </span>
                       ) : (
-                        <Download className="w-3.5 h-3.5" />
+                        <button onClick={() => handleInstall(item)} disabled={installingId !== null} className="boton shrink-0">
+                          {busy ? <Loader2 className="w-4.5 h-4.5 animate-spin" /> : <Download className="w-4.5 h-4.5" />}
+                          {busy ? 'Instalando' : 'Instalar'}
+                        </button>
                       )}
-                      <span>{isInstalling ? 'Instalando' : maybeInstalled ? 'Reinstalar' : 'Instalar'}</span>
-                    </button>
-                  </div>
-                );
-              })
+                    </li>
+                  );
+                })
+              )}
+            </ul>
+          </>
+        ) : (
+          <ul className="flex-1 overflow-y-auto divide-y divide-[#1f3a69]">
+            {own.length === 0 && (
+              <li className="py-16 text-center">
+                <p className="font-display text-xl font-extrabold">Sin {tab.label.toLowerCase()}</p>
+                <button onClick={() => setView('catalog')} className="boton mt-5">
+                  Ver catálogo
+                </button>
+              </li>
             )}
-          </div>
-        </div>
-      </div>
+            {own.map((item) => (
+              <li key={item.filename} className="flex items-center gap-4 px-4 py-3.5">
+                <span className="w-11 h-11 rounded-xl bg-panel-2 flex items-center justify-center shrink-0">
+                  <tab.icon className={`w-5 h-5 ${kind === 'shader' && !item.active ? 'text-suave' : 'text-oro'}`} />
+                </span>
+                <div className="min-w-0 flex-1" title={item.filename}>
+                  <p className="font-bold truncate">{readable(item.filename)}</p>
+                  <p className="text-[13px] text-suave">{size(item.size_bytes)}</p>
+                </div>
+                {kind === 'shader' && (
+                  <button
+                    onClick={() =>
+                      run(async () => {
+                        await api.activateShader(item.active ? null : item.filename);
+                        return null;
+                      })
+                    }
+                    className={`boton ${item.active ? 'verde' : ''}`}
+                  >
+                    {item.active && <Check className="w-4.5 h-4.5" />}
+                    {item.active ? 'Activado' : 'Activar'}
+                  </button>
+                )}
+                <button title="Eliminar" aria-label={`Eliminar ${readable(item.filename)}`} onClick={() => setRemoving(item)} className="icono peligro">
+                  <Trash2 className="w-4.5 h-4.5" />
+                </button>
+              </li>
+            ))}
+            {official > 0 && (
+              <li className="px-4 py-4 text-[13px] text-suave">
+                CalvosCraft incluye {official} mods propios, que se actualizan automáticamente.
+              </li>
+            )}
+          </ul>
+        )}
+      </section>
+
+      {removing && (
+        <Confirm
+          title={`¿Eliminar «${readable(removing.filename)}»?`}
+          text="El archivo se eliminará de este ordenador."
+          action="Eliminar"
+          onCancel={() => setRemoving(null)}
+          onConfirm={() => {
+            const { filename } = removing;
+            setRemoving(null);
+            run(async () => {
+              await api.deleteAddon(kind, filename);
+              return null;
+            });
+          }}
+        />
+      )}
     </div>
   );
 }

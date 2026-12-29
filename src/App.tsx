@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { listen } from '@tauri-apps/api/event';
 import { openPath } from '@tauri-apps/plugin-opener';
 import { DownloadCloud, RefreshCw } from 'lucide-react';
 import { Sidebar } from './components/Sidebar';
 import { Titlebar } from './components/Titlebar';
+import { AskPassword } from './components/AskPassword';
 import { PlayPage } from './pages/PlayPage';
 import { AccountsPage } from './pages/AccountsPage';
 import { SkinPage } from './pages/SkinPage';
@@ -33,7 +34,6 @@ export default function App() {
   });
   const [settings, setSettings] = useState<LauncherSettings | null>(null);
   const [modpack, setModpack] = useState<ModpackStatus | null>(null);
-  const [activeShader, setActiveShader] = useState<string | null>(null);
 
   const [launcherUpdate, setLauncherUpdate] = useState<LauncherUpdateInfo | null>(null);
   const [updateProgress, setUpdateProgress] = useState<UpdaterProgress | null>(null);
@@ -60,19 +60,15 @@ export default function App() {
       })
       .catch(() => {});
     api.checkModpack().then(setModpack).catch(() => {});
-    api
-      .listAddons('shader')
-      .then((list) => setActiveShader(list.find((s) => s.active)?.filename || null))
-      .catch(() => {});
 
     // Auto-check and automatically download newer launcher versions in the background
     if (isTauri) {
       api
         .checkLauncherUpdate()
         .then((info) => {
-          if (info.update_available && info.download_url) {
+          if (info.update_available) {
             setLauncherUpdate(info);
-            api.downloadLauncherUpdate(info).catch(() => {});
+            api.downloadLauncherUpdate().catch(() => setUpdateProgress(null));
           }
         })
         .catch(() => {});
@@ -88,23 +84,28 @@ export default function App() {
 
     const unlistenProgress = listen<LaunchProgress>('launch-progress', (ev) => {
       setProgress(ev.payload);
+      // Aquí y no al terminar launchGame: si el juego se cierra al instante, esa respuesta llega después del cierre
+      if (ev.payload.stage === 'running') setGameRunning(true);
     });
     const unlistenUpdate = listen<UpdaterProgress>('launcher-update-progress', (ev) => {
       setUpdateProgress(ev.payload);
     });
+    const unlistenAccounts = listen<AccountsSnapshot>('accounts-changed', (ev) => setAccounts(ev.payload));
     const unlistenLog = listen<string>('game-log', (ev) => {
       setLogs((prev) => [...prev.slice(-400), ev.payload]);
     });
     const unlistenExit = listen<number>('game-exit', (ev) => {
       setGameRunning(false);
       setLaunching(false);
-      setLogs((prev) => [...prev, `[CalvosCraft] El juego se cerró (código ${ev.payload}).`]);
+      setLogs((prev) => [...prev, `[CalvosCraft] El juego se ha cerrado (código ${ev.payload}).`]);
+      if (ev.payload !== 0) setLaunchError('El juego se ha cerrado de forma inesperada.');
     });
 
     return () => {
       window.clearInterval(timer);
       unlistenProgress.then((fn) => fn());
       unlistenUpdate.then((fn) => fn());
+      unlistenAccounts.then((fn) => fn());
       unlistenLog.then((fn) => fn());
       unlistenExit.then((fn) => fn());
     };
@@ -117,37 +118,50 @@ export default function App() {
     launcherMusic.setGameRunning(gameRunning, settings.music_pause_on_game);
   }, [settings, gameRunning]);
 
-  const handleLaunch = async (forceRepair = false) => {
+  // La reparación pendiente de lanzar mientras se pide la contraseña
+  const [askingPassword, setAskingPassword] = useState<{ repair: boolean } | null>(null);
+  const preparing = useRef(false); // El estado llega tarde para un segundo clic inmediato
+
+  const handleLaunch = (forceRepair = false) => {
+    if (activeAccount?.kind === 'calvoscraft' && !activeAccount.has_password) setAskingPassword({ repair: forceRepair });
+    else launch(forceRepair);
+  };
+
+  const launch = async (forceRepair: boolean) => {
+    if (preparing.current) return;
+    preparing.current = true;
+    setAskingPassword(null);
     setLaunchError(null);
     setLaunching(true);
-    setProgress({ stage: 'init', message: 'Preparando CalvosCraft...', percent: 0.02 });
+    setProgress({ stage: 'init', message: 'Preparando CalvosCraft…', percent: 0.02 });
     setLogs([]);
     try {
+      if (settings) await api.saveSettings(settings);
       await api.launchGame(forceRepair);
       setLaunching(false);
-      setGameRunning(true);
+      if (!isTauri) setGameRunning(true);
       api.checkModpack().then(setModpack).catch(() => {});
     } catch (err) {
       setLaunching(false);
       setGameRunning(false);
       setLaunchError(String(err));
+    } finally {
+      preparing.current = false;
     }
   };
 
-  const handleSaveSettings = async (next: LauncherSettings) => {
-    await api.saveSettings(next);
+  // Se ve al momento y se escribe en el disco cuando se deja de tocar
+  const saveTimer = useRef<number | undefined>(undefined);
+  const handleSaveSettings = (next: LauncherSettings) => {
     setSettings(next);
-    launcherMusic.configure(next.music_enabled, next.music_volume);
+    window.clearTimeout(saveTimer.current);
+    saveTimer.current = window.setTimeout(() => {
+      api.saveSettings(next).catch((err) => setLaunchError(String(err)));
+    }, 250);
   };
 
-  const handleToggleAutoConnect = async () => {
-    if (!settings) return;
-    await handleSaveSettings({ ...settings, auto_connect: !settings.auto_connect });
-  };
-
-  const handleToggleMusic = async () => {
-    if (!settings) return;
-    await handleSaveSettings({ ...settings, music_enabled: !settings.music_enabled });
+  const handleToggleMusic = () => {
+    if (settings) handleSaveSettings({ ...settings, music_enabled: !settings.music_enabled });
   };
 
   const handleOpenGameFolder = () => {
@@ -162,37 +176,32 @@ export default function App() {
   };
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-[#060d1f] text-[#e9ecf5] overflow-hidden">
+    <div className="h-screen w-screen flex flex-col bg-noche text-texto overflow-hidden">
       <Titlebar
-        version={sysInfo?.launcher_version || '1.0.0'}
         musicEnabled={settings?.music_enabled ?? true}
         onToggleMusic={handleToggleMusic}
       />
 
       {launcherUpdate && updateProgress && (
-        <div className="bg-[#0d2247] border-b border-[#325b9e] px-4 py-1.5 flex items-center justify-between gap-4 text-xs shrink-0 z-40">
-          <div className="flex items-center gap-2 min-w-0">
-            {updateProgress.status === 'ready' ? (
-              <RefreshCw className="w-3.5 h-3.5 text-[#f5c542] shrink-0" />
-            ) : (
-              <DownloadCloud className="w-3.5 h-3.5 text-[#6ceaff] animate-pulse shrink-0" />
-            )}
-            <span className="font-bold text-white truncate">{updateProgress.message}</span>
-          </div>
+        <div className="bg-panel-2 border-b border-linea px-5 py-2 flex items-center justify-between gap-6 text-sm font-bold shrink-0 z-40" role="status">
           {updateProgress.status === 'ready' ? (
-            <button
-              onClick={handleApplyLauncherUpdate}
-              className="btn-oro px-3 py-1 rounded-[2px] text-[11px] font-extrabold uppercase tracking-wide cursor-pointer shrink-0"
-            >
-              Reiniciar y actualizar a v{launcherUpdate.latest_version}
-            </button>
+            <>
+              <span className="flex items-center gap-2.5">
+                <RefreshCw className="w-4.5 h-4.5 text-oro" /> Actualización del launcher disponible.
+              </span>
+              <button onClick={handleApplyLauncherUpdate} disabled={launching || gameRunning} className="boton oro menor">
+                Instalar y reiniciar
+              </button>
+            </>
           ) : (
-            <div className="w-36 h-1.5 bg-[#050b1a] border border-[#24406f] overflow-hidden shrink-0">
-              <div
-                className="h-full bg-[#f5c542] transition-all duration-200"
-                style={{ width: `${Math.round(updateProgress.percent * 100)}%` }}
-              />
-            </div>
+            <>
+              <span className="flex items-center gap-2.5">
+                <DownloadCloud className="w-4.5 h-4.5 text-cian" /> Descargando la actualización del launcher…
+              </span>
+              <span className="w-40 h-2.5 rounded-full bg-noche border border-linea overflow-hidden shrink-0">
+                <span className="block h-full bg-oro transition-[width]" style={{ width: `${Math.round(updateProgress.percent * 100)}%` }} />
+              </span>
+            </>
           )}
         </div>
       )}
@@ -202,47 +211,46 @@ export default function App() {
           tab={tab}
           onSelect={setTab}
           account={activeAccount}
-          updateAvailable={Boolean(modpack?.update_available)}
           onOpenGameFolder={handleOpenGameFolder}
         />
 
-        <main className="flex-1 min-w-0 bg-[#060d1f] relative overflow-hidden">
+        <main className="flex-1 min-w-0 relative overflow-hidden">
           {tab === 'play' && (
             <PlayPage
               account={activeAccount}
               server={server}
               modpack={modpack}
-              settings={settings}
-              activeShader={activeShader}
               launching={launching}
               gameRunning={gameRunning}
+              animated={settings?.animated_background ?? true}
               progress={progress}
               error={launchError}
               onLaunch={handleLaunch}
               onNavigate={setTab}
-              onToggleAutoConnect={handleToggleAutoConnect}
-              onOpenGameFolder={handleOpenGameFolder}
+              onDismissError={() => setLaunchError(null)}
             />
           )}
 
           {tab === 'accounts' && (
-            <AccountsPage snapshot={accounts} onUpdate={setAccounts} />
+            <AccountsPage snapshot={accounts} onUpdate={setAccounts} onNavigate={setTab} />
           )}
 
           {tab === 'skin' && (
-            <SkinPage account={activeAccount} onUpdate={setAccounts} />
+            <SkinPage account={activeAccount} onUpdate={setAccounts} onNavigate={setTab} />
           )}
 
-          {tab === 'addons' && (
-            <AddonsPage onShaderChanged={setActiveShader} />
-          )}
+          {tab === 'addons' && <AddonsPage />}
 
           {tab === 'settings' && settings && (
             <SettingsPage
               settings={settings}
               sysInfo={sysInfo}
+              modpack={modpack}
               logs={logs}
+              busy={launching || gameRunning}
+              showLogs={launchError !== null}
               onSave={handleSaveSettings}
+              onOpenGameFolder={handleOpenGameFolder}
               onRepairModpack={() => {
                 setTab('play');
                 handleLaunch(true);
@@ -251,6 +259,17 @@ export default function App() {
           )}
         </main>
       </div>
+
+      {askingPassword && activeAccount && (
+        <AskPassword
+          username={activeAccount.username}
+          onSave={async (password) => {
+            setAccounts(await api.addCalvosAccount(activeAccount.username, password));
+            launch(askingPassword.repair);
+          }}
+          onCancel={() => setAskingPassword(null)}
+        />
+      )}
     </div>
   );
 }

@@ -1,17 +1,39 @@
-use crate::auth::write_launch_session;
+use crate::auth::{clear_launch_session, write_launch_session};
 use crate::config::{data_dir, game_dir, Account, AccountKind, LauncherSettings, SERVER_HOST, SERVER_PORT};
-use futures_util::stream::{self, StreamExt};
+use crate::net::{download, download_all, download_if_needed, get_json, with_suffix, Hash, Item};
 use reqwest::Client;
 use serde::Serialize;
-use sha1::{Digest, Sha1};
-use std::collections::HashSet;
-use std::fs::{self, File};
-use std::io::{BufRead, BufReader, Read, Write};
+use serde_json::Value;
+use std::collections::{HashMap, HashSet};
+use std::fs;
+use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{mpsc, Arc};
+use std::time::Duration;
 use tauri::{AppHandle, Emitter};
+
+/// The mod reads the launch session when the game starts loading. After this long, nobody will.
+const SESSION_MAX_LIFE: Duration = Duration::from_secs(5 * 60);
+
+/// Only one game at a time: two would write to the same folder. It is released when dropped.
+pub struct GameLock(Arc<AtomicBool>);
+
+impl GameLock {
+    pub fn take(flag: &Arc<AtomicBool>) -> Result<Self, String> {
+        if flag.swap(true, Ordering::SeqCst) {
+            return Err("El juego ya se está iniciando.".into());
+        }
+        Ok(Self(flag.clone()))
+    }
+}
+
+impl Drop for GameLock {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
+}
 
 #[derive(Debug, Clone, Serialize)]
 pub struct LaunchProgress {
@@ -30,73 +52,59 @@ fn current_os_name() -> &'static str {
     }
 }
 
-fn rules_allow(rules: Option<&Vec<serde_json::Value>>) -> bool {
+fn rule_applies(rule: &Value) -> bool {
+    let os = &rule["os"];
+    let name = os["name"].as_str().is_none_or(|name| name == current_os_name());
+    let arch = os["arch"].as_str().is_none_or(|arch| arch == std::env::consts::ARCH);
+    name && arch && rule.get("features").is_none()
+}
+
+fn rules_allow(rules: Option<&Vec<Value>>) -> bool {
     let Some(rules) = rules else {
         return true;
     };
-    let os = current_os_name();
-    let mut allowed = false;
-    for rule in rules {
-        let action = rule["action"].as_str().unwrap_or("allow");
-        let os_match = match rule.get("os").and_then(|o| o.get("name")).and_then(|n| n.as_str()) {
-            Some(name) => name == os,
-            None => true,
-        };
-        let features_present = rule.get("features").is_some();
-        if os_match && !features_present {
-            allowed = action == "allow";
-        }
-    }
-    allowed
+    let last = rules.iter().rev().find(|rule| rule_applies(rule));
+    last.is_some_and(|rule| rule["action"] == "allow")
 }
 
-fn sha1_matches(path: &Path, expected: &str) -> bool {
-    let Ok(mut f) = File::open(path) else {
-        return false;
-    };
-    let mut hasher = Sha1::new();
-    let mut buf = [0u8; 65536];
-    loop {
-        match f.read(&mut buf) {
-            Ok(0) => break,
-            Ok(n) => hasher.update(&buf[..n]),
-            Err(_) => return false,
+/// What Minecraft and Fabric ask Java for in their own JSON.
+fn jvm_arguments(json: &Value, variables: &[(&str, &str)]) -> Vec<String> {
+    let entries = json.pointer("/arguments/jvm").and_then(Value::as_array);
+    let mut arguments = Vec::new();
+    for entry in entries.into_iter().flatten().filter(|e| rules_allow(e["rules"].as_array())) {
+        let value = if entry.is_string() { entry } else { &entry["value"] };
+        let texts = value.as_array().map_or(std::slice::from_ref(value), Vec::as_slice);
+        for text in texts.iter().filter_map(Value::as_str) {
+            arguments.push(variables.iter().fold(text.to_string(), |text, (name, value)| {
+                text.replace(&format!("${{{name}}}"), value)
+            }));
         }
     }
-    hex::encode(hasher.finalize()).eq_ignore_ascii_case(expected)
+    arguments
 }
 
-async fn download_if_needed(
-    client: &Client,
-    url: &str,
-    dest: &Path,
-    expected_sha1: Option<&str>,
-) -> Result<(), String> {
-    if dest.is_file() {
-        match expected_sha1 {
-            Some(sha) if sha1_matches(dest, sha) => return Ok(()),
-            None => return Ok(()),
-            _ => {}
+/// `None` if it is not there or, in a folder of version 1.0.0, if it was left half written.
+fn read_json(path: &Path) -> Option<Value> {
+    serde_json::from_slice(&fs::read(path).ok()?).ok()
+}
+
+/// Fabric does not say the hash of its loader in the profile, but its repository does. It is kept
+/// beside the file, so that it is possible to play without connection.
+async fn published_sha1(client: &Client, url: &str, dest: &Path) -> Result<Option<Hash>, String> {
+    let saved = with_suffix(dest, "sha1");
+    if !saved.is_file() {
+        if let Err(e) = download(client, &format!("{url}.sha1"), &saved, None, &|_| {}).await {
+            return if dest.is_file() { Ok(None) } else { Err(e) };
         }
     }
-    if let Some(parent) = dest.parent() {
-        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    let text = fs::read_to_string(&saved).map_err(|e| e.to_string())?;
+    match text.split_whitespace().next().filter(|h| h.len() == 40) {
+        Some(sha1) => Ok(Some(Hash::Sha1(sha1.to_string()))),
+        None => {
+            let _ = fs::remove_file(&saved);
+            Err(format!("La huella publicada por Fabric no es válida: {url}"))
+        }
     }
-    let bytes = client
-        .get(url)
-        .header("User-Agent", "CalvosCraft-Launcher/1.0")
-        .send()
-        .await
-        .map_err(|e| format!("Error descargando {url}: {e}"))?
-        .error_for_status()
-        .map_err(|e| format!("Error HTTP descargando {url}: {e}"))?
-        .bytes()
-        .await
-        .map_err(|e| format!("Error leyendo {url}: {e}"))?;
-
-    let mut f = File::create(dest).map_err(|e| e.to_string())?;
-    f.write_all(&bytes).map_err(|e| e.to_string())?;
-    Ok(())
 }
 
 fn maven_coords_to_path(name: &str) -> Option<String> {
@@ -123,6 +131,8 @@ pub async fn prepare_and_launch(
     fabric_version: &str,
     account: &Account,
     settings: &LauncherSettings,
+    repair: bool,
+    lock: GameLock,
 ) -> Result<u32, String> {
     let emit = |stage: &str, message: &str, percent: f32| {
         let _ = app.emit(
@@ -140,82 +150,59 @@ pub async fn prepare_and_launch(
     let assets_dir = mc_root.join("assets");
     let versions_dir = mc_root.join("versions");
     let natives_dir = versions_dir.join(format!("{mc_version}-natives"));
-    for d in [&libraries_dir, &assets_dir, &versions_dir, &natives_dir] {
-        fs::create_dir_all(d).map_err(|e| e.to_string())?;
+    for d in ["java", "jna", "lwjgl", "netty"] {
+        fs::create_dir_all(natives_dir.join(d)).map_err(|e| format!("No se ha podido preparar la carpeta del juego: {e}"))?;
     }
 
     // 1. Fetch Mojang Version JSON
-    emit("minecraft", &format!("Preparando Minecraft {mc_version}..."), 0.05);
+    emit("minecraft", &format!("Preparando Minecraft {mc_version}…"), 0.05);
     let version_json_path = versions_dir.join(format!("{mc_version}.json"));
-    let version_json: serde_json::Value = if version_json_path.is_file() {
-        serde_json::from_str(&fs::read_to_string(&version_json_path).map_err(|e| e.to_string())?)
-            .map_err(|e| e.to_string())?
-    } else {
-        let manifest: serde_json::Value = client
-            .get("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json")
-            .send()
-            .await
-            .map_err(|e| format!("Error consultando Mojang: {e}"))?
-            .json()
-            .await
-            .map_err(|e| e.to_string())?;
-
-        let ver_url = manifest["versions"]
-            .as_array()
-            .and_then(|arr| arr.iter().find(|v| v["id"].as_str() == Some(mc_version)))
-            .and_then(|v| v["url"].as_str())
-            .ok_or_else(|| format!("No se encontró Minecraft {mc_version} en Mojang."))?;
-
-        let raw = client
-            .get(ver_url)
-            .send()
-            .await
-            .map_err(|e| e.to_string())?
-            .text()
-            .await
-            .map_err(|e| e.to_string())?;
-        fs::write(&version_json_path, &raw).map_err(|e| e.to_string())?;
-        serde_json::from_str(&raw).map_err(|e| e.to_string())?
+    let version_json = match read_json(&version_json_path) {
+        Some(json) => json,
+        None => {
+            let manifest: Value = get_json(
+                client,
+                "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json",
+                "la lista de versiones de Minecraft",
+            )
+            .await?;
+            let entry = manifest["versions"].as_array().and_then(|all| all.iter().find(|v| v["id"] == mc_version));
+            let (Some(url), Some(sha1)) = (
+                entry.and_then(|v| v["url"].as_str()),
+                entry.and_then(|v| v["sha1"].as_str()),
+            ) else {
+                return Err(format!("Mojang no ofrece Minecraft {mc_version}."));
+            };
+            download(client, url, &version_json_path, Some(&Hash::Sha1(sha1.into())), &|_| {}).await?;
+            read_json(&version_json_path).ok_or("Los datos de Minecraft no son válidos.")?
+        }
     };
 
     // 2. Fetch Fabric Loader Profile JSON
-    emit("fabric", &format!("Preparando Fabric {fabric_version}..."), 0.12);
+    emit("fabric", &format!("Preparando Fabric {fabric_version}…"), 0.12);
     let fabric_json_path = versions_dir.join(format!("fabric-{mc_version}-{fabric_version}.json"));
-    let fabric_json: serde_json::Value = if fabric_json_path.is_file() {
-        serde_json::from_str(&fs::read_to_string(&fabric_json_path).map_err(|e| e.to_string())?)
-            .map_err(|e| e.to_string())?
-    } else {
-        let url = format!(
-            "https://meta.fabricmc.net/v2/versions/loader/{mc_version}/{fabric_version}/profile/json"
-        );
-        let raw = client
-            .get(&url)
-            .header("User-Agent", "CalvosCraft-Launcher/1.0")
-            .send()
-            .await
-            .map_err(|e| format!("Error consultando Fabric Meta: {e}"))?
-            .error_for_status()
-            .map_err(|e| format!("Fabric Meta devolvió error: {e}"))?
-            .text()
-            .await
-            .map_err(|e| e.to_string())?;
-        fs::write(&fabric_json_path, &raw).map_err(|e| e.to_string())?;
-        serde_json::from_str(&raw).map_err(|e| e.to_string())?
+    let fabric_json = match read_json(&fabric_json_path) {
+        Some(json) => json,
+        None => {
+            let url = format!("https://meta.fabricmc.net/v2/versions/loader/{mc_version}/{fabric_version}/profile/json");
+            download(client, &url, &fabric_json_path, None, &|_| {}).await?;
+            read_json(&fabric_json_path).ok_or("Los datos de Fabric no son válidos.")?
+        }
     };
 
     // 3. Download Client JAR
-    emit("minecraft", &format!("Descargando cliente de Minecraft {mc_version}..."), 0.18);
+    emit("minecraft", &format!("Descargando Minecraft {mc_version}…"), 0.18);
     let client_jar = versions_dir.join(format!("{mc_version}.jar"));
     if let Some(dl) = version_json.pointer("/downloads/client") {
-        let url = dl["url"].as_str().ok_or("Sin URL de client.jar")?;
-        let sha1 = dl["sha1"].as_str();
-        download_if_needed(client, url, &client_jar, sha1).await?;
+        let url = dl["url"].as_str().ok_or("Los datos de Minecraft no son válidos: falta la descarga")?;
+        let sha1 = dl["sha1"].as_str().ok_or("Los datos de Minecraft no son válidos: falta la huella")?;
+        download_if_needed(client, url, &client_jar, &Hash::Sha1(sha1.into())).await?;
     }
 
     // 4. Collect Libraries (Vanilla + Fabric)
     let mut classpath_entries: Vec<PathBuf> = Vec::new();
     let mut seen_coords: HashSet<String> = HashSet::new();
-    let mut lib_downloads: Vec<(String, PathBuf, Option<String>)> = Vec::new();
+    let mut lib_downloads: Vec<Item> = Vec::new();
 
     // Fabric libraries take precedence in classpath
     if let Some(libs) = fabric_json["libraries"].as_array() {
@@ -230,7 +217,13 @@ pub async fn prepare_and_launch(
             let url = format!("{}{}", base.trim_end_matches('/'), format!("/{rel}"));
             let dest = libraries_dir.join(&rel);
             classpath_entries.push(dest.clone());
-            lib_downloads.push((url, dest, None));
+            let hash = match lib["sha1"].as_str() {
+                Some(sha1) => Some(Hash::Sha1(sha1.into())),
+                None => published_sha1(client, &url, &dest).await?,
+            };
+            if let Some(hash) = hash {
+                lib_downloads.push(Item { url, dest, hash });
+            }
         }
     }
 
@@ -246,49 +239,32 @@ pub async fn prepare_and_launch(
                 }
             }
             if let Some(artifact) = lib.pointer("/downloads/artifact") {
-                if let (Some(url), Some(path)) = (artifact["url"].as_str(), artifact["path"].as_str()) {
-                    let sha1 = artifact["sha1"].as_str().map(|s| s.to_string());
+                if let (Some(url), Some(path), Some(sha1)) =
+                    (artifact["url"].as_str(), artifact["path"].as_str(), artifact["sha1"].as_str())
+                {
                     let dest = libraries_dir.join(path);
-                    classpath_entries.push(dest.clone());
-                    lib_downloads.push((url.to_string(), dest, sha1));
+                    if !classpath_entries.contains(&dest) {
+                        classpath_entries.push(dest.clone());
+                        lib_downloads.push(Item { url: url.into(), dest, hash: Hash::Sha1(sha1.into()) });
+                    }
                 }
             }
         }
     }
     classpath_entries.push(client_jar.clone());
 
-    let total_libs = lib_downloads.len().max(1);
-    let lib_done = Arc::new(AtomicUsize::new(0));
-    emit("libraries", &format!("Descargando librerías (0/{total_libs})..."), 0.25);
-
-    let lib_results: Vec<Result<(), String>> = stream::iter(lib_downloads)
-        .map(|(url, dest, sha1)| {
-            let client = client.clone();
-            let lib_done = lib_done.clone();
-            let app = app.clone();
-            async move {
-                download_if_needed(&client, &url, &dest, sha1.as_deref()).await?;
-                let c = lib_done.fetch_add(1, Ordering::Relaxed) + 1;
-                if c % 5 == 0 || c == total_libs {
-                    let _ = app.emit(
-                        "launch-progress",
-                        LaunchProgress {
-                            stage: "libraries".to_string(),
-                            message: format!("Librerías ({c}/{total_libs})..."),
-                            percent: 0.25 + (c as f32 / total_libs as f32) * 0.30,
-                        },
-                    );
-                }
-                Ok(())
-            }
-        })
-        .buffer_unordered(10)
-        .collect()
-        .await;
-
-    for r in lib_results {
-        r?;
-    }
+    let total_libs = lib_downloads.len();
+    emit("libraries", &format!("Descargando bibliotecas (0/{total_libs})…"), 0.25);
+    download_all(client, lib_downloads, 10, &|done| {
+        if done % 5 == 0 || done == total_libs {
+            emit(
+                "libraries",
+                &format!("Descargando bibliotecas ({done}/{total_libs})…"),
+                0.25 + (done as f32 / total_libs as f32) * 0.30,
+            );
+        }
+    })
+    .await?;
 
     // 5. Assets
     let asset_index_id = version_json
@@ -297,75 +273,49 @@ pub async fn prepare_and_launch(
         .unwrap_or("26");
     if let Some(asset_url) = version_json.pointer("/assetIndex/url").and_then(|v| v.as_str()) {
         let index_path = assets_dir.join("indexes").join(format!("{asset_index_id}.json"));
-        let sha1 = version_json.pointer("/assetIndex/sha1").and_then(|v| v.as_str());
-        download_if_needed(client, asset_url, &index_path, sha1).await?;
+        let sha1 = version_json
+            .pointer("/assetIndex/sha1")
+            .and_then(|v| v.as_str())
+            .ok_or("Los recursos de Minecraft no son válidos: falta la huella")?;
+        download_if_needed(client, asset_url, &index_path, &Hash::Sha1(sha1.into())).await?;
+        let index = read_json(&index_path).ok_or("Los recursos de Minecraft no son válidos.")?;
 
-        let index_data: serde_json::Value =
-            serde_json::from_str(&fs::read_to_string(&index_path).map_err(|e| e.to_string())?)
-                .map_err(|e| e.to_string())?;
-
-        if let Some(objects) = index_data["objects"].as_object() {
-            let mut missing_assets: Vec<(String, PathBuf, String)> = Vec::new();
-            for obj in objects.values() {
-                if let Some(hash) = obj["hash"].as_str() {
-                    if hash.len() >= 2 {
-                        let prefix = &hash[0..2];
-                        let dest = assets_dir.join("objects").join(prefix).join(hash);
-                        if !dest.is_file() {
-                            let url = format!(
-                                "https://resources.download.minecraft.net/{prefix}/{hash}"
-                            );
-                            missing_assets.push((url, dest, hash.to_string()));
-                        }
-                    }
-                }
+        // Several names can point to the same file
+        let objects = index["objects"].as_object().into_iter().flat_map(|o| o.values());
+        let by_hash: HashMap<&str, Option<u64>> =
+            objects.filter_map(|o| Some((o["hash"].as_str().filter(|h| h.len() == 40)?, o["size"].as_u64()))).collect();
+        let mut missing: Vec<Item> = Vec::new();
+        for (sha1, size) in by_hash {
+            let path = format!("{}/{sha1}", &sha1[..2]);
+            let dest = assets_dir.join("objects").join(&path);
+            // They are half a gigabyte: the hash of all of them is only checked when repairing
+            let right = !repair && fs::metadata(&dest).is_ok_and(|m| size.is_none_or(|s| s == m.len()));
+            if !right {
+                let url = format!("https://resources.download.minecraft.net/{path}");
+                missing.push(Item { url, dest, hash: Hash::Sha1(sha1.into()) });
             }
-
-            let total_assets = missing_assets.len();
-            if total_assets > 0 {
-                let done = Arc::new(AtomicUsize::new(0));
-                emit(
-                    "assets",
-                    &format!("Descargando recursos de Minecraft (0/{total_assets})..."),
-                    0.58,
-                );
-                let asset_results: Vec<Result<(), String>> = stream::iter(missing_assets)
-                    .map(|(url, dest, hash)| {
-                        let client = client.clone();
-                        let done = done.clone();
-                        let app = app.clone();
-                        async move {
-                            download_if_needed(&client, &url, &dest, Some(&hash)).await?;
-                            let c = done.fetch_add(1, Ordering::Relaxed) + 1;
-                            if c % 25 == 0 || c == total_assets {
-                                let _ = app.emit(
-                                    "launch-progress",
-                                    LaunchProgress {
-                                        stage: "assets".to_string(),
-                                        message: format!("Recursos de Minecraft ({c}/{total_assets})..."),
-                                        percent: 0.58 + (c as f32 / total_assets as f32) * 0.35,
-                                    },
-                                );
-                            }
-                            Ok(())
-                        }
-                    })
-                    .buffer_unordered(16)
-                    .collect()
-                    .await;
-
-                for r in asset_results {
-                    r?;
+        }
+        let total_assets = missing.len();
+        if total_assets > 0 {
+            emit("assets", &format!("Descargando recursos (0/{total_assets})…"), 0.58);
+            download_all(client, missing, 16, &|done| {
+                if done % 25 == 0 || done == total_assets {
+                    emit(
+                        "assets",
+                        &format!("Descargando recursos ({done}/{total_assets})…"),
+                        0.58 + (done as f32 / total_assets as f32) * 0.35,
+                    );
                 }
-            }
+            })
+            .await?;
         }
     }
 
     // 6. Write ephemeral launch-session.json for seamless auto-login + server-wide skin sync
-    write_launch_session(account)?;
+    write_launch_session(&game_dir(), account)?;
 
     // 7. Build JVM + Game Command
-    emit("launch", "Iniciando CalvosCraft...", 0.96);
+    emit("launch", "Iniciando CalvosCraft…", 0.96);
     let main_class = fabric_json["mainClass"]
         .as_str()
         .unwrap_or("net.fabricmc.loader.impl.launch.knot.KnotClient");
@@ -377,24 +327,23 @@ pub async fn prepare_and_launch(
         .collect::<Vec<_>>()
         .join(cp_sep);
 
+    let natives = natives_dir.to_string_lossy();
+    let variables = [
+        ("natives_directory", &*natives),
+        ("launcher_name", "CalvosCraftLauncher"),
+        ("launcher_version", env!("CARGO_PKG_VERSION")),
+        ("classpath", &classpath),
+    ];
+
     let mut cmd = Command::new(java_bin);
     cmd.current_dir(game_dir());
     cmd.arg(format!("-Xmx{}M", settings.ram_mb));
     cmd.arg(format!("-Xms{}M", (settings.ram_mb / 2).max(1024)));
 
-    for extra in settings.jvm_args.split_whitespace() {
-        cmd.arg(extra);
-    }
-
-    #[cfg(target_os = "macos")]
-    cmd.arg("-XstartOnFirstThread");
-
-    cmd.arg(format!("-Djava.library.path={}", natives_dir.to_string_lossy()));
-    cmd.arg("-Dminecraft.launcher.brand=CalvosCraftLauncher");
-    cmd.arg("-Dminecraft.launcher.version=1.0.0");
+    cmd.args(jvm_arguments(&version_json, &variables));
+    cmd.args(jvm_arguments(&fabric_json, &variables));
     cmd.arg(format!("-Dcalvoscraft.servidor={SERVER_HOST}"));
-    cmd.arg("-cp");
-    cmd.arg(&classpath);
+    cmd.args(settings.jvm_args.split_whitespace()); // The last ones win
     cmd.arg(main_class);
 
     let access_token = match account.kind {
@@ -445,9 +394,10 @@ pub async fn prepare_and_launch(
 
     cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
 
-    let mut child = cmd
-        .spawn()
-        .map_err(|e| format!("No se pudo arrancar Java/Minecraft: {e}"))?;
+    let mut child = cmd.spawn().map_err(|e| {
+        clear_launch_session(&game_dir());
+        format!("No se ha podido iniciar Minecraft: {e}")
+    })?;
     let pid = child.id();
 
     if let Some(stdout) = child.stdout.take() {
@@ -467,13 +417,59 @@ pub async fn prepare_and_launch(
         });
     }
 
+    // The session file never outlives the game, nor stays for the whole match
+    let (running, ended) = mpsc::channel::<()>();
+    std::thread::spawn(move || {
+        if ended.recv_timeout(SESSION_MAX_LIFE) == Err(mpsc::RecvTimeoutError::Timeout) {
+            clear_launch_session(&game_dir());
+        }
+    });
+
+    emit("running", "CalvosCraft iniciado", 1.0); // Before the thread that can announce the end
     let app_wait = app.clone();
     std::thread::spawn(move || {
         let status = child.wait();
+        clear_launch_session(&game_dir());
+        drop(running);
+        drop(lock);
+        crate::read_launch_result(&app_wait);
         let code = status.map(|s| s.code().unwrap_or(0)).unwrap_or(-1);
         let _ = app_wait.emit("game-exit", code);
     });
 
-    emit("running", "¡CalvosCraft iniciado!", 1.0);
     Ok(pid)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn jvm_arguments_follow_the_rules_and_fill_the_variables() {
+        let json = json!({"arguments": {"jvm": [
+            {"rules": [{"action": "allow", "os": {"name": "osx"}}], "value": ["-XstartOnFirstThread"]},
+            {"rules": [{"action": "allow", "os": {"name": "windows"}}], "value": "-XX:HeapDumpPath=windows"},
+            {"rules": [{"action": "allow", "os": {"arch": "x86"}}], "value": ["-Xss1M"]},
+            {"rules": [{"action": "allow", "features": {"demo": true}}], "value": "-Ddemo"},
+            {"rules": [{"action": "allow"}, {"action": "disallow", "os": {"name": current_os_name()}}], "value": "-Dno"},
+            "-Djna.tmpdir=${natives_directory}/jna", "-DFabricMcEmu= net.minecraft.client.main.Main ", "-cp", "${classpath}"
+        ]}});
+        let mut expected = vec!["-Djna.tmpdir=/a b/jna", "-DFabricMcEmu= net.minecraft.client.main.Main ", "-cp", "x:y"];
+        if cfg!(target_os = "macos") {
+            expected.insert(0, "-XstartOnFirstThread");
+        } else if cfg!(target_os = "windows") {
+            expected.insert(0, "-XX:HeapDumpPath=windows");
+        }
+        assert_eq!(jvm_arguments(&json, &[("natives_directory", "/a b"), ("classpath", "x:y")]), expected);
+    }
+
+    #[test]
+    fn only_one_game_at_a_time() {
+        let flag = Arc::new(AtomicBool::new(false));
+        let first = GameLock::take(&flag).unwrap();
+        assert!(GameLock::take(&flag).is_err());
+        drop(first);
+        assert!(GameLock::take(&flag).is_ok());
+    }
 }

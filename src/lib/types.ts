@@ -1,7 +1,7 @@
 export type AccountKind = 'microsoft' | 'calvoscraft';
 
 export interface SkinInfo {
-  source: 'custom' | 'mojang' | 'default' | string;
+  source: 'custom' | 'mojang' | 'none' | 'default' | string;
   url: string | null;
   mojang_nick: string | null;
   local_file: string | null;
@@ -48,10 +48,10 @@ export interface LauncherSettings {
   close_on_launch: boolean;
   java_path_override: string | null;
   jvm_args: string;
-  microsoft_client_id: string;
   music_enabled: boolean;
   music_volume: number;
   music_pause_on_game: boolean;
+  animated_background: boolean;
 }
 
 export interface SystemInfo {
@@ -79,7 +79,11 @@ export interface DeviceCodeInfo {
   verification_uri: string;
   expires_in: number;
   interval: number;
-  message?: string;
+}
+
+export interface MicrosoftPoll {
+  accounts: AccountsSnapshot | null;
+  slow_down: boolean;
 }
 
 export interface InstalledAddon {
@@ -112,15 +116,12 @@ export interface LauncherUpdateInfo {
   latest_version: string;
   update_available: boolean;
   release_notes: string;
-  download_url: string | null;
-  asset_name: string | null;
   html_url: string;
 }
 
 export interface UpdaterProgress {
-  status: 'downloading' | 'ready' | 'error' | string;
+  status: 'downloading' | 'ready' | string;
   version: string;
-  message: string;
   percent: number;
 }
 

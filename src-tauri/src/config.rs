@@ -1,3 +1,5 @@
+use crate::net::{with_suffix, write_atomic};
+use crate::vault;
 use directories::ProjectDirs;
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -9,6 +11,13 @@ pub const WEB_BASE_URL: &str = "https://minecraft.calvos.gg";
 pub const DEFAULT_MC_VERSION: &str = "26.3";
 pub const DEFAULT_FABRIC_VERSION: &str = "0.20.1";
 
+/// Who the launcher says it is to Microsoft. Releases take it from the repository variable
+/// MICROSOFT_CLIENT_ID; the fallback belongs to PollyMC and can stop working at any moment.
+pub const MICROSOFT_CLIENT_ID: &str = match option_env!("MICROSOFT_CLIENT_ID") {
+    Some(id) if !id.is_empty() => id,
+    _ => "c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb",
+};
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum AccountKind {
@@ -17,8 +26,9 @@ pub enum AccountKind {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
 pub struct SkinInfo {
-    /// "custom" (MineSkin/URL), "mojang" (nick), or "default"
+    /// "custom" (MineSkin/URL), "mojang" (nick), "none" (the player has taken it off) or "default" (never chosen)
     pub source: String,
     /// Public texture URL (e.g. textures.minecraft.net or mineskin) for SkinRestorer & 3D viewer
     pub url: Option<String>,
@@ -48,15 +58,30 @@ pub struct Account {
     pub username: String,
     pub uuid: String,
     pub kind: AccountKind,
-    /// Obfuscated password for CalvosCraft (non-Microsoft) auto-login without /login
-    pub password_enc: Option<String>,
+    /// Password for CalvosCraft (non-Microsoft) auto-login without /login
+    #[serde(default, rename = "password_enc", with = "vault::password")]
+    pub password: Option<String>,
     /// Microsoft Minecraft access token
+    #[serde(default, with = "vault::token")]
     pub access_token: Option<String>,
     /// Microsoft OAuth refresh token
+    #[serde(default, with = "vault::token")]
     pub refresh_token: Option<String>,
     /// Token expiration unix timestamp (seconds)
+    #[serde(default)]
     pub expires_at: Option<i64>,
+    #[serde(default)]
     pub skin: SkinInfo,
+}
+
+impl Account {
+    /// Takes the new Microsoft session. The skin chosen in the launcher stays.
+    pub fn renew(&mut self, fresh: Account) {
+        self.username = fresh.username;
+        self.access_token = fresh.access_token;
+        self.refresh_token = fresh.refresh_token;
+        self.expires_at = fresh.expires_at;
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -76,21 +101,14 @@ impl From<&Account> for PublicAccount {
             username: a.username.clone(),
             uuid: a.uuid.clone(),
             kind: a.kind.clone(),
-            has_password: a.password_enc.as_ref().map(|p| !p.is_empty()).unwrap_or(false),
+            has_password: a.password.as_ref().is_some_and(|p| !p.is_empty()),
             skin: a.skin.clone(),
         }
     }
 }
 
-fn default_true() -> bool {
-    true
-}
-
-fn default_music_volume() -> u8 {
-    80
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
 pub struct LauncherSettings {
     pub ram_mb: u32,
     pub width: u32,
@@ -100,13 +118,10 @@ pub struct LauncherSettings {
     pub close_on_launch: bool,
     pub java_path_override: Option<String>,
     pub jvm_args: String,
-    pub microsoft_client_id: String,
-    #[serde(default = "default_true")]
     pub music_enabled: bool,
-    #[serde(default = "default_music_volume")]
     pub music_volume: u8,
-    #[serde(default = "default_true")]
     pub music_pause_on_game: bool,
+    pub animated_background: bool,
 }
 
 impl Default for LauncherSettings {
@@ -120,11 +135,10 @@ impl Default for LauncherSettings {
             close_on_launch: false,
             java_path_override: None,
             jvm_args: "-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20".to_string(),
-            // Official Minecraft / Prism-compatible public Azure client ID (user can override in settings)
-            microsoft_client_id: "c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb".to_string(),
             music_enabled: true,
             music_volume: 80,
             music_pause_on_game: true,
+            animated_background: true,
         }
     }
 }
@@ -138,14 +152,17 @@ pub struct SavedSkin {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(default)]
 pub struct LauncherData {
     pub accounts: Vec<Account>,
     pub active_account_id: Option<String>,
     pub settings: LauncherSettings,
     pub installed_modpack_version: Option<String>,
     pub installed_modpack_sha512: Option<String>,
+    /// To play what is installed when the web does not answer
+    pub installed_minecraft: Option<String>,
+    pub installed_fabric: Option<String>,
     pub managed_modpack_files: Vec<String>,
-    #[serde(default)]
     pub skin_library: Vec<SavedSkin>,
 }
 
@@ -160,6 +177,9 @@ pub struct SystemInfoDto {
 }
 
 pub fn data_dir() -> PathBuf {
+    if cfg!(test) {
+        return std::env::temp_dir().join(format!("calvoscraft-pruebas-{}", std::process::id()));
+    }
     if let Some(proj) = ProjectDirs::from("gg", "calvos", "CalvosCraftLauncher") {
         let dir = proj.data_local_dir().to_path_buf();
         let _ = fs::create_dir_all(&dir);
@@ -192,24 +212,41 @@ pub fn state_file() -> PathBuf {
     data_dir().join("launcher-state.json")
 }
 
-pub fn load_state() -> LauncherData {
-    let path = state_file();
-    if let Ok(raw) = fs::read_to_string(&path) {
-        if let Ok(parsed) = serde_json::from_str::<LauncherData>(&raw) {
-            return parsed;
+/// If the file is damaged it is put aside, never overwritten, and the copy is used.
+fn load_state_from(path: &Path) -> LauncherData {
+    for candidate in [path, &with_suffix(path, "bak")] {
+        let Ok(raw) = fs::read_to_string(candidate) else {
+            continue;
+        };
+        match serde_json::from_str(&raw) {
+            Ok(data) => return data,
+            Err(_) => {
+                let _ = fs::rename(candidate, with_suffix(candidate, "danado"));
+            }
         }
     }
     LauncherData::default()
 }
 
-pub fn save_state(state: &LauncherData) -> Result<(), String> {
-    let path = state_file();
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("No se pudo crear carpeta de datos: {e}"))?;
+fn save_state_to(path: &Path, state: &LauncherData) -> Result<(), String> {
+    let json = serde_json::to_string_pretty(state).map_err(|e| format!("No se han podido guardar los datos: {e}"))?;
+    for target in [path, &with_suffix(path, "bak")] {
+        write_atomic(target, json.as_bytes(), true).map_err(|e| format!("No se han podido guardar los datos: {e}"))?;
     }
-    let json = serde_json::to_string_pretty(state)
-        .map_err(|e| format!("Error serializando estado: {e}"))?;
-    fs::write(&path, json).map_err(|e| format!("Error guardando estado: {e}"))
+    Ok(())
+}
+
+pub fn load_state() -> LauncherData {
+    let path = state_file();
+    let data = load_state_from(&path);
+    if path.exists() {
+        let _ = save_state_to(&path, &data); // Version 1.0.0 left the Microsoft tokens in clear
+    }
+    data
+}
+
+pub fn save_state(state: &LauncherData) -> Result<(), String> {
+    save_state_to(&state_file(), state)
 }
 
 pub fn safe_join(root: &Path, relative: &str) -> Result<PathBuf, String> {
@@ -218,4 +255,55 @@ pub fn safe_join(root: &Path, relative: &str) -> Result<PathBuf, String> {
         return Err(format!("Ruta no permitida: {relative}"));
     }
     Ok(root.join(clean))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn file() -> PathBuf {
+        std::env::temp_dir().join(format!("calvoscraft-{}", uuid::Uuid::new_v4())).join("launcher-state.json")
+    }
+
+    /// As version 1.0.0 wrote it: hidden password, tokens in clear and a setting that no longer exists.
+    const FROM_1_0_0: &str = r#"{
+        "accounts": [
+            {"id": "a", "username": "CalvoLanza", "uuid": "u", "kind": "calvoscraft", "password_enc": "IA0NR11Adw==",
+             "access_token": null, "refresh_token": null, "expires_at": null,
+             "skin": {"source": "default", "url": null, "mojang_nick": null, "local_file": null, "variant": "slim"}},
+            {"id": "b", "username": "ConMicrosoft", "uuid": "v", "kind": "microsoft", "password_enc": null,
+             "access_token": "acceso", "refresh_token": "renovar", "expires_at": 5,
+             "skin": {"source": "default", "url": null, "mojang_nick": null, "local_file": null, "variant": "classic"}}
+        ],
+        "active_account_id": "b",
+        "settings": {"ram_mb": 5120, "width": 1280, "height": 720, "fullscreen": false, "auto_connect": true,
+                     "close_on_launch": false, "java_path_override": null, "jvm_args": "", "microsoft_client_id": "x"},
+        "installed_modpack_version": "1.0.0", "installed_modpack_sha512": "abc", "managed_modpack_files": ["mods/a.jar"]
+    }"#;
+
+    #[test]
+    fn state_saved_by_v1_0_0_still_loads_and_gets_sealed() {
+        let path = file();
+        write_atomic(&path, FROM_1_0_0.as_bytes(), false).unwrap();
+        for _ in 0..2 {
+            let data = load_state_from(&path);
+            assert_eq!(data.accounts[0].password.as_deref(), Some("cla1234"));
+            assert_eq!(data.accounts[1].refresh_token.as_deref(), Some("renovar"));
+            assert_eq!((data.settings.ram_mb, data.settings.music_volume), (5120, 80));
+            save_state_to(&path, &data).unwrap();
+            let raw = fs::read_to_string(&path).unwrap();
+            assert!(!raw.contains("cla1234") && !raw.contains("renovar") && !raw.contains("\"acceso\""));
+        }
+    }
+
+    #[test]
+    fn a_damaged_file_does_not_lose_the_accounts() {
+        let path = file();
+        let mut data: LauncherData = serde_json::from_str(FROM_1_0_0).unwrap();
+        data.active_account_id = Some("a".into());
+        save_state_to(&path, &data).unwrap();
+        fs::write(&path, "{\"accounts\": [{").unwrap();
+        assert_eq!(load_state_from(&path).accounts.len(), 2);
+        assert!(with_suffix(&path, "danado").exists());
+    }
 }

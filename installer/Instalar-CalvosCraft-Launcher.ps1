@@ -4,6 +4,8 @@
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
+# Windows PowerShell 5.1 no siempre usa TLS 1.2 por su cuenta, y GitHub no admite nada anterior
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
 $Repo = 'NkrowOne/CalvosCraft-Launcher'
 $InstallDir = Join-Path $env:LOCALAPPDATA 'CalvosCraftLauncher'
@@ -24,13 +26,21 @@ $Asset = $Release.assets | Where-Object { $_.name -like '*Windows-Portable.zip' 
 if (-not $Asset) {
     throw "No se encontró el paquete Windows-Portable.zip en la última release ($($Release.tag_name))."
 }
+if ("$($Asset.digest)" -notmatch '^sha256:([0-9a-fA-F]{64})$') {
+    throw 'GitHub no indica la huella del archivo, así que no se puede comprobar. Inténtalo dentro de unos minutos.'
+}
+$Sha256 = $Matches[1]
 
 Write-Host "  Versión encontrada: $($Release.tag_name)" -ForegroundColor Green
 
 # 2. Descargar paquete portable en carpeta temporal (sin Mark-of-the-Web al extraer con .NET)
 $TempZip = Join-Path ([IO.Path]::GetTempPath()) ("calvoscraft-launcher-" + [Guid]::NewGuid().ToString('N') + ".zip")
 Write-Host "  Descargando $($Asset.name)..." -ForegroundColor Cyan
-Invoke-WebRequest -Uri $Asset.browser_download_url -OutFile $TempZip -Headers $Headers
+Invoke-WebRequest -Uri $Asset.browser_download_url -OutFile $TempZip -Headers $Headers -UseBasicParsing
+if ((Get-FileHash -LiteralPath $TempZip -Algorithm SHA256).Hash -ne $Sha256) {
+    Remove-Item -LiteralPath $TempZip -Force -ErrorAction SilentlyContinue
+    throw 'La descarga no ha llegado bien. Vuelve a ejecutar el instalador.'
+}
 
 # 3. Cerrar instancia previa si estaba abierta
 Get-Process -Name 'calvoscraft-launcher' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
@@ -40,11 +50,15 @@ Start-Sleep -Milliseconds 400
 Write-Host "  Instalando en $InstallDir..." -ForegroundColor Cyan
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
 Add-Type -AssemblyName System.IO.Compression.FileSystem
+$Root = [IO.Path]::GetFullPath($InstallDir) + [IO.Path]::DirectorySeparatorChar
 $Zip = [IO.Compression.ZipFile]::OpenRead($TempZip)
 try {
     foreach ($Entry in $Zip.Entries) {
         if ($Entry.Name -eq '') { continue }
-        $Dest = Join-Path $InstallDir $Entry.FullName
+        $Dest = [IO.Path]::GetFullPath((Join-Path $InstallDir $Entry.FullName))
+        if (-not $Dest.StartsWith($Root, [StringComparison]::OrdinalIgnoreCase)) {
+            throw "El paquete contiene una ruta que no es válida: $($Entry.FullName)"
+        }
         New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Dest) | Out-Null
         [IO.Compression.ZipFileExtensions]::ExtractToFile($Entry, $Dest, $true)
     }

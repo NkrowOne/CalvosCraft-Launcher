@@ -4,37 +4,58 @@ mod config;
 mod java;
 mod minecraft;
 mod modpack;
+mod net;
 mod server_ping;
 mod skins;
 mod updater;
+mod vault;
 
 use addons::{InstalledAddon, ModrinthSearchItem};
-use auth::DeviceCodeInfo;
+use auth::{DeviceCodeInfo, DevicePoll};
 use config::{
     game_dir, load_state, save_state, AccountKind, LauncherData, LauncherSettings, PublicAccount,
     SystemInfoDto, SERVER_HOST, SERVER_PORT,
 };
-use minecraft::LaunchProgress;
+use minecraft::{GameLock, LaunchProgress};
 use modpack::ModpackStatusDto;
 use reqwest::Client;
 use serde::Serialize;
 use server_ping::ServerStatus;
-use std::path::PathBuf;
-use std::sync::Mutex;
+use std::sync::atomic::AtomicBool;
+use std::sync::{Arc, Mutex};
 use sysinfo::System;
-use tauri::{AppHandle, Emitter, State};
-use updater::LauncherUpdateInfo;
+use tauri::{AppHandle, Emitter, Manager, State};
+use updater::{LauncherUpdateInfo, Update};
 
 pub struct AppState {
     pub data: Mutex<LauncherData>,
     pub http: Client,
-    pub staged_update: Mutex<Option<PathBuf>>,
+    /// The version found in GitHub: the page never chooses what is downloaded or run
+    pub update: Mutex<Option<Update>>,
+    /// While the game is being prepared or is open
+    pub playing: Arc<AtomicBool>,
 }
 
 #[derive(Debug, Clone, Serialize)]
 pub struct AccountsSnapshot {
     pub accounts: Vec<PublicAccount>,
     pub active_account_id: Option<String>,
+}
+
+impl From<&LauncherData> for AccountsSnapshot {
+    fn from(data: &LauncherData) -> Self {
+        Self {
+            accounts: data.accounts.iter().map(PublicAccount::from).collect(),
+            active_account_id: data.active_account_id.clone(),
+        }
+    }
+}
+
+/// `slow_down`: the next question has to wait 5 seconds more.
+#[derive(Debug, Clone, Serialize)]
+pub struct MicrosoftPoll {
+    pub accounts: Option<AccountsSnapshot>,
+    pub slow_down: bool,
 }
 
 #[tauri::command]
@@ -67,78 +88,75 @@ async fn get_server_status() -> ServerStatus {
 #[tauri::command]
 fn get_accounts(state: State<'_, AppState>) -> AccountsSnapshot {
     let data = state.data.lock().unwrap();
-    AccountsSnapshot {
-        accounts: data.accounts.iter().map(PublicAccount::from).collect(),
-        active_account_id: data.active_account_id.clone(),
-    }
+    AccountsSnapshot::from(&*data)
 }
 
+fn position_of(data: &LauncherData, username: &str) -> Option<usize> {
+    data.accounts
+        .iter()
+        .position(|a| a.kind == AccountKind::CalvosCraft && a.username.eq_ignore_ascii_case(username))
+}
+
+/// Also saves the new password of an account that was already here.
 #[tauri::command]
-fn add_calvos_account(
+async fn add_calvos_account(
     state: State<'_, AppState>,
     username: String,
-    password: Option<String>,
+    password: String,
 ) -> Result<AccountsSnapshot, String> {
-    let mut data = state.data.lock().unwrap();
-    if let Some(existing) = data
-        .accounts
-        .iter_mut()
-        .find(|a| a.kind == AccountKind::CalvosCraft && a.username.eq_ignore_ascii_case(&username))
-    {
-        if let Some(p) = password.filter(|s| !s.is_empty()) {
-            existing.password_enc = Some(auth::encode_secret(&p));
-        }
-        data.active_account_id = Some(existing.id.clone());
-    } else {
-        let acc = auth::create_calvos_account(username, password)?;
-        let id = acc.id.clone();
-        data.accounts.push(acc);
-        data.active_account_id = Some(id);
+    let account = auth::create_calvos_account(username, password)?;
+    let known = position_of(&state.data.lock().unwrap(), &account.username).is_some();
+    if !known {
+        auth::reject_official_name(&state.http, &account.username).await?;
     }
+    let mut data = state.data.lock().unwrap();
+    let index = match position_of(&data, &account.username) {
+        Some(i) => {
+            data.accounts[i].password = account.password;
+            i
+        }
+        None => {
+            data.accounts.push(account);
+            data.accounts.len() - 1
+        }
+    };
+    data.active_account_id = Some(data.accounts[index].id.clone());
     save_state(&data)?;
-    Ok(AccountsSnapshot {
-        accounts: data.accounts.iter().map(PublicAccount::from).collect(),
-        active_account_id: data.active_account_id.clone(),
-    })
+    Ok(AccountsSnapshot::from(&*data))
 }
 
 #[tauri::command]
-fn rename_calvos_account(
+async fn rename_calvos_account(
     state: State<'_, AppState>,
     account_id: String,
     new_username: String,
 ) -> Result<AccountsSnapshot, String> {
     auth::validate_username(&new_username)?;
+    auth::reject_official_name(&state.http, &new_username).await?;
     let mut data = state.data.lock().unwrap();
     let acc = data
         .accounts
         .iter_mut()
         .find(|a| a.id == account_id)
-        .ok_or_else(|| "Cuenta no encontrada".to_string())?;
+        .ok_or_else(|| "La cuenta no existe.".to_string())?;
     if acc.kind != AccountKind::CalvosCraft {
-        return Err("El nombre de una cuenta oficial de Microsoft se cambia en minecraft.net.".into());
+        return Err("El nombre de una cuenta de Microsoft se cambia en minecraft.net.".into());
     }
     acc.username = new_username.clone();
     acc.uuid = auth::offline_uuid(&new_username);
     save_state(&data)?;
-    Ok(AccountsSnapshot {
-        accounts: data.accounts.iter().map(PublicAccount::from).collect(),
-        active_account_id: data.active_account_id.clone(),
-    })
+    Ok(AccountsSnapshot::from(&*data))
 }
 
 #[tauri::command]
 fn select_account(state: State<'_, AppState>, account_id: String) -> Result<AccountsSnapshot, String> {
     let mut data = state.data.lock().unwrap();
     if !data.accounts.iter().any(|a| a.id == account_id) {
-        return Err("Cuenta no encontrada".into());
+        return Err("La cuenta no existe.".into());
     }
     data.active_account_id = Some(account_id);
     save_state(&data)?;
-    Ok(AccountsSnapshot {
-        accounts: data.accounts.iter().map(PublicAccount::from).collect(),
-        active_account_id: data.active_account_id.clone(),
-    })
+    Ok(AccountsSnapshot::from(&*data))
 }
 
 #[tauri::command]
@@ -149,44 +167,37 @@ fn remove_account(state: State<'_, AppState>, account_id: String) -> Result<Acco
         data.active_account_id = data.accounts.first().map(|a| a.id.clone());
     }
     save_state(&data)?;
-    Ok(AccountsSnapshot {
-        accounts: data.accounts.iter().map(PublicAccount::from).collect(),
-        active_account_id: data.active_account_id.clone(),
-    })
+    Ok(AccountsSnapshot::from(&*data))
 }
 
 #[tauri::command]
 async fn start_microsoft_login(state: State<'_, AppState>) -> Result<DeviceCodeInfo, String> {
-    let client_id = state.data.lock().unwrap().settings.microsoft_client_id.clone();
-    auth::start_microsoft_device_code(&state.http, &client_id).await
+    auth::start_microsoft_device_code(&state.http).await
 }
 
 #[tauri::command]
 async fn poll_microsoft_login(
     state: State<'_, AppState>,
     device_code: String,
-) -> Result<Option<AccountsSnapshot>, String> {
-    let client_id = state.data.lock().unwrap().settings.microsoft_client_id.clone();
-    let Some(account) =
-        auth::poll_microsoft_device_code(&state.http, &client_id, &device_code).await?
-    else {
-        return Ok(None);
+) -> Result<MicrosoftPoll, String> {
+    let account = match auth::poll_microsoft_device_code(&state.http, &device_code).await? {
+        DevicePoll::Pending => return Ok(MicrosoftPoll { accounts: None, slow_down: false }),
+        DevicePoll::SlowDown => return Ok(MicrosoftPoll { accounts: None, slow_down: true }),
+        DevicePoll::Done(account) => *account,
     };
 
     let mut data = state.data.lock().unwrap();
     if let Some(existing) = data.accounts.iter_mut().find(|a| a.uuid == account.uuid) {
-        *existing = account.clone();
-        data.active_account_id = Some(existing.id.clone());
+        let id = existing.id.clone();
+        existing.renew(account);
+        data.active_account_id = Some(id);
     } else {
         let id = account.id.clone();
         data.accounts.push(account);
         data.active_account_id = Some(id);
     }
     save_state(&data)?;
-    Ok(Some(AccountsSnapshot {
-        accounts: data.accounts.iter().map(PublicAccount::from).collect(),
-        active_account_id: data.active_account_id.clone(),
-    }))
+    Ok(MicrosoftPoll { accounts: Some(AccountsSnapshot::from(&*data)), slow_down: false })
 }
 
 #[tauri::command]
@@ -207,7 +218,7 @@ async fn set_skin_from_file(
         .unwrap()
         .active_account_id
         .clone()
-        .ok_or_else(|| "Primero selecciona o crea una cuenta.".to_string())?;
+        .ok_or_else(|| "Añade una cuenta para continuar.".to_string())?;
 
     let skin_id = uuid::Uuid::new_v4().to_string();
     let skin = skins::upload_custom_skin(&state.http, &skin_id, &file_path, &variant).await?;
@@ -235,10 +246,7 @@ async fn set_skin_from_file(
     }
     save_state(&data)?;
     Ok((
-        AccountsSnapshot {
-            accounts: data.accounts.iter().map(PublicAccount::from).collect(),
-            active_account_id: data.active_account_id.clone(),
-        },
+        AccountsSnapshot::from(&*data),
         data.skin_library.clone(),
     ))
 }
@@ -255,7 +263,7 @@ async fn set_skin_from_username(
         .unwrap()
         .active_account_id
         .clone()
-        .ok_or_else(|| "Primero selecciona o crea una cuenta.".to_string())?;
+        .ok_or_else(|| "Añade una cuenta para continuar.".to_string())?;
 
     let skin = skins::fetch_mojang_skin(&state.http, &username).await?;
     let label = name
@@ -276,10 +284,7 @@ async fn set_skin_from_username(
     }
     save_state(&data)?;
     Ok((
-        AccountsSnapshot {
-            accounts: data.accounts.iter().map(PublicAccount::from).collect(),
-            active_account_id: data.active_account_id.clone(),
-        },
+        AccountsSnapshot::from(&*data),
         data.skin_library.clone(),
     ))
 }
@@ -293,22 +298,40 @@ fn equip_saved_skin(
     let active_id = data
         .active_account_id
         .clone()
-        .ok_or_else(|| "No hay cuenta activa.".to_string())?;
+        .ok_or_else(|| "Añade una cuenta para continuar.".to_string())?;
     let chosen = data
         .skin_library
         .iter()
         .find(|s| s.id == skin_id)
-        .ok_or_else(|| "Skin no encontrada en la biblioteca.".to_string())?
+        .ok_or_else(|| "La skin no existe.".to_string())?
         .skin
         .clone();
     if let Some(acc) = data.accounts.iter_mut().find(|a| a.id == active_id) {
         acc.skin = chosen;
     }
     save_state(&data)?;
-    Ok(AccountsSnapshot {
-        accounts: data.accounts.iter().map(PublicAccount::from).collect(),
-        active_account_id: data.active_account_id.clone(),
-    })
+    Ok(AccountsSnapshot::from(&*data))
+}
+
+/// Back to the skin of the player's own account, or to none if it is not an official one.
+#[tauri::command]
+async fn clear_skin(state: State<'_, AppState>) -> Result<AccountsSnapshot, String> {
+    let account = {
+        let data = state.data.lock().unwrap();
+        data.accounts.iter().find(|a| Some(&a.id) == data.active_account_id.as_ref()).cloned()
+    }
+    .ok_or_else(|| "Añade una cuenta para continuar.".to_string())?;
+    let own = match account.kind {
+        AccountKind::Microsoft => skins::fetch_mojang_skin(&state.http, &account.username).await.unwrap_or_default(),
+        AccountKind::CalvosCraft => config::SkinInfo::default(),
+    };
+    let mut data = state.data.lock().unwrap();
+    if let Some(acc) = data.accounts.iter_mut().find(|a| a.id == account.id) {
+        // The address and the arms are only for the preview: with "none" the server uses the account's own
+        acc.skin = config::SkinInfo { source: "none".into(), mojang_nick: None, ..own };
+    }
+    save_state(&data)?;
+    Ok(AccountsSnapshot::from(&*data))
 }
 
 #[tauri::command]
@@ -326,7 +349,7 @@ fn rename_saved_skin(
         .skin_library
         .iter_mut()
         .find(|s| s.id == skin_id)
-        .ok_or_else(|| "Skin no encontrada.".to_string())?;
+        .ok_or_else(|| "La skin no existe.".to_string())?;
     item.name = clean.to_string();
     save_state(&data)?;
     Ok(data.skin_library.clone())
@@ -354,7 +377,7 @@ fn set_skin_variant(state: State<'_, AppState>, variant: String) -> Result<Accou
     let active_id = data
         .active_account_id
         .clone()
-        .ok_or_else(|| "No hay cuenta activa".to_string())?;
+        .ok_or_else(|| "Añade una cuenta para continuar.".to_string())?;
     let norm = if variant == "slim" {
         "slim".to_string()
     } else {
@@ -375,10 +398,7 @@ fn set_skin_variant(state: State<'_, AppState>, variant: String) -> Result<Accou
         }
     }
     save_state(&data)?;
-    Ok(AccountsSnapshot {
-        accounts: data.accounts.iter().map(PublicAccount::from).collect(),
-        active_account_id: data.active_account_id.clone(),
-    })
+    Ok(AccountsSnapshot::from(&*data))
 }
 
 #[tauri::command]
@@ -444,8 +464,9 @@ async fn install_modrinth(
     state: State<'_, AppState>,
     kind: String,
     project_id: String,
-) -> Result<InstalledAddon, String> {
-    addons::install_modrinth_project(&state.http, &kind, &project_id).await
+) -> Result<Vec<InstalledAddon>, String> {
+    let snapshot = state.data.lock().unwrap().clone();
+    addons::install_modrinth_project(&state.http, &kind, &project_id, &snapshot).await
 }
 
 #[tauri::command]
@@ -454,18 +475,19 @@ async fn launch_game(
     state: State<'_, AppState>,
     force_modpack_repair: bool,
 ) -> Result<u32, String> {
+    let lock = GameLock::take(&state.playing)?;
     let (mut account, settings, mut data_copy) = {
         let data = state.data.lock().unwrap();
         let active_id = data
             .active_account_id
             .clone()
-            .ok_or_else(|| "Inicia sesión o crea una cuenta antes de jugar.".to_string())?;
+            .ok_or_else(|| "Añade una cuenta para jugar.".to_string())?;
         let acc = data
             .accounts
             .iter()
             .find(|a| a.id == active_id)
             .cloned()
-            .ok_or_else(|| "Cuenta activa no encontrada.".to_string())?;
+            .ok_or_else(|| "La cuenta no existe.".to_string())?;
         (acc, data.settings.clone(), data.clone())
     };
 
@@ -475,19 +497,15 @@ async fn launch_game(
             "launch-progress",
             LaunchProgress {
                 stage: "auth".into(),
-                message: "Verificando sesión de Microsoft...".into(),
+                message: "Comprobando la cuenta de Microsoft…".into(),
                 percent: 0.03,
             },
         );
-        account = auth::refresh_microsoft_account(
-            &state.http,
-            &settings.microsoft_client_id,
-            &account,
-        )
-        .await?;
+        let fresh = auth::refresh_microsoft_account(&state.http, &account).await?;
+        account.renew(fresh.clone());
         let mut data = state.data.lock().unwrap();
         if let Some(a) = data.accounts.iter_mut().find(|a| a.id == account.id) {
-            *a = account.clone();
+            a.renew(fresh);
         }
         let _ = save_state(&data);
     }
@@ -515,6 +533,8 @@ async fn launch_game(
         let mut data = state.data.lock().unwrap();
         data.installed_modpack_version = data_copy.installed_modpack_version;
         data.installed_modpack_sha512 = data_copy.installed_modpack_sha512;
+        data.installed_minecraft = data_copy.installed_minecraft;
+        data.installed_fabric = data_copy.installed_fabric;
         data.managed_modpack_files = data_copy.managed_modpack_files;
         let _ = save_state(&data);
     }
@@ -546,54 +566,66 @@ async fn launch_game(
         &fabric_ver,
         &account,
         &settings,
+        force_modpack_repair,
+        lock,
     )
     .await
 }
 
-#[tauri::command]
-async fn check_launcher_update(state: State<'_, AppState>) -> Result<LauncherUpdateInfo, String> {
-    updater::check_for_update(&state.http).await
+/// When the game closes, or at the start if the launcher was closed before it.
+pub(crate) fn read_launch_result(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    let mut data = state.data.lock().unwrap();
+    if auth::forget_wrong_password(&game_dir(), &mut data) {
+        let _ = save_state(&data);
+        let _ = app.emit("accounts-changed", AccountsSnapshot::from(&*data));
+    }
 }
 
 #[tauri::command]
-async fn download_launcher_update(
-    app: AppHandle,
-    state: State<'_, AppState>,
-    info: LauncherUpdateInfo,
-) -> Result<String, String> {
-    let staged = updater::download_update(&app, &state.http, &info).await?;
-    let path_str = staged.to_string_lossy().to_string();
-    *state.staged_update.lock().unwrap() = Some(staged);
-    Ok(path_str)
+async fn check_launcher_update(state: State<'_, AppState>) -> Result<LauncherUpdateInfo, String> {
+    let (info, update) = updater::check_for_update(&state.http).await?;
+    *state.update.lock().unwrap() = update;
+    Ok(info)
+}
+
+fn found_update(state: &AppState) -> Result<Update, String> {
+    state
+        .update
+        .lock()
+        .unwrap()
+        .clone()
+        .ok_or_else(|| "No hay ninguna actualización del launcher.".to_string())
+}
+
+#[tauri::command]
+async fn download_launcher_update(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    updater::download_update(&app, &state.http, &found_update(&state)?).await
 }
 
 #[tauri::command]
 fn apply_launcher_update(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
-    let staged = state
-        .staged_update
-        .lock()
-        .unwrap()
-        .clone()
-        .ok_or_else(|| "No hay ninguna actualización descargada todavía.".to_string())?;
-    updater::apply_update_and_restart(&app, &staged)
+    updater::apply_update_and_restart(&app, &found_update(&state)?)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let http = Client::builder()
-        .timeout(std::time::Duration::from_secs(60))
-        .build()
-        .expect("Error creando cliente HTTP");
-
     let initial_data = load_state();
+    auth::clear_launch_session(&config::game_dir()); // In case the computer went off during a match
 
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(AppState {
             data: Mutex::new(initial_data),
-            http,
-            staged_update: Mutex::new(None),
+            http: net::client(),
+            update: Mutex::new(None),
+            playing: Arc::new(AtomicBool::new(false)),
+        })
+        .setup(|app| {
+            read_launch_result(app.handle());
+            std::thread::spawn(updater::remove_leftovers);
+            Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             get_system_info,
@@ -609,6 +641,7 @@ pub fn run() {
             set_skin_from_file,
             set_skin_from_username,
             equip_saved_skin,
+            clear_skin,
             rename_saved_skin,
             delete_saved_skin,
             set_skin_variant,

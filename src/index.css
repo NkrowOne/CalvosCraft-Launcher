@@ -14,21 +14,25 @@
   font-display: swap;
 }
 
+@theme {
+  --color-noche: #060d1f;
+  --color-fondo: #0a1730;
+  --color-panel: #0f2144;
+  --color-panel-2: #16305f;
+  --color-linea: #2a4a80;
+  --color-azul: #3f96e8;
+  --color-cian: #7fe3ff;
+  --color-oro: #ffc933;
+  --color-verde: #6fd052;
+  --color-rojo: #ff7d8a;
+  --color-texto: #f1f5fd;
+  --color-suave: #b7c6e2;
+  --font-sans: "Manrope", system-ui, -apple-system, sans-serif;
+  --font-display: "Bricolage", "Manrope", system-ui, sans-serif;
+  --animate-aparece: aparece 0.22s ease-out both;
+}
+
 :root {
-  --noche: #060d1f;
-  --azul-0: #0a1830;
-  --azul-1: #12264a;
-  --linea: #24406f;
-  --azul: #3f96e8;
-  --cian: #6ceaff;
-  --emerald: #3c8527;
-  --emerald-hi: #5eb344;
-  --emerald-lo: #235215;
-  --oro: #f5c542;
-  --oro-hi: #ffe28a;
-  --oro-lo: #b88416;
-  --texto: #e9ecf5;
-  --suave: #a4b4d1;
   color-scheme: dark;
 }
 
@@ -38,159 +42,359 @@
 
 body {
   margin: 0;
-  background: var(--noche);
-  color: var(--texto);
-  font-family: "Manrope", system-ui, -apple-system, sans-serif;
+  background: var(--color-noche);
+  color: var(--color-texto);
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
 
-.font-display {
-  font-family: "Bricolage", "Manrope", system-ui, sans-serif;
+button,
+input[type="checkbox"],
+input[type="range"] {
+  cursor: pointer;
 }
 
-/* Panel estilo Mojang con el azul marino profundo de CalvosCraft */
-.mc-panel {
-  background: linear-gradient(180deg, #0d1d3a 0%, #09152b 100%);
-  border: 1px solid #233f70;
-  box-shadow: inset 0 1px 0 rgba(108, 234, 255, 0.08), 0 8px 24px rgba(2, 6, 18, 0.45);
+button:disabled {
+  cursor: default;
 }
 
-/* Botón principal JUGAR verde esmeralda clásico de Mojang */
-.btn-mojang {
-  position: relative;
-  background: linear-gradient(180deg, #479c2f 0%, #3c8527 65%, #337520 100%);
-  color: #ffffff;
-  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
-  border: 2px solid #152b0e;
-  box-shadow:
-    inset 0 3px 0 #6cc452,
-    inset 0 -5px 0 #235215,
-    0 10px 28px rgba(0, 0, 0, 0.55);
-  transition: filter 0.14s ease, transform 0.1s ease, box-shadow 0.1s ease;
+:focus-visible {
+  outline: 3px solid var(--color-cian);
+  outline-offset: 2px;
 }
 
-.btn-mojang:hover:not(:disabled) {
-  filter: brightness(1.09);
-  transform: translateY(-1px);
+/* El mismo aire que los menús del juego: la ciudad desenfocada detrás, con el grano de la portada */
+.escenario {
+  background:
+    url("/img/fondos/grano.png"),
+    radial-gradient(120% 110% at 50% 30%, transparent 45%, rgba(3, 7, 18, 0.6)),
+    linear-gradient(180deg, rgba(10, 26, 62, 0.62), rgba(6, 13, 31, 0.9)),
+    url("/img/fondos/fondo.webp") center / cover no-repeat,
+    var(--color-noche);
 }
 
-.btn-mojang:active:not(:disabled) {
-  transform: translateY(2px);
-  box-shadow:
-    inset 0 2px 0 #6cc452,
-    inset 0 -2px 0 #235215,
-    0 4px 12px rgba(0, 0, 0, 0.5);
+/* --- Portada: cada capa se mueve solo con transform y opacity, que las hace la tarjeta gráfica --- */
+.escena,
+.escena > *,
+.camara > img {
+  position: absolute;
+  inset: 0;
 }
 
-.btn-mojang:disabled {
-  opacity: 0.65;
-  cursor: not-allowed;
+.escena {
+  overflow: hidden;
+  background: var(--color-noche);
+  animation: funde 0.7s ease-out both;
 }
 
-/* Botón dorado CalvosCraft con canto 3D */
-.btn-oro {
-  background: linear-gradient(180deg, #ffd45c 0%, #f5c542 100%);
-  color: #211502;
-  border: 1px solid #8a610c;
-  box-shadow:
-    inset 0 2px 0 #ffe699,
-    inset 0 -4px 0 #b88416,
-    0 4px 14px rgba(0, 0, 0, 0.35);
-  transition: transform 0.1s ease, filter 0.14s ease;
+.escena img:not(.globo) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
-.btn-oro:hover:not(:disabled) {
-  filter: brightness(1.07);
-  transform: translateY(-1px);
+.escena .nubes {
+  animation: nubes 80s ease-in-out infinite alternate;
 }
 
-.btn-oro:active:not(:disabled) {
-  transform: translateY(1px);
-  box-shadow: inset 0 -1px 0 #b88416;
+.camara {
+  transform-origin: 50% 62%;
+  animation: camara 34s ease-in-out infinite alternate;
 }
 
-.btn-oro:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
+.camara > .globo {
+  inset: 20% auto auto 27%;
+  width: 9%;
+  animation: globo 13s ease-in-out infinite alternate;
 }
 
-/* Botón secundario azul CalvosCraft con canto biselado */
-.btn-stone {
-  background: #13294f;
-  color: #e9ecf5;
-  border: 1px solid #2e528c;
-  box-shadow: inset 0 1px 0 rgba(108, 234, 255, 0.14), inset 0 -3px 0 #0a1830;
-  transition: background 0.14s ease, border-color 0.14s ease;
+.haces {
+  opacity: 0.5;
+  animation: haces 11s ease-in-out infinite alternate;
 }
 
-.btn-stone:hover:not(:disabled) {
-  background: #1a3769;
-  border-color: #4678c4;
+.haces.otros {
+  animation-direction: alternate-reverse;
 }
 
-.btn-stone:active:not(:disabled) {
-  box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.3);
+.motas > i {
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fffbe8;
+  box-shadow: 0 0 7px 2px rgba(255, 238, 178, 0.55);
+  opacity: 0;
+  animation: mota linear infinite;
 }
 
-@keyframes slowPan {
+.noche .motas > i {
+  background: #ffe9a3;
+  box-shadow: 0 0 9px 3px rgba(255, 190, 70, 0.6);
+}
+
+.escena > .grano {
+  inset: -96px;
+  background: url("/img/fondos/grano.png");
+  animation: grano 0.9s steps(1) infinite;
+}
+
+/* Viñeta, y sombra abajo para que se lea el texto */
+.velo {
+  background:
+    radial-gradient(115% 120% at 50% 38%, transparent 58%, rgba(3, 7, 18, 0.55)),
+    radial-gradient(75% 60% at 0% 88%, rgba(6, 13, 31, 0.72), transparent),
+    linear-gradient(180deg, rgba(6, 13, 31, 0.22) 0%, transparent 20%, transparent 50%, rgba(6, 13, 31, 0.68) 82%, rgba(6, 13, 31, 0.88) 100%);
+}
+
+.quieta * {
+  animation-play-state: paused !important;
+}
+
+.fija,
+.fija * {
+  animation: none !important;
+}
+
+@keyframes funde {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes nubes {
+  from {
+    transform: scale(1.12) translateX(-4%);
+  }
+  to {
+    transform: scale(1.12) translateX(4%);
+  }
+}
+
+@keyframes camara {
+  from {
+    transform: scale(1.01);
+  }
+  to {
+    transform: scale(1.07) translate3d(-0.8%, 0.4%, 0);
+  }
+}
+
+@keyframes globo {
+  from {
+    transform: translate3d(-10%, 5%, 0) rotate(-1.2deg);
+  }
+  to {
+    transform: translate3d(12%, -6%, 0) rotate(1.2deg);
+  }
+}
+
+@keyframes haces {
+  from {
+    opacity: 0.15;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes mota {
+  20%,
+  75% {
+    opacity: 0.85;
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(var(--viaje), -110px, 0);
+  }
+}
+
+@keyframes grano {
   0% {
-    transform: scale(1.01) translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0);
+  }
+  12% {
+    transform: translate3d(-57px, 31px, 0);
+  }
+  25% {
+    transform: translate3d(43px, -71px, 0);
+  }
+  37% {
+    transform: translate3d(-23px, -49px, 0);
   }
   50% {
-    transform: scale(1.045) translate3d(-0.6%, -0.4%, 0);
+    transform: translate3d(79px, 17px, 0);
   }
-  100% {
-    transform: scale(1.01) translate3d(0, 0, 0);
+  62% {
+    transform: translate3d(-83px, -13px, 0);
+  }
+  75% {
+    transform: translate3d(29px, 67px, 0);
+  }
+  87% {
+    transform: translate3d(-41px, 83px, 0);
   }
 }
 
-.animate-hero-life {
-  animation: slowPan 24s ease-in-out infinite;
+.panel {
+  background: rgba(13, 29, 60, 0.92);
+  border: 1px solid var(--color-linea);
+  border-radius: 14px;
 }
 
-@keyframes floatMote {
-  0% {
-    transform: translateY(0) translateX(0);
+/* Botones con el canto y el borde redondeado de los del juego */
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.15rem 0.65rem;
+  border: 2px solid var(--color-azul);
+  border-radius: 11px;
+  background: linear-gradient(180deg, #1d4c8f, #153a72);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.9rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: inset 0 -4px 0 rgba(3, 12, 34, 0.42);
+  transition: filter 0.14s ease, transform 0.08s ease;
+}
+
+.boton:hover:not(:disabled) {
+  filter: brightness(1.14);
+}
+
+.boton:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: inset 0 -2px 0 rgba(3, 12, 34, 0.42);
+}
+
+.boton:disabled {
+  opacity: 0.5;
+}
+
+.boton.oro {
+  background: linear-gradient(180deg, #ffd75e, #ffc933);
+  border-color: #6e4708;
+  color: #241702;
+  box-shadow: inset 0 -4px 0 #d9950f;
+}
+
+.boton.verde {
+  background: linear-gradient(180deg, #4faa34, #3b8a25);
+  border-color: #b9f0a4;
+  box-shadow: inset 0 -4px 0 #26610f;
+}
+
+.boton.rojo {
+  background: linear-gradient(180deg, #c23a4c, #9c2738);
+  border-color: #ff9ba6;
+}
+
+.boton.menor {
+  min-height: 2.25rem;
+  padding: 0.3rem 0.85rem 0.45rem;
+  font-size: 0.8125rem;
+}
+
+.boton.jugar {
+  min-height: 4.25rem;
+  padding: 0.6rem 2.6rem 0.95rem;
+  border-width: 3px;
+  border-radius: 16px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.7rem;
+  box-shadow: inset 0 -7px 0 #26610f, 0 14px 34px rgba(0, 0, 0, 0.45);
+}
+
+.boton.jugar.oro {
+  box-shadow: inset 0 -7px 0 #d9950f, 0 14px 34px rgba(0, 0, 0, 0.45);
+}
+
+.icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 9px;
+  color: var(--color-suave);
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.icono:hover:not(:disabled) {
+  background: var(--color-panel-2);
+  color: #fff;
+}
+
+.icono.peligro:hover:not(:disabled) {
+  background: #5a1a28;
+  color: #ffd3d8;
+}
+
+.campo {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.9rem;
+  border: 2px solid var(--color-linea);
+  border-radius: 11px;
+  background: #071127;
+  color: #fff;
+  font-size: 0.95rem;
+}
+
+.campo::placeholder {
+  color: #8ea3c9;
+}
+
+.campo:focus {
+  outline: none;
+  border-color: var(--color-cian);
+}
+
+select.campo {
+  appearance: none;
+  padding-right: 2.4rem;
+  background: #071127
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23b7c6e2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E")
+    right 0.8rem center no-repeat;
+}
+
+.deslizador {
+  width: 100%;
+  height: 1.5rem;
+  accent-color: var(--color-oro);
+}
+
+@keyframes aparece {
+  from {
     opacity: 0;
-  }
-  20% {
-    opacity: 0.78;
-  }
-  80% {
-    opacity: 0.55;
-  }
-  100% {
-    transform: translateY(-70px) translateX(18px);
-    opacity: 0;
+    transform: translateY(6px);
   }
 }
 
-.sun-mote {
-  animation: floatMote var(--dur, 9s) ease-in-out infinite;
-  animation-delay: var(--delay, 0s);
-}
-
-@keyframes eqBar {
-  0%, 100% { transform: scaleY(0.35); }
-  50% { transform: scaleY(1); }
-}
-
-.eq-bar {
-  transform-origin: bottom;
-  animation: eqBar 0.85s ease-in-out infinite;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 10px;
 }
-::-webkit-scrollbar-track {
-  background: #060d1f;
-}
+
 ::-webkit-scrollbar-thumb {
-  background: #24406f;
-  border-radius: 2px;
+  background: var(--color-linea);
+  border: 2px solid transparent;
+  border-radius: 9px;
+  background-clip: padding-box;
 }
+
 ::-webkit-scrollbar-thumb:hover {
-  background: #3f96e8;
+  background-color: var(--color-azul);
 }
