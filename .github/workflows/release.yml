@@ -103,7 +103,7 @@ jobs:
           tagName: ${{ startsWith(github.ref, 'refs/tags/v') && 'v__VERSION__' || '' }}
           releaseName: ${{ startsWith(github.ref, 'refs/tags/v') && 'CalvosCraft Launcher v__VERSION__' || '' }}
           releaseBody: |
-            ## Novedades de la 1.1.2
+            ## Novedades de la 1.1.2 (beta 1)
             - Skins: puedes añadir varias a la vez, guardarlas en tu colección y cambiar de una a otra con un clic
             - Segundo tema musical, que se alterna con el primero
             - Mac: el launcher ya se puede abrir en los Mac con procesador Apple. La primera vez, macOS pide permiso en **Ajustes del Sistema > Privacidad y seguridad > «Abrir igualmente»**
