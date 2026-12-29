@@ -3,7 +3,6 @@ const MAX_TILT = 0.5;
 const MIN_DRAG = 5; // Menos es un clic
 
 interface Turn {
-  onStart?: () => void;
   /** Lo que se aparta de la posición inicial, en radianes */
   onTurn: (x: number, y: number) => void;
   /** Ya está otra vez en la posición inicial */
@@ -11,7 +10,7 @@ interface Turn {
 }
 
 /** Gira al arrastrar con el ratón y vuelve con suavidad a la posición inicial al soltar. Devuelve cómo quitarlo. */
-export function turnOnDrag(element: HTMLElement, { onStart, onTurn, onEnd }: Turn): () => void {
+export function turnOnDrag(element: HTMLElement, { onTurn, onEnd }: Turn): () => void {
   let x = 0;
   let y = 0;
   let from: { id: number; x: number; y: number } | null = null;
@@ -54,7 +53,6 @@ export function turnOnDrag(element: HTMLElement, { onStart, onTurn, onEnd }: Tur
       if (Math.hypot(e.clientX - from.x, e.clientY - from.y) < MIN_DRAG) return;
       dragged = true;
       cancelAnimationFrame(frame);
-      if (!turning) onStart?.();
       turning = true;
     }
     y += (e.clientX - from.x) * SPEED;

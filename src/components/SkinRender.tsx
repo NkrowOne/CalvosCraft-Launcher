@@ -15,12 +15,30 @@ export async function skinTexture(skin: SkinInfo, username = 'MHF_Steve'): Promi
 }
 
 const ICON = '/img/app-icon-64.png';
-const renders = new Map<string, Promise<string>>();
+const images = new Map<string, Promise<HTMLImageElement>>();
 let viewer: SkinViewer | null = null;
-let queue: Promise<unknown> = Promise.resolve();
+let drawn: HTMLImageElement | null = null;
 
-/** Un solo visor dibuja todas las miniaturas, una detrás de otra: el navegador limita cuántos puede haber. */
-async function prepare(skin: SkinInfo): Promise<SkinViewer> {
+/** La textura se guarda ya cargada: así el personaje gira desde el primer arrastre. */
+function loadImage(skin: SkinInfo): Promise<HTMLImageElement> {
+  const key = skin.local_file ?? skin.url ?? skin.mojang_nick ?? '';
+  let result = images.get(key);
+  if (!result) {
+    result = skinTexture(skin).then(async (src) => {
+      const image = new Image();
+      image.crossOrigin = 'anonymous';
+      image.src = src;
+      await image.decode();
+      return image;
+    });
+    result.catch(() => images.delete(key)); // Sin conexión no se guarda el fallo
+    images.set(key, result);
+  }
+  return result;
+}
+
+/** Un solo visor dibuja todas las miniaturas, de una en una: el navegador limita cuántos puede haber. */
+function draw(image: HTMLImageElement, variant: SkinInfo['variant'], x = 0, y = 0): string {
   if (!viewer) {
     viewer = new SkinViewer({ canvas: document.createElement('canvas'), width: 220, height: 300, pixelRatio: 1, renderPaused: true });
     viewer.fov = 30;
@@ -31,59 +49,13 @@ async function prepare(skin: SkinInfo): Promise<SkinViewer> {
     viewer.playerObject.skin.leftLeg.rotation.x = 0.25;
     viewer.playerObject.skin.rightLeg.rotation.x = -0.25;
   }
-  await viewer.loadSkin(await skinTexture(skin), { model: skin.variant === 'slim' ? 'slim' : 'default' });
-  return viewer;
-}
-
-function picture(from: SkinViewer): string {
-  from.render();
-  return from.canvas.toDataURL();
-}
-
-const draw = async (skin: SkinInfo) => picture(await prepare(skin));
-
-/** Reserva el visor mientras se gira una miniatura. */
-function borrow(skin: SkinInfo, show: (image: string) => void) {
-  let mine: SkinViewer | null = null;
-  let angle = [0, 0];
-  let release = () => {};
-  const done = new Promise<void>((resolve) => (release = resolve));
-  let ended = false;
-  const paint = () => {
-    if (!mine || ended) return;
-    mine.playerWrapper.rotation.set(angle[0], angle[1], 0);
-    show(picture(mine));
-  };
-  queue = queue
-    .then(async () => {
-      if (ended) return;
-      mine = await prepare(skin);
-      paint();
-      await done;
-      mine.playerWrapper.rotation.set(0, 0, 0);
-    })
-    .catch(() => {});
-  return {
-    turn: (x: number, y: number) => {
-      angle = [x, y];
-      paint();
-    },
-    end: () => {
-      ended = true;
-      release();
-    },
-  };
-}
-
-function render(skin: SkinInfo): Promise<string> {
-  const key = [skin.local_file ?? skin.url ?? skin.mojang_nick, skin.variant].join('|');
-  let result = renders.get(key);
-  if (!result) {
-    result = queue.then(() => draw(skin));
-    queue = result.catch(() => renders.delete(key)); // Sin conexión no se guarda el fallo
-    renders.set(key, result);
-  }
-  return result;
+  const model = variant === 'slim' ? 'slim' : 'default';
+  if (drawn !== image) viewer.loadSkin(image, { model });
+  drawn = image;
+  viewer.playerObject.skin.modelType = model;
+  viewer.playerWrapper.rotation.set(x, y, 0);
+  viewer.render();
+  return viewer.canvas.toDataURL();
 }
 
 /** Miniatura del personaje completo con esa skin. Gira al arrastrarla. */
@@ -94,27 +66,25 @@ export function SkinRender({ skin }: { skin: SkinInfo }) {
   const { local_file, url, mojang_nick, variant } = skin;
 
   useEffect(() => {
+    let image: HTMLImageElement | null = null;
     let current = true;
-    render(skin)
-      .catch(() => ICON)
-      .then((image) => current && setSrc(image));
+    loadImage(skin)
+      .then((loaded) => {
+        if (!current) return;
+        image = loaded;
+        setSrc(draw(loaded, variant));
+      })
+      .catch(() => current && setSrc(ICON));
+    const removeTurn =
+      boxRef.current &&
+      turnOnDrag(boxRef.current, {
+        onTurn: (x, y) => image && setTurned(draw(image, variant, x, y)),
+        onEnd: () => setTurned(null),
+      });
     return () => {
       current = false;
+      removeTurn?.();
     };
-  }, [local_file, url, mojang_nick, variant]);
-
-  useEffect(() => {
-    if (!boxRef.current) return;
-    let loan: ReturnType<typeof borrow> | null = null;
-    return turnOnDrag(boxRef.current, {
-      onStart: () => (loan = borrow(skin, setTurned)),
-      onTurn: (x, y) => loan?.turn(x, y),
-      onEnd: () => {
-        loan?.end();
-        loan = null;
-        setTurned(null);
-      },
-    });
   }, [local_file, url, mojang_nick, variant]);
 
   return (
