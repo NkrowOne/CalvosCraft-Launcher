@@ -43,7 +43,10 @@
       "nsis": {
         "displayLanguageSelector": false,
         "languages": ["Spanish", "English"],
-        "installMode": "currentUser"
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "sidebarImage": "icons/nsis-sidebar.bmp",
+        "headerImage": "icons/nsis-header.bmp"
       }
     },
     "publisher": "Calvos Inc.",
