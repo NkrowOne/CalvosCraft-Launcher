@@ -226,7 +226,7 @@ export function SkinPage({ account, onUpdate, onNavigate }: Props) {
                   ? `https://mc-heads.net/body/${encodeURIComponent(item.skin.mojang_nick)}/120`
                   : localPreviews[item.id] || item.skin.url?.replace(/^http:/, 'https:') || '/img/app-icon-64.png';
                 return (
-                  <li key={item.id} className={`panel p-3 flex flex-col gap-2.5 ${active ? 'border-verde ring-1 ring-verde' : ''}`}>
+                  <li key={item.id} className={`panel p-3 flex flex-col gap-2.5 ${active ? 'border-verde ring-1 ring-inset ring-verde' : ''}`}>
                     <div className="h-32 flex items-center justify-center">
                       <img
                         src={thumb}

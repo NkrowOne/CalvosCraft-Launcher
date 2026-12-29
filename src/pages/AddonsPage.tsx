@@ -211,8 +211,8 @@ export function AddonsPage() {
                       )}
                       <div className="min-w-0 flex-1">
                         <p className="font-bold truncate">{item.title}</p>
-                        <p className="text-[13px] text-suave line-clamp-1">{item.description}</p>
-                        <p className="text-xs text-suave mt-0.5">{downloads(item.downloads)} de descargas</p>
+                        <p className="text-[13px] text-suave line-clamp-2">{item.description}</p>
+                        <p className="text-[13px] text-suave mt-0.5">{downloads(item.downloads)} de descargas</p>
                       </div>
                       {done ? (
                         <span className="flex items-center gap-1.5 text-sm font-bold text-verde pr-2 shrink-0">

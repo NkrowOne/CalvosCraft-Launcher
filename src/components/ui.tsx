@@ -6,7 +6,7 @@ export function PageHeader({ title, text, children }: { title: string; text?: st
     <header className="flex items-end justify-between gap-6 shrink-0">
       <div className="min-w-0">
         <h1 className="font-display text-[2rem] font-extrabold leading-tight tracking-tight">{title}</h1>
-        {text && <p className="text-sm text-suave mt-1">{text}</p>}
+        {text && <p className="text-sm text-claro mt-1">{text}</p>}
       </div>
       {children && <div className="flex items-center gap-2.5 shrink-0">{children}</div>}
     </header>
@@ -83,12 +83,14 @@ export function Confirm({
   title,
   text,
   action,
+  color = 'rojo',
   onConfirm,
   onCancel,
 }: {
   title: string;
   text: string;
   action: string;
+  color?: 'rojo' | 'oro';
   onConfirm: () => void;
   onCancel: () => void;
 }) {
@@ -108,7 +110,7 @@ export function Confirm({
         <button autoFocus onClick={onCancel} className="boton">
           Cancelar
         </button>
-        <button onClick={onConfirm} className="boton rojo">
+        <button onClick={onConfirm} className={`boton ${color}`}>
           {action}
         </button>
       </div>
