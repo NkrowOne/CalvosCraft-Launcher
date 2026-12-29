@@ -4,6 +4,7 @@ import { DownloadCloud, RefreshCw } from 'lucide-react';
 import { Sidebar } from './components/Sidebar';
 import { Titlebar } from './components/Titlebar';
 import { AskPassword } from './components/AskPassword';
+import { Opening } from './components/Opening';
 import { CopyAddress } from './components/ui';
 import { PlayPage } from './pages/PlayPage';
 import { AccountsPage } from './pages/AccountsPage';
@@ -12,6 +13,7 @@ import { AddonsPage } from './pages/AddonsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { api, isTauri } from './lib/api';
 import { launcherMusic } from './lib/audio';
+import { useMoment } from './lib/daytime';
 import type {
   Crash,
   AccountsSnapshot,
@@ -29,6 +31,7 @@ import type {
 
 export default function App() {
   const [tab, setTab] = useState<NavTab>('play');
+  const moment = useMoment();
   const [sysInfo, setSysInfo] = useState<SystemInfo | null>(null);
   const [server, setServer] = useState<ServerStatus | null>(null);
   const [accounts, setAccounts] = useState<AccountsSnapshot>({
@@ -64,7 +67,7 @@ export default function App() {
 
   const [launching, setLaunching] = useState(false);
   const [gameRunning, setGameRunning] = useState(false);
-  const [opening, setOpening] = useState(false); // Hasta que se ve el juego y el launcher se cierra
+  const [opening, setOpening] = useState(false); // Desde que se inicia hasta que se ve y el launcher se cierra
   const [progress, setProgress] = useState<LaunchProgress | null>(null);
   const [launchError, setLaunchError] = useState<string | null>(null);
   const [crash, setCrash] = useState<Crash | null>(null);
@@ -142,12 +145,25 @@ export default function App() {
     };
   }, []);
 
-  // Sync music pause/resume when Minecraft starts or closes
+  // La música acompaña a la apertura y calla cuando va a aparecer el juego
+  const quiet = gameRunning && !(opening && progress?.stage !== 'ready');
   useEffect(() => {
     if (!settings) return;
     launcherMusic.configure(settings.music_enabled, settings.music_volume);
-    launcherMusic.setGameRunning(gameRunning);
-  }, [settings, gameRunning]);
+    launcherMusic.setGameRunning(quiet);
+  }, [settings, quiet]);
+
+  // Mientras se preparan los archivos se puede usar el resto del launcher; al abrirse el juego, ya no
+  const covered = opening || (launching && tab === 'play');
+  const [openingShown, setOpeningShown] = useState(false);
+  useEffect(() => {
+    if (covered) {
+      setOpeningShown(true);
+      return;
+    }
+    const timer = window.setTimeout(() => setOpeningShown(false), 500); // Lo que tarda en irse
+    return () => window.clearTimeout(timer);
+  }, [covered]);
 
   // El juego escribe su registro en un archivo: se lee al mirarlo
   useEffect(() => {
@@ -266,19 +282,19 @@ export default function App() {
           onSelect={setTab}
           account={activeAccount}
           onOpenGameFolder={handleOpenGameFolder}
+          hidden={opening}
         />
 
-        <main className="flex-1 min-w-0 relative overflow-hidden">
+        <main data-momento={moment} className="flex-1 min-w-0 relative overflow-hidden">
           {tab === 'play' && (
             <PlayPage
               account={activeAccount}
               server={server}
               modpack={modpack}
-              launching={launching}
+              covered={covered}
               gameRunning={gameRunning}
-              opening={opening}
               animated={settings?.animated_background ?? true}
-              progress={progress}
+              moment={moment}
               error={launchError}
               crash={crash}
               onLaunch={handleLaunch}
@@ -323,6 +339,16 @@ export default function App() {
           )}
         </main>
       </div>
+
+      {openingShown && progress && (
+        <Opening
+          progress={progress}
+          opening={opening}
+          animated={settings?.animated_background ?? true}
+          moment={moment}
+          leaving={!covered}
+        />
+      )}
 
       {folderFailed && sysInfo && (
         <CopyAddress

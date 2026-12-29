@@ -69,12 +69,17 @@ button:disabled {
 
 /* El mismo aire que los menús del juego: la ciudad desenfocada detrás, con el grano de la portada */
 .escenario {
+  --ciudad: url("/img/fondos/fondo.webp");
   background:
     url("/img/fondos/grano.png"),
     radial-gradient(120% 110% at 50% 30%, transparent 45%, rgba(3, 7, 18, 0.6)),
     linear-gradient(180deg, rgba(10, 26, 62, 0.62), rgba(6, 13, 31, 0.9)),
-    url("/img/fondos/fondo.webp") center / cover no-repeat,
+    var(--ciudad) center / cover no-repeat,
     var(--color-noche);
+}
+
+[data-momento="noche"] .escenario {
+  --ciudad: url("/img/fondos/fondo-noche.webp");
 }
 
 /* --- Portada: cada capa se mueve solo con transform y opacity, que las hace la tarjeta gráfica --- */
@@ -171,6 +176,15 @@ button:disabled {
   will-change: transform;
 }
 
+/* La portada se aparta mientras se prepara y se abre el juego */
+.frente {
+  transition: opacity 0.35s ease;
+}
+
+.frente.apartado {
+  opacity: 0;
+}
+
 /* Sombra invisible: al alternarla, cada pieza se dibuja de nuevo entera */
 .frente .capa,
 .frente .saludo::before {
@@ -180,6 +194,236 @@ button:disabled {
 .frente.redibuja .capa,
 .frente.redibuja .saludo::before {
   box-shadow: 0 0 0 1px rgba(6, 13, 31, 0.002);
+}
+
+/* --- Apertura del juego: la cámara avanza hacia el rótulo de la ciudad y queda el logotipo --- */
+.apertura {
+  position: fixed;
+  inset: 2.5rem 0 0; /* Bajo la barra de título */
+  z-index: 20;
+  overflow: hidden;
+  container-type: size;
+  transition: opacity 0.45s ease;
+}
+
+.apertura.se-va {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.apertura > .escena {
+  animation: funde 0.8s ease-in-out both;
+}
+
+/* Con las proporciones del paisaje y sin recortarlo, para poder partir del encuadre de la portada */
+.avance {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100cqw, 160cqh);
+  aspect-ratio: 1680 / 1050;
+  translate: -50% -50%;
+  transform: translate(-0.5%, -6%) scale(1.28); /* Lleva el rótulo, que está algo por debajo del centro, al 48 % */
+  animation: avance 24s cubic-bezier(0.2, 0.55, 0.35, 1) both;
+}
+
+.empuje,
+.avance > img {
+  position: absolute;
+  inset: 0;
+}
+
+.empuje {
+  transform-origin: 50% 48%;
+}
+
+.empuje,
+.avisos {
+  transition: transform 0.7s ease-in-out;
+}
+
+/* Con el menú lateral a la vista (108 px), el centro es el de la portada */
+.con-menu :is(.empuje, .avisos) {
+  transform: translateX(54px);
+}
+
+.lista .empuje {
+  transform: scale(1.12);
+  transition: transform 2.4s cubic-bezier(0.45, 0, 0.2, 1);
+}
+
+.penumbra {
+  background:
+    radial-gradient(90% 85% at 50% 42%, transparent 55%, rgba(3, 7, 18, 0.6)),
+    linear-gradient(180deg, transparent 50%, rgba(6, 13, 31, 0.8) 78%, rgba(6, 13, 31, 0.96) 100%);
+}
+
+/* Lo último que se ve, y lo primero de la pantalla de carga del juego (PantallaCarga.java, en Calvoscraft) */
+.telon {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: linear-gradient(180deg, #060d1f, #1a3a78);
+  transition: opacity 1.3s cubic-bezier(0.4, 0, 0.3, 1);
+}
+
+.dia .telon {
+  background: linear-gradient(180deg, #3c93e0, #cfeaff);
+}
+
+.lista .telon {
+  opacity: 1;
+}
+
+/* La ciudad en píxeles, que sube desde abajo. Se dibuja a dos o tres veces su tamaño, para que no se deforme */
+.horizonte {
+  position: absolute;
+  inset: auto 0 0;
+  height: 224px;
+  background: url("/img/apertura/ciudad-noche.png") center bottom / 1280px repeat-x;
+  image-rendering: pixelated;
+  transform: translateY(45%);
+  transition: transform 1.9s 0.2s cubic-bezier(0.2, 0.7, 0.25, 1);
+}
+
+.dia .horizonte {
+  background-image: url("/img/apertura/ciudad-dia.png");
+}
+
+.lista .horizonte {
+  transform: none;
+}
+
+@media (min-height: 950px) {
+  .horizonte {
+    height: 336px;
+    background-size: 1920px;
+  }
+}
+
+.rotulo {
+  position: absolute;
+  top: 48%;
+  left: 50%;
+  width: min(56%, 60rem);
+  aspect-ratio: 960 / 209;
+  translate: -50% -50%;
+  transform: scale(0.94);
+  transition: transform 1.9s 0.3s cubic-bezier(0.45, 0, 0.15, 1);
+}
+
+.lista .rotulo {
+  transform: translateY(-8cqh);
+}
+
+.rotulo > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Un destello recorre las letras */
+.brillo {
+  overflow: hidden;
+  mask: url("/img/logo.webp") center / 100% 100% no-repeat;
+}
+
+.brillo > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 15%;
+  background: linear-gradient(90deg, transparent, rgba(255, 250, 225, 0.7) 50%, transparent);
+  transform: translateX(-160%) skewX(-20deg);
+}
+
+.lista .brillo > i {
+  animation: destello 2.6s 0.7s ease-in-out infinite;
+}
+
+.avisos {
+  position: absolute;
+  inset: auto 0 2.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 1.5rem;
+  text-align: center;
+  text-shadow: 0 1px 10px rgba(3, 7, 18, 0.9);
+  animation: funde 0.5s 0.25s ease-out both;
+}
+
+/* Sin la animación de entrada, que ya ha terminado e impediría que se fuera */
+.lista .avisos {
+  opacity: 0;
+  animation: none;
+  transition: opacity 0.6s 0.35s ease;
+}
+
+.tramos {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+  width: min(36rem, 100%);
+  margin: 0.9rem 0 1.4rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--color-suave);
+}
+
+.tramos > .actual {
+  color: #fff;
+}
+
+.tramos > .hecho {
+  color: var(--color-oro);
+}
+
+.tramo {
+  display: block;
+  height: 5px;
+  margin-bottom: 0.5rem;
+  border-radius: 9px;
+  overflow: hidden;
+  background: rgba(183, 198, 226, 0.28);
+}
+
+.tramo > i {
+  display: block;
+  height: 100%;
+  border-radius: 9px;
+  background: var(--color-oro);
+  transform-origin: 0 50%;
+  transition: transform cubic-bezier(0.25, 0.5, 0.4, 1);
+}
+
+.consejo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  min-height: 2.25rem;
+  font-size: 0.95rem;
+  color: var(--color-claro);
+  animation: aparece 0.5s ease-out both;
+}
+
+/* Como las de un teclado, con el canto de los botones del launcher */
+.tecla {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 2.1rem;
+  height: 2.1rem;
+  padding: 0 0.5rem 3px;
+  border: 2px solid rgba(255, 201, 51, 0.75);
+  border-radius: 9px;
+  background: #16274a;
+  box-shadow: inset 0 -3px 0 rgba(3, 12, 34, 0.55);
+  color: var(--color-oro);
+  font-weight: 800;
+  text-shadow: none;
 }
 
 .quieta * {
@@ -194,6 +438,19 @@ button:disabled {
 @keyframes funde {
   from {
     opacity: 0;
+  }
+}
+
+@keyframes avance {
+  from {
+    transform: translate(var(--x, 0), var(--y, 0)) scale(var(--escala, 1.01));
+  }
+}
+
+@keyframes destello {
+  45%,
+  to {
+    transform: translateX(760%) skewX(-20deg);
   }
 }
 

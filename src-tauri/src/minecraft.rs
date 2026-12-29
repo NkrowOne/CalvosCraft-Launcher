@@ -392,7 +392,11 @@ pub async fn prepare_and_launch(
     emit("running", "CalvosCraft iniciado", 1.0); // Before the thread that can announce the end
     let app = app.clone();
     std::thread::spawn(move || {
-        let Some(status) = wait_until_open(&mut child) else {
+        let ready = || {
+            let message = "Todo listo.".to_string();
+            let _ = app.emit("launch-progress", LaunchProgress { stage: "ready".into(), message, percent: 1.0 });
+        };
+        let Some(status) = wait_until_open(&mut child, ready) else {
             let reopen = app.state::<AppState>().data.lock().unwrap().settings.reopen_after_game;
             if reopen {
                 open.reopen_at_the_end();
@@ -416,8 +420,9 @@ pub async fn prepare_and_launch(
 }
 
 /// The mod deletes the session as it reads it, just before the window of the game appears.
+/// `ready` is called then, so that the launcher can say goodbye.
 /// `None` once the game is on screen, or how it ended if it did not get there.
-fn wait_until_open(child: &mut Child) -> Option<ExitStatus> {
+fn wait_until_open(child: &mut Child, ready: impl Fn()) -> Option<ExitStatus> {
     let start = Instant::now();
     let mut read = None;
     loop {
@@ -426,6 +431,7 @@ fn wait_until_open(child: &mut Child) -> Option<ExitStatus> {
         }
         if read.is_none() && (!launch_session_path(&game_dir()).exists() || start.elapsed() > SESSION_MAX_LIFE) {
             clear_launch_session(&game_dir());
+            ready();
             read = Some(Instant::now());
         }
         if read.is_some_and(|t| t.elapsed() > WINDOW_TIME) {
