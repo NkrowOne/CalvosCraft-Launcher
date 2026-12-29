@@ -215,15 +215,17 @@ button:disabled {
   animation: funde 0.8s ease-in-out both;
 }
 
-/* Con las proporciones del paisaje y sin recortarlo, para poder partir del encuadre de la portada */
+/*
+ * Con las proporciones del paisaje y sin recortarlo, para poder partir del encuadre de la portada. El centrado va dentro
+ * de transform: al compilar, la propiedad translate se pierde si la misma regla lleva también transform.
+ */
 .avance {
   position: absolute;
   top: 50%;
   left: 50%;
   width: max(100cqw, 160cqh);
   aspect-ratio: 1680 / 1050;
-  translate: -50% -50%;
-  transform: translate(-0.5%, -6%) scale(1.28); /* Lleva el rótulo, que está algo por debajo del centro, al 48 % */
+  transform: translate(-50.5%, -56%) scale(1.28); /* Lleva el rótulo, que está algo por debajo del centro, al 48 % */
   animation: avance 24s cubic-bezier(0.2, 0.55, 0.35, 1) both;
 }
 
@@ -307,13 +309,12 @@ button:disabled {
   left: 50%;
   width: min(56%, 60rem);
   aspect-ratio: 960 / 209;
-  translate: -50% -50%;
-  transform: scale(0.94);
+  transform: translate(-50%, -50%) scale(0.94);
   transition: transform 1.9s 0.3s cubic-bezier(0.45, 0, 0.15, 1);
 }
 
 .lista .rotulo {
-  transform: translateY(-8cqh);
+  transform: translate(-50%, calc(-50% - 8cqh));
 }
 
 .rotulo > * {
@@ -443,7 +444,7 @@ button:disabled {
 
 @keyframes avance {
   from {
-    transform: translate(var(--x, 0), var(--y, 0)) scale(var(--escala, 1.01));
+    transform: translate(calc(var(--x, 0px) - 50%), calc(var(--y, 0px) - 50%)) scale(var(--escala, 1.01));
   }
 }
 
