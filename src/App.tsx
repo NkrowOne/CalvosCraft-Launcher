@@ -13,6 +13,7 @@ import { SettingsPage } from './pages/SettingsPage';
 import { api, isTauri } from './lib/api';
 import { launcherMusic } from './lib/audio';
 import type {
+  Crash,
   AccountsSnapshot,
   LaunchProgress,
   LauncherSettings,
@@ -66,6 +67,7 @@ export default function App() {
   const [opening, setOpening] = useState(false); // Hasta que se ve el juego y el launcher se cierra
   const [progress, setProgress] = useState<LaunchProgress | null>(null);
   const [launchError, setLaunchError] = useState<string | null>(null);
+  const [crash, setCrash] = useState<Crash | null>(null);
   const [folderFailed, setFolderFailed] = useState(false);
   const [logs, setLogs] = useState<string[]>([]);
 
@@ -112,7 +114,9 @@ export default function App() {
     });
     const unlistenAccounts = listen<AccountsSnapshot>('accounts-changed', (ev) => setAccounts(ev.payload));
     const showEnd = (crashed: boolean) => {
-      if (crashed) setLaunchError('El juego se ha cerrado de forma inesperada.');
+      if (!crashed) return;
+      setLaunchError('El juego se ha cerrado de forma inesperada.');
+      api.getCrash().then(setCrash).catch(() => {});
     };
     const unlistenExit = listen<boolean>('game-exit', (ev) => {
       setGameRunning(false);
@@ -169,6 +173,7 @@ export default function App() {
     preparing.current = true;
     setAskingPassword(null);
     setLaunchError(null);
+    setCrash(null);
     setLaunching(true);
     setProgress({ stage: 'init', message: 'Preparando CalvosCraft…', percent: 0.02 });
     try {
@@ -275,9 +280,13 @@ export default function App() {
               animated={settings?.animated_background ?? true}
               progress={progress}
               error={launchError}
+              crash={crash}
               onLaunch={handleLaunch}
               onNavigate={setTab}
-              onDismissError={() => setLaunchError(null)}
+              onDismissError={() => {
+                setLaunchError(null);
+                setCrash(null);
+              }}
             />
           )}
 

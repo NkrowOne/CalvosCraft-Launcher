@@ -1,0 +1,20 @@
+[
+  {
+    "date": "2026-12-29",
+    "title": "Noria nueva en la ciudad",
+    "text": "La noria tiene un diseño nuevo y también se ve desde Bedrock. Usa /noria para llegar y haz clic en ella para subir.",
+    "link": null
+  },
+  {
+    "date": "2026-12-29",
+    "title": "Guía del servidor",
+    "text": "Parcelas, monedas, tumbas y todos los comandos, explicados paso a paso en la web.",
+    "link": "https://minecraft.calvos.gg/ayuda"
+  },
+  {
+    "date": "2026-12-29",
+    "title": "Colección de skins",
+    "text": "Guarda varias skins en el launcher y cambia de una a otra con un clic.",
+    "link": null
+  }
+]

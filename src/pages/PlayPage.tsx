@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Play, RotateCw, ScrollText } from 'lucide-react';
+import { CrashHelp } from '../components/CrashHelp';
+import { NewsCard } from '../components/NewsCard';
 import { Scene, type Place } from '../components/Scene';
 import { Head, Notice } from '../components/ui';
-import type { LaunchProgress, ModpackStatus, NavTab, PublicAccount, ServerStatus } from '../lib/types';
+import type { Crash, LaunchProgress, ModpackStatus, NavTab, PublicAccount, ServerStatus } from '../lib/types';
 
 interface Props {
   account: PublicAccount | null;
@@ -14,6 +16,7 @@ interface Props {
   animated: boolean;
   progress: LaunchProgress | null;
   error: string | null;
+  crash: Crash | null;
   onLaunch: (forceRepair?: boolean) => void;
   onNavigate: (tab: NavTab) => void;
   onDismissError: () => void;
@@ -124,6 +127,7 @@ export function PlayPage({
   animated,
   progress,
   error,
+  crash,
   onLaunch,
   onNavigate,
   onDismissError,
@@ -152,12 +156,17 @@ export function PlayPage({
       <Scene place={place} animated={animated} paused={gameRunning} />
 
       <div ref={front} className="frente relative h-full flex flex-col justify-between p-7">
-        <div className="flex justify-end">
+        <div className="flex items-start justify-between gap-5">
+          {/* A la izquierda, sobre el cielo: así no tapa el rótulo de la ciudad */}
+          <div className="w-[17.625rem]">
+            <NewsCard />
+          </div>
           <ServerPill server={server} />
         </div>
 
         <div className="flex flex-col gap-4">
-          {error && (
+          {error && crash && <CrashHelp crash={crash} onLaunch={onLaunch} onNavigate={onNavigate} onClose={onDismissError} />}
+          {error && !crash && (
             <Notice kind="error" onClose={onDismissError}>
               <p className="font-bold">{summary}</p>
               {detail && <p className="text-[13px] opacity-80 mt-0.5 line-clamp-2">{detail}</p>}

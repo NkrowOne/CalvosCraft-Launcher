@@ -89,12 +89,14 @@ impl OpenGame {
     }
 
     /// The report that Minecraft or Java leave when they fail. The exit code is lost with the old launcher.
-    fn crashed(&self, game_dir: &Path) -> bool {
+    fn crash_report(&self, game_dir: &Path) -> Option<PathBuf> {
         let since = UNIX_EPOCH + Duration::from_secs(self.started);
         let reports = fs::read_dir(game_dir.join("crash-reports")).into_iter().flatten().flatten().map(|f| f.path());
         reports
             .chain([game_dir.join(format!("hs_err_pid{}.log", self.pid))])
-            .any(|f| fs::metadata(f).and_then(|m| m.modified()).is_ok_and(|t| t >= since))
+            .filter_map(|f| Some((fs::metadata(&f).ok()?.modified().ok().filter(|t| *t >= since)?, f)))
+            .max()
+            .map(|(_, f)| f)
     }
 
     /// Leaves a small process without a window that opens the launcher when the game ends.
@@ -130,7 +132,8 @@ pub fn wait_if_asked() -> bool {
 pub enum Found {
     Nothing,
     Running(OpenGame),
-    Ended { crashed: bool },
+    /// With the report, if it failed
+    Ended(Option<PathBuf>),
 }
 
 pub fn find() -> Found {
@@ -138,17 +141,17 @@ pub fn find() -> Found {
         return Found::Nothing;
     };
     if !game.is_running() {
-        return Found::Ended { crashed: end(&game) };
+        return Found::Ended(end(&game));
     }
     game.reopen = false; // This window is already here
     game.save();
     Found::Running(game)
 }
 
-/// Forgets the game and says whether it failed.
-pub fn end(game: &OpenGame) -> bool {
+/// Forgets the game and gives its report if it failed.
+pub fn end(game: &OpenGame) -> Option<PathBuf> {
     let _ = fs::remove_file(record_file());
-    game.crashed(&game_dir())
+    game.crash_report(&game_dir())
 }
 
 /// Where the game writes its messages: a pipe would break when the launcher closes.
@@ -225,11 +228,11 @@ mod tests {
     fn only_a_report_of_this_game_means_that_it_failed() {
         let dir = folder();
         let mut game = OpenGame::new(std::process::id());
-        assert!(!game.crashed(&dir));
+        assert!(game.crash_report(&dir).is_none());
         write_atomic(&dir.join("crash-reports/crash.txt"), b"x", false).unwrap();
-        assert!(game.crashed(&dir));
+        assert_eq!(game.crash_report(&dir), Some(dir.join("crash-reports/crash.txt")));
         game.started += 3600; // The report was already there
-        assert!(!game.crashed(&dir));
+        assert!(game.crash_report(&dir).is_none());
         fs::remove_dir_all(dir).unwrap();
     }
 

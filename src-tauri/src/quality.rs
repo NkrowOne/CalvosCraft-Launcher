@@ -1,0 +1,117 @@
+//! Three levels of graphics instead of twenty options. They are written where the game keeps its own.
+
+use crate::addons::{get_active_shader, install_modrinth_project, list_installed_addons, set_active_shader};
+use crate::config::{game_dir, LauncherData};
+use crate::net::write_atomic;
+use reqwest::Client;
+use serde::{Deserialize, Serialize};
+use std::fs;
+use std::path::PathBuf;
+
+/// Complementary Reimagined: keeps the look of Minecraft and adjusts to many computers
+const SHADER: &str = "HVnmMxH1";
+
+const KEYS: [&str; 9] = [
+    "renderDistance",
+    "simulationDistance",
+    "entityDistanceScaling",
+    "particles",
+    "renderClouds",
+    "entityShadows",
+    "biomeBlendRadius",
+    "cutoutLeaves",
+    "weatherRadius",
+];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Level {
+    Fast,
+    Balanced,
+    High,
+}
+
+impl Level {
+    fn values(self) -> [&'static str; 9] {
+        match self {
+            Level::Fast => ["8", "5", "0.75", "1", "\"false\"", "false", "0", "false", "5"],
+            Level::Balanced => ["12", "8", "1.0", "0", "\"true\"", "true", "2", "true", "10"],
+            Level::High => ["16", "10", "1.25", "0", "\"true\"", "true", "5", "true", "10"],
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Quality {
+    /// The game creates its options the first time it is opened, with the ones of CalvosCraft: before that they are not touched
+    pub available: bool,
+    /// None if the player has chosen the options one by one
+    pub level: Option<Level>,
+}
+
+fn options_file() -> PathBuf {
+    game_dir().join("options.txt")
+}
+
+/// Changes the lines of the level, or adds them, and leaves the rest as they are.
+fn apply(options: &str, level: Level) -> String {
+    let mut lines: Vec<String> = options.lines().map(Into::into).collect();
+    let changes = KEYS.into_iter().zip(level.values()).chain([("graphicsPreset", "\"custom\"")]);
+    for (key, value) in changes {
+        let line = format!("{key}:{value}");
+        match lines.iter_mut().find(|l| l.split_once(':').is_some_and(|(k, _)| k == key)) {
+            Some(old) => *old = line,
+            None => lines.push(line),
+        }
+    }
+    lines.join("\n") + "\n"
+}
+
+fn level_of(options: &str, shader: bool) -> Option<Level> {
+    let value = |key: &str| options.lines().find_map(|l| l.split_once(':').filter(|(k, _)| *k == key).map(|(_, v)| v));
+    let same = |level: &Level| KEYS.iter().zip(level.values()).all(|(k, v)| value(k) == Some(v));
+    [Level::Fast, Level::Balanced, Level::High].into_iter().find(|l| same(l) && shader == (*l == Level::High))
+}
+
+pub fn current() -> Quality {
+    let options = fs::read_to_string(options_file());
+    Quality { available: options.is_ok(), level: options.ok().and_then(|o| level_of(&o, get_active_shader().is_some())) }
+}
+
+pub async fn choose(client: &Client, level: Level, state: &LauncherData) -> Result<Quality, String> {
+    let options = fs::read_to_string(options_file()).map_err(|_| "Abre el juego una vez para poder elegir la calidad.".to_string())?;
+    // First what may fail: without a connection there is no shader to download
+    if level != Level::High {
+        set_active_shader(None)?;
+    } else if get_active_shader().is_none() {
+        match list_installed_addons("shader", state)?.first() {
+            Some(installed) => set_active_shader(Some(&installed.filename))?,
+            None => {
+                install_modrinth_project(client, "shader", SHADER, state).await?;
+            }
+        }
+    }
+    write_atomic(&options_file(), apply(&options, level).as_bytes(), false)
+        .map_err(|e| format!("No se ha podido guardar la calidad: {e}"))?;
+    Ok(current())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_level_only_changes_its_own_options() {
+        let before = "version:5023\nlang:es_es\nrenderDistance:4\nkey_key.voice_chat:key.keyboard.v\n";
+        for level in [Level::Fast, Level::Balanced, Level::High] {
+            let after = apply(before, level);
+            assert!(after.starts_with("version:5023\nlang:es_es\nrenderDistance:"));
+            assert!(after.contains("key_key.voice_chat:key.keyboard.v\n"));
+            assert_eq!(after.matches("renderDistance").count(), 1);
+            assert_eq!(level_of(&after, level == Level::High), Some(level));
+            assert_eq!(level_of(&after, level != Level::High), None);
+            assert_eq!(apply(&after, level), after);
+        }
+        assert_eq!(level_of(before, false), None);
+    }
+}

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { Check, ChevronDown, Copy, ExternalLink, FolderOpen, Loader2, RefreshCw, Wrench } from 'lucide-react';
 import { NubimioLogo } from '../components/NubimioLogo';
+import { QualityPanel } from '../components/QualityPanel';
 import { CopyAddress, PageHeader, Switch } from '../components/ui';
 import type { LauncherSettings, ModpackStatus, SystemInfo, UpdateChannel, UpdateCheck } from '../lib/types';
 
@@ -84,6 +85,8 @@ export function SettingsPage({
     <div className="escenario h-full overflow-y-auto">
       <div className="max-w-5xl mx-auto p-7 flex flex-col gap-5">
         <PageHeader title="Ajustes" text="Los cambios se guardan automáticamente." />
+
+        <QualityPanel busy={busy} />
 
         <div className="grid grid-cols-2 gap-5">
           <div className="flex flex-col gap-5">
