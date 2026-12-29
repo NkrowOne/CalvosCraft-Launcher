@@ -21,7 +21,7 @@ interface Props {
 
 const PLACES: { id: Place; title: string }[] = [
   { id: 'ciudad', title: 'Ciudad' },
-  { id: 'parcelas', title: 'Parcelas' },
+  { id: 'parcelas', title: 'Barrio' },
   { id: 'calvos', title: 'Plaza' },
   { id: 'noche', title: 'Noche' },
 ];
