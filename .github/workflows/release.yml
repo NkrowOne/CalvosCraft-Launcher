@@ -105,11 +105,13 @@ jobs:
           releaseBody: |
             ## Novedades de la 1.1.2
             - Skins: puedes añadir varias a la vez, guardarlas en tu colección, cambiarles el nombre y pasar de una a otra con un clic
-            - Extras: cada shader, textura y mod tiene su página, con imágenes y descripción
+            - Extras: cada shader, textura y mod tiene su página, con imágenes, descripción, descargas y seguidores
             - Segundo tema musical, que se alterna con el primero
             - Mac: el launcher ya se puede abrir en los Mac con procesador Apple. La primera vez, macOS pide permiso en **Ajustes del Sistema > Privacidad y seguridad > «Abrir igualmente»**
             - Logotipo de Calvos en el menú
             - Nuevo paisaje en la portada: «Barrio», que sustituye a «Parcelas»
+            - Al cerrar el juego ya no aparece por error el aviso de cierre inesperado
+            - El registro del juego se muestra directamente al abrirlo
             - Portada: corrección para los textos y botones que a veces quedaban sin dibujar
 
             ## CalvosCraft Launcher

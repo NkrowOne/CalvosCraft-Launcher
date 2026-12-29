@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import DOMPurify from 'dompurify';
-import { ArrowLeft, ChevronLeft, ChevronRight, ExternalLink, Loader2, X, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, Download, ExternalLink, Heart, Loader2, X, type LucideIcon } from 'lucide-react';
 import { marked } from 'marked';
-import { downloads } from '../pages/AddonsPage';
 import type { AddonPage } from '../lib/types';
 import { CopyAddress } from './ui';
 
@@ -53,7 +52,7 @@ function Gallery({ images, start, onClose }: { images: AddonPage['images']; star
       }}
       className="m-auto bg-transparent text-texto max-w-none max-h-none backdrop:bg-noche/90"
     >
-      <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-4">
+      <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-4 p-1.5">
         {images.length > 1 && (
           <button onClick={() => move(-1)} aria-label="Imagen anterior" className="boton !px-2.5">
             <ChevronLeft className="w-6 h-6" />
@@ -83,6 +82,67 @@ function Gallery({ images, start, onClose }: { images: AddonPage['images']; star
         <X className="w-5 h-5" />
       </button>
     </dialog>
+  );
+}
+
+/** Las miniaturas, con flechas cuando no caben todas. */
+function Thumbnails({ images, onZoom }: { images: AddonPage['images']; onZoom: (index: number) => void }) {
+  const list = useRef<HTMLUListElement>(null);
+  const [more, setMore] = useState({ left: false, right: false });
+  const look = () => {
+    const el = list.current;
+    if (el) setMore({ left: el.scrollLeft > 4, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 });
+  };
+  useEffect(() => {
+    if (!list.current) return;
+    const observer = new ResizeObserver(look);
+    observer.observe(list.current);
+    return () => observer.disconnect();
+  }, []);
+  const move = (step: number) => {
+    const el = list.current;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el?.scrollBy({ left: step * el.clientWidth * 0.8, behavior: still ? 'auto' : 'smooth' });
+  };
+
+  return (
+    <div className="relative mb-5">
+      <ul ref={list} onScroll={look} aria-label="Imágenes" className="flex gap-3 overflow-x-auto [scrollbar-width:none]">
+        {images.map((image, i) => (
+          <li key={image.large} className="shrink-0">
+            <button
+              onClick={() => onZoom(i)}
+              aria-label={`Ampliar imagen ${i + 1}${image.title ? `: ${image.title}` : ''}`}
+              className="block rounded-xl overflow-hidden border-2 border-linea hover:border-white transition"
+            >
+              <img src={image.small} alt="" loading="lazy" onLoad={look} className="h-40 min-w-40 object-cover" />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {more.left && (
+        <button onClick={() => move(-1)} aria-label="Imágenes anteriores" title="Imágenes anteriores" className="boton !px-2.5 !absolute left-3 top-1/2 -translate-y-1/2">
+          <ChevronLeft className="w-6 h-6" />
+        </button>
+      )}
+      {more.right && (
+        <button onClick={() => move(1)} aria-label="Imágenes siguientes" title="Imágenes siguientes" className="boton !px-2.5 !absolute right-3 top-1/2 -translate-y-1/2">
+          <ChevronRight className="w-6 h-6" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Figure({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
+  return (
+    <div className="flex items-center gap-3.5 rounded-xl border border-linea bg-noche/40 px-4 py-3.5 min-w-0">
+      <Icon aria-hidden className="w-6 h-6 text-oro shrink-0" />
+      <div className="min-w-0 flex flex-col-reverse">
+        <dt className="text-[13px] text-suave">{label}</dt>
+        <dd className="font-display text-lg font-extrabold leading-tight truncate">{value}</dd>
+      </div>
+    </div>
   );
 }
 
@@ -138,12 +198,6 @@ export function AddonDetail({ title, page, icon: Icon, messages, onBack, childre
           <h1 className="font-display text-2xl font-extrabold leading-tight tracking-tight truncate" title={title}>
             {title}
           </h1>
-          {page && (
-            <p className="text-[13px] text-claro mt-0.5 truncate">
-              {downloads(page.downloads)} de descargas
-              {page.updated && ` · Actualizado el ${new Date(page.updated).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}`}
-            </p>
-          )}
         </div>
         {children}
       </header>
@@ -152,21 +206,18 @@ export function AddonDetail({ title, page, icon: Icon, messages, onBack, childre
 
       {page ? (
         <div className="panel flex-1 min-h-0 overflow-y-auto p-6">
-          {page.images.length > 0 && (
-            <ul aria-label="Imágenes" className="flex gap-3 overflow-x-auto pb-3 mb-4">
-              {page.images.map((image, i) => (
-                <li key={image.large} className="shrink-0">
-                  <button
-                    onClick={() => setZoomed(i)}
-                    aria-label={`Ampliar imagen ${i + 1}${image.title ? `: ${image.title}` : ''}`}
-                    className="block rounded-xl overflow-hidden border-2 border-linea hover:border-white transition"
-                  >
-                    <img src={image.small} alt="" loading="lazy" className="h-40 min-w-40 object-cover" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+          {page.images.length > 0 && <Thumbnails images={page.images} onZoom={setZoomed} />}
+          <dl className="grid grid-cols-3 gap-3 mb-5">
+            <Figure icon={Download} label="Descargas" value={page.downloads.toLocaleString('es-ES')} />
+            <Figure icon={Heart} label="Seguidores en Modrinth" value={page.followers.toLocaleString('es-ES')} />
+            {page.updated && (
+              <Figure
+                icon={CalendarDays}
+                label="Última actualización"
+                value={new Date(page.updated).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}
+              />
+            )}
+          </dl>
           <div className="flex items-start justify-between gap-6 mb-5">
             <p className="font-bold">{page.description}</p>
             <button onClick={() => go(page.url)} className="boton menor shrink-0">
