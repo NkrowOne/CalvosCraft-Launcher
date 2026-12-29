@@ -1,0 +1,54 @@
+# Política de Privacidad · Privacy Policy — CalvosCraft Launcher
+
+**Última actualización / Last updated:** 29 de diciembre de 2026  
+**Responsable / Developer:** Calvos Inc. (`NkrowOne`)  
+**Contacto / Contact:** https://calvos.gg · https://github.com/NkrowOne/CalvosCraft-Launcher
+
+---
+
+## Español
+
+### 1. Datos que recopilamos
+**CalvosCraft Launcher no recopila, vende ni comparte datos personales, telemetría ni estadísticas de uso.**
+
+Todos los ajustes del usuario, la biblioteca local de skins y los tokens de sesión se almacenan **exclusivamente en el dispositivo local del usuario** (`%LOCALAPPDATA%\gg.calvos.CalvosCraftLauncher`).
+
+### 2. Conexiones de red necesarias para el funcionamiento
+Para descargar el juego, los complementos y conectar al servidor comunitario, la aplicación realiza únicamente peticiones directas a los siguientes servicios externos cuando el usuario lo solicita:
+
+- **Servidor comunitario CalvosCraft (`minecraft.calvos.gg`)**: consulta del estado del servidor y descarga del manifiesto/modpack oficial.
+- **Microsoft / Xbox Live / Mojang APIs**: únicamente si el usuario elige iniciar sesión con su cuenta de Microsoft o descargar archivos oficiales de Minecraft.
+- **Fabric Meta (`meta.fabricmc.net`) y Eclipse Adoptium (`api.adoptium.net`)**: descarga de Fabric Loader y Java Runtime.
+- **Modrinth (`api.modrinth.com`)**: búsqueda y descarga opcional de shaders, paquetes de recursos y mods de cliente.
+- **MineSkin (`api.mineskin.org`)**: únicamente cuando el usuario sube manualmente un archivo `.png` de skin para generar una textura pública.
+- **GitHub Releases (`api.github.com` / `github.com`)**: comprobación y descarga de actualizaciones del propio launcher.
+
+### 3. Almacenamiento y eliminación de datos
+Puedes eliminar todos los datos guardados en cualquier momento cerrando sesión desde la pestaña **Cuentas** o eliminando la carpeta local de datos de la aplicación.
+
+### 4. Aviso legal sobre Minecraft
+CalvosCraft Launcher es un proyecto comunitario de código abierto independiente. **No está afiliado, patrocinado ni respaldado por Mojang Synergies AB ni Microsoft Corporation.**
+
+---
+
+## English
+
+### 1. Data Collection
+**CalvosCraft Launcher does not collect, track, sell, or share any personal data, analytics, or usage telemetry.**
+
+All launcher settings, saved skin libraries, and session credentials are stored **strictly locally on the user's device**.
+
+### 2. Network Requests
+To function as a game modpack manager, the application connects only to the following services when initiated by the user:
+- **CalvosCraft community server (`minecraft.calvos.gg`)** for server status and modpack updates.
+- **Microsoft / Xbox Live / Mojang** when the user signs in with a Microsoft account or downloads official game files.
+- **Fabric Meta & Eclipse Adoptium** for Fabric Loader and Java Runtime downloads.
+- **Modrinth** for optional client-side shaders, resource packs, and mods.
+- **MineSkin** only when the user explicitly uploads a custom skin PNG file.
+- **GitHub Releases** to check for and download launcher updates.
+
+### 3. Data Deletion
+Users can remove all locally stored data at any time by removing accounts in the app or deleting the local application data directory.
+
+### 4. Disclaimer
+CalvosCraft Launcher is an independent, open-source community tool and is **not an official Minecraft product, nor approved by or associated with Mojang AB or Microsoft Corporation.**
