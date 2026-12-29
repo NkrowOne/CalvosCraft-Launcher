@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-pub const SERVER_HOST: &str = "calvos.gg";
+pub const SERVER_HOST: &str = "minecraft.calvos.gg";
 pub const SERVER_PORT: u16 = 25565;
 pub const WEB_BASE_URL: &str = "https://minecraft.calvos.gg";
 pub const DEFAULT_MC_VERSION: &str = "26.3";

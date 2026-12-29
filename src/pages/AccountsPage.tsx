@@ -126,12 +126,12 @@ export function AccountsPage({ snapshot, onUpdate }: Props) {
   };
 
   return (
-    <div className="h-full overflow-y-auto p-7 space-y-6 bg-[#111216]">
-      <div className="border-b border-[#242730] pb-4">
+    <div className="h-full overflow-y-auto p-7 space-y-6 bg-[#060d1f]">
+      <div className="border-b border-[#1c3561] pb-4">
         <h1 className="font-display text-2xl font-extrabold text-white tracking-tight">
           Cuentas y Acceso
         </h1>
-        <p className="text-xs text-[#9ca3af] mt-1">
+        <p className="text-xs text-[#92a8cf] mt-1">
           Con cuenta de Microsoft entras directo. Sin cuenta de Microsoft, regístrala aquí una vez y el launcher entra por ti sin pedir{' '}
           <code className="text-[#f5c542]">/login</code>.
         </p>
@@ -156,7 +156,7 @@ export function AccountsPage({ snapshot, onUpdate }: Props) {
               <ShieldCheck className="w-3.5 h-3.5" /> Cuenta Oficial
             </div>
             <h2 className="font-display text-lg font-bold text-white">Iniciar con Microsoft</h2>
-            <p className="text-xs text-[#9ca3af] leading-relaxed">
+            <p className="text-xs text-[#92a8cf] leading-relaxed">
               Para jugadores con Minecraft Java comprado. Mantienes tu skin oficial y entras al instante sin contraseña.
             </p>
           </div>
@@ -175,11 +175,11 @@ export function AccountsPage({ snapshot, onUpdate }: Props) {
               <span>Conectar cuenta de Microsoft</span>
             </button>
           ) : (
-            <div className="p-4 rounded-[3px] bg-[#0e0f12] border border-[#3c8527] space-y-3">
+            <div className="p-4 rounded-[3px] bg-[#050b1a] border border-[#3c8527] space-y-3">
               <div className="text-xs text-[#d1d5db]">
                 Abre Microsoft en tu navegador e introduce este código:
               </div>
-              <div className="flex items-center justify-between px-4 py-2.5 rounded-[3px] bg-[#181b21] border border-[#343947]">
+              <div className="flex items-center justify-between px-4 py-2.5 rounded-[3px] bg-[#181b21] border border-[#2b4d82]">
                 <span className="font-mono text-2xl font-extrabold tracking-widest text-[#f5c542]">
                   {msFlow.user_code}
                 </span>
@@ -220,7 +220,7 @@ export function AccountsPage({ snapshot, onUpdate }: Props) {
               <KeyRound className="w-3.5 h-3.5" /> Sin cuenta de Microsoft
             </div>
             <h2 className="font-display text-lg font-bold text-white">Cuenta CalvosCraft</h2>
-            <p className="text-xs text-[#9ca3af]">
+            <p className="text-xs text-[#92a8cf]">
               Se guarda cifrada en tu PC para entrar automáticamente sin escribir <code className="text-[#f5c542]">/login</code>.
             </p>
 
@@ -233,7 +233,7 @@ export function AccountsPage({ snapshot, onUpdate }: Props) {
                 placeholder="Tu nombre en el juego (ej. CalvoPro)"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-[3px] bg-[#0e0f12] border border-[#2e323d] focus:border-[#f5c542] focus:outline-none text-xs text-white placeholder-[#6b7280]"
+                className="w-full px-3.5 py-2.5 rounded-[3px] bg-[#050b1a] border border-[#24406f] focus:border-[#f5c542] focus:outline-none text-xs text-white placeholder-[#6b7280]"
               />
               <input
                 type="password"
@@ -242,7 +242,7 @@ export function AccountsPage({ snapshot, onUpdate }: Props) {
                 placeholder="Contraseña para auto-login (mín. 4 caracteres)"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-[3px] bg-[#0e0f12] border border-[#2e323d] focus:border-[#f5c542] focus:outline-none text-xs text-white placeholder-[#6b7280]"
+                className="w-full px-3.5 py-2.5 rounded-[3px] bg-[#050b1a] border border-[#24406f] focus:border-[#f5c542] focus:outline-none text-xs text-white placeholder-[#6b7280]"
               />
             </div>
           </div>
@@ -262,7 +262,7 @@ export function AccountsPage({ snapshot, onUpdate }: Props) {
       <div className="space-y-3">
         <h3 className="font-display text-base font-bold text-white">Perfiles guardados</h3>
         {snapshot.accounts.length === 0 ? (
-          <div className="mc-panel p-6 rounded-[3px] text-center text-xs text-[#9ca3af]">
+          <div className="mc-panel p-6 rounded-[3px] text-center text-xs text-[#92a8cf]">
             Todavía no hay ningún perfil guardado. Conecta Microsoft o crea una cuenta CalvosCraft arriba.
           </div>
         ) : (
@@ -277,8 +277,8 @@ export function AccountsPage({ snapshot, onUpdate }: Props) {
                   key={acc.id}
                   className={`p-3.5 rounded-[3px] border flex items-center justify-between gap-4 transition ${
                     isActive
-                      ? 'bg-[#1e222b] border-[#5eb344]'
-                      : 'bg-[#17191e] border-[#2b2f3a] hover:border-[#434857]'
+                      ? 'bg-[#12264a] border-[#5eb344]'
+                      : 'bg-[#0a1830] border-[#24406f] hover:border-[#434857]'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
@@ -288,7 +288,7 @@ export function AccountsPage({ snapshot, onUpdate }: Props) {
                       onError={(e) => {
                         (e.currentTarget as HTMLImageElement).src = '/img/app-icon-64.png';
                       }}
-                      className="w-10 h-10 rounded-[2px] border border-[#3a3f4d] bg-[#0e0f12]"
+                      className="w-10 h-10 rounded-[2px] border border-[#2d5291] bg-[#050b1a]"
                       style={{ imageRendering: 'pixelated' }}
                     />
                     <div className="min-w-0">
@@ -299,7 +299,7 @@ export function AccountsPage({ snapshot, onUpdate }: Props) {
                             value={renameValue}
                             onChange={(e) => setRenameValue(e.target.value)}
                             maxLength={16}
-                            className="px-2.5 py-1 rounded-[2px] bg-[#0e0f12] border border-[#f5c542] text-xs text-white"
+                            className="px-2.5 py-1 rounded-[2px] bg-[#050b1a] border border-[#f5c542] text-xs text-white"
                           />
                           <button
                             onClick={() => handleRename(acc.id)}
@@ -309,7 +309,7 @@ export function AccountsPage({ snapshot, onUpdate }: Props) {
                           </button>
                           <button
                             onClick={() => setRenamingId(null)}
-                            className="px-2 py-1 rounded-[2px] bg-[#262932] text-xs text-[#9ca3af] cursor-pointer"
+                            className="px-2 py-1 rounded-[2px] bg-[#262932] text-xs text-[#92a8cf] cursor-pointer"
                           >
                             Cancelar
                           </button>
@@ -324,7 +324,7 @@ export function AccountsPage({ snapshot, onUpdate }: Props) {
                           )}
                         </div>
                       )}
-                      <div className="text-[11px] text-[#9ca3af] mt-0.5">
+                      <div className="text-[11px] text-[#92a8cf] mt-0.5">
                         {acc.kind === 'microsoft'
                           ? 'Microsoft Oficial · Autologin verificado'
                           : acc.has_password
@@ -350,7 +350,7 @@ export function AccountsPage({ snapshot, onUpdate }: Props) {
                           setRenamingId(acc.id);
                           setRenameValue(acc.username);
                         }}
-                        className="p-2 rounded-[3px] bg-[#111216] border border-[#2e323d] text-[#9ca3af] hover:text-[#f5c542] cursor-pointer"
+                        className="p-2 rounded-[3px] bg-[#060d1f] border border-[#24406f] text-[#92a8cf] hover:text-[#f5c542] cursor-pointer"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
@@ -358,7 +358,7 @@ export function AccountsPage({ snapshot, onUpdate }: Props) {
                     <button
                       title="Eliminar cuenta"
                       onClick={() => api.removeAccount(acc.id).then(onUpdate)}
-                      className="p-2 rounded-[3px] bg-[#111216] border border-[#2e323d] text-[#9ca3af] hover:text-[#ff6b6b] cursor-pointer"
+                      className="p-2 rounded-[3px] bg-[#060d1f] border border-[#24406f] text-[#92a8cf] hover:text-[#ff6b6b] cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>

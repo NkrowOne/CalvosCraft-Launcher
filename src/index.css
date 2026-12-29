@@ -15,19 +15,20 @@
 }
 
 :root {
-  --obsidian-0: #111216;
-  --obsidian-1: #17191e;
-  --obsidian-2: #1f222a;
-  --stone-border: #2e323d;
-  --stone-light: #434857;
+  --noche: #060d1f;
+  --azul-0: #0a1830;
+  --azul-1: #12264a;
+  --linea: #24406f;
+  --azul: #3f96e8;
+  --cian: #6ceaff;
   --emerald: #3c8527;
   --emerald-hi: #5eb344;
   --emerald-lo: #235215;
   --oro: #f5c542;
   --oro-hi: #ffe28a;
-  --oro-lo: #a87611;
-  --texto: #f3f4f6;
-  --suave: #9ca3af;
+  --oro-lo: #b88416;
+  --texto: #e9ecf5;
+  --suave: #a4b4d1;
   color-scheme: dark;
 }
 
@@ -37,7 +38,7 @@
 
 body {
   margin: 0;
-  background: var(--obsidian-0);
+  background: var(--noche);
   color: var(--texto);
   font-family: "Manrope", system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -47,11 +48,11 @@ body {
   font-family: "Bricolage", "Manrope", system-ui, sans-serif;
 }
 
-/* Superficie de piedra tallada al estilo Mojang Launcher */
+/* Panel estilo Mojang con el azul marino profundo de CalvosCraft */
 .mc-panel {
-  background: #17191e;
-  border: 1px solid #2b2f3a;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 24px rgba(0, 0, 0, 0.35);
+  background: linear-gradient(180deg, #0d1d3a 0%, #09152b 100%);
+  border: 1px solid #233f70;
+  box-shadow: inset 0 1px 0 rgba(108, 234, 255, 0.08), 0 8px 24px rgba(2, 6, 18, 0.45);
 }
 
 /* Botón principal JUGAR verde esmeralda clásico de Mojang */
@@ -89,7 +90,7 @@ body {
 /* Botón dorado CalvosCraft con canto 3D */
 .btn-oro {
   background: linear-gradient(180deg, #ffd45c 0%, #f5c542 100%);
-  color: #1f1402;
+  color: #211502;
   border: 1px solid #8a610c;
   box-shadow:
     inset 0 2px 0 #ffe699,
@@ -113,25 +114,24 @@ body {
   cursor: not-allowed;
 }
 
-/* Botón secundario piedra */
+/* Botón secundario azul CalvosCraft con canto biselado */
 .btn-stone {
-  background: #23262f;
-  color: #f3f4f6;
-  border: 1px solid #383d4b;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 -3px 0 #15171d;
+  background: #13294f;
+  color: #e9ecf5;
+  border: 1px solid #2e528c;
+  box-shadow: inset 0 1px 0 rgba(108, 234, 255, 0.14), inset 0 -3px 0 #0a1830;
   transition: background 0.14s ease, border-color 0.14s ease;
 }
 
 .btn-stone:hover:not(:disabled) {
-  background: #2c303b;
-  border-color: #50576b;
+  background: #1a3769;
+  border-color: #4678c4;
 }
 
 .btn-stone:active:not(:disabled) {
   box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.3);
 }
 
-/* Animaciones vivas del fondo y partículas solares */
 @keyframes slowPan {
   0% {
     transform: scale(1.01) translate3d(0, 0, 0);
@@ -154,7 +154,7 @@ body {
     opacity: 0;
   }
   20% {
-    opacity: 0.75;
+    opacity: 0.78;
   }
   80% {
     opacity: 0.55;
@@ -185,12 +185,12 @@ body {
   height: 7px;
 }
 ::-webkit-scrollbar-track {
-  background: #111216;
+  background: #060d1f;
 }
 ::-webkit-scrollbar-thumb {
-  background: #323642;
+  background: #24406f;
   border-radius: 2px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #4b5263;
+  background: #3f96e8;
 }

@@ -190,10 +190,10 @@ export function SkinPage({ account, onUpdate }: Props) {
 
   if (!account) {
     return (
-      <div className="h-full flex items-center justify-center p-7 bg-[#111216]">
+      <div className="h-full flex items-center justify-center p-7 bg-[#060d1f]">
         <div className="mc-panel max-w-md text-center space-y-2 p-6 rounded-[3px]">
           <h2 className="font-display text-xl font-bold text-white">Primero inicia sesión</h2>
-          <p className="text-xs text-[#9ca3af]">
+          <p className="text-xs text-[#92a8cf]">
             Conecta tu cuenta de Microsoft o crea una cuenta CalvosCraft para gestionar tu biblioteca de skins.
           </p>
         </div>
@@ -202,14 +202,14 @@ export function SkinPage({ account, onUpdate }: Props) {
   }
 
   return (
-    <div className="h-full flex flex-col overflow-hidden p-7 gap-4 bg-[#111216]">
+    <div className="h-full flex flex-col overflow-hidden p-7 gap-4 bg-[#060d1f]">
       {/* Header */}
-      <div className="flex items-start justify-between gap-4 border-b border-[#242730] pb-3.5 shrink-0">
+      <div className="flex items-start justify-between gap-4 border-b border-[#1c3561] pb-3.5 shrink-0">
         <div>
           <h1 className="font-display text-2xl font-extrabold text-white tracking-tight">
             Aspectos y Biblioteca de Skins
           </h1>
-          <p className="text-xs text-[#9ca3af] mt-0.5">
+          <p className="text-xs text-[#92a8cf] mt-0.5">
             Guarda todas las skins que quieras y cambia entre ellas en 1 clic.{' '}
             <strong className="text-white">Visibles para todos (Java y Bedrock)</strong> en CalvosCraft.
           </p>
@@ -242,14 +242,14 @@ export function SkinPage({ account, onUpdate }: Props) {
       {/* Main Split: 3D Stage (Left) + Skin Library & Add Panel (Right) */}
       <div className="grid grid-cols-12 gap-5 flex-1 min-h-0">
         {/* Left: Live 3D Skin Showcase */}
-        <div className="col-span-4 mc-panel rounded-[3px] p-4 flex flex-col items-center justify-between bg-gradient-to-b from-[#1c1f28] via-[#15171d] to-[#0e0f12] min-h-0">
-          <div className="w-full flex items-center justify-between text-[11px] font-bold text-[#9ca3af]">
+        <div className="col-span-4 mc-panel rounded-[3px] p-4 flex flex-col items-center justify-between bg-gradient-to-b from-[#102447] via-[#0a1830] to-[#050b1a] min-h-0">
+          <div className="w-full flex items-center justify-between text-[11px] font-bold text-[#92a8cf]">
             <span>Aspecto actual</span>
-            <div className="flex gap-1 bg-[#0e0f12] p-0.5 rounded-[3px] border border-[#2b2f3a]">
+            <div className="flex gap-1 bg-[#050b1a] p-0.5 rounded-[3px] border border-[#24406f]">
               <button
                 onClick={() => setAnim('walk')}
                 className={`px-2 py-0.5 rounded-[2px] text-[10px] cursor-pointer ${
-                  anim === 'walk' ? 'bg-[#2a2e38] text-[#f5c542]' : 'text-[#9ca3af]'
+                  anim === 'walk' ? 'bg-[#2a2e38] text-[#f5c542]' : 'text-[#92a8cf]'
                 }`}
               >
                 Caminar
@@ -257,7 +257,7 @@ export function SkinPage({ account, onUpdate }: Props) {
               <button
                 onClick={() => setAnim('idle')}
                 className={`px-2 py-0.5 rounded-[2px] text-[10px] cursor-pointer ${
-                  anim === 'idle' ? 'bg-[#2a2e38] text-[#f5c542]' : 'text-[#9ca3af]'
+                  anim === 'idle' ? 'bg-[#2a2e38] text-[#f5c542]' : 'text-[#92a8cf]'
                 }`}
               >
                 Quieto
@@ -275,7 +275,7 @@ export function SkinPage({ account, onUpdate }: Props) {
             />
           </div>
 
-          <div className="w-full space-y-2.5 border-t border-[#242730] pt-3">
+          <div className="w-full space-y-2.5 border-t border-[#1c3561] pt-3">
             <div className="text-center text-xs font-bold text-white truncate">
               {account.username}
             </div>
@@ -285,7 +285,7 @@ export function SkinPage({ account, onUpdate }: Props) {
                 className={`py-1.5 rounded-[3px] text-[11px] font-bold border cursor-pointer transition ${
                   model === 'classic'
                     ? 'bg-[#253b1f] border-[#4aa331] text-white'
-                    : 'bg-[#111216] border-[#2e323d] text-[#9ca3af]'
+                    : 'bg-[#060d1f] border-[#24406f] text-[#92a8cf]'
                 }`}
               >
                 Clásico (Steve)
@@ -295,7 +295,7 @@ export function SkinPage({ account, onUpdate }: Props) {
                 className={`py-1.5 rounded-[3px] text-[11px] font-bold border cursor-pointer transition ${
                   model === 'slim'
                     ? 'bg-[#253b1f] border-[#4aa331] text-white'
-                    : 'bg-[#111216] border-[#2e323d] text-[#9ca3af]'
+                    : 'bg-[#060d1f] border-[#24406f] text-[#92a8cf]'
                 }`}
               >
                 Fino (Alex)
@@ -315,7 +315,7 @@ export function SkinPage({ account, onUpdate }: Props) {
                 </span>
                 <button
                   onClick={() => setShowAddForm(false)}
-                  className="text-[#9ca3af] hover:text-white cursor-pointer"
+                  className="text-[#92a8cf] hover:text-white cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -327,7 +327,7 @@ export function SkinPage({ account, onUpdate }: Props) {
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 maxLength={32}
-                className="w-full px-3 py-2 rounded-[3px] bg-[#0e0f12] border border-[#2e323d] focus:border-[#f5c542] focus:outline-none text-xs text-white placeholder-[#6b7280]"
+                className="w-full px-3 py-2 rounded-[3px] bg-[#050b1a] border border-[#24406f] focus:border-[#f5c542] focus:outline-none text-xs text-white placeholder-[#6b7280]"
               />
 
               <div className="grid grid-cols-12 gap-2.5">
@@ -350,7 +350,7 @@ export function SkinPage({ account, onUpdate }: Props) {
                       value={nickSearch}
                       onChange={(e) => setNickSearch(e.target.value)}
                       maxLength={16}
-                      className="w-full pl-8 pr-2.5 py-2 rounded-[3px] bg-[#0e0f12] border border-[#2e323d] focus:border-[#f5c542] focus:outline-none text-xs text-white placeholder-[#6b7280]"
+                      className="w-full pl-8 pr-2.5 py-2 rounded-[3px] bg-[#050b1a] border border-[#24406f] focus:border-[#f5c542] focus:outline-none text-xs text-white placeholder-[#6b7280]"
                     />
                   </div>
                   <button
@@ -368,7 +368,7 @@ export function SkinPage({ account, onUpdate }: Props) {
 
           {/* Skin Library Container */}
           <div className="mc-panel rounded-[3px] flex flex-col flex-1 min-h-0">
-            <div className="px-4 py-2.5 border-b border-[#242730] bg-[#1b1e26] flex items-center justify-between shrink-0">
+            <div className="px-4 py-2.5 border-b border-[#1c3561] bg-[#0d1f3d] flex items-center justify-between shrink-0">
               <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#d1d5db] flex items-center gap-2">
                 <Shirt className="w-3.5 h-3.5 text-[#f5c542]" />
                 Tu Biblioteca ({library.length} {library.length === 1 ? 'skin guardada' : 'skins guardadas'})
@@ -398,10 +398,10 @@ export function SkinPage({ account, onUpdate }: Props) {
                 {/* New Skin Tile (just like Mojang Launcher!) */}
                 <button
                   onClick={() => setShowAddForm(true)}
-                  className="min-h-[188px] rounded-[3px] border border-dashed border-[#3a3f4d] hover:border-[#f5c542] bg-[#13151a] hover:bg-[#191c24] flex flex-col items-center justify-center gap-2 p-4 transition cursor-pointer group"
+                  className="min-h-[188px] rounded-[3px] border border-dashed border-[#2d5291] hover:border-[#f5c542] bg-[#081329] hover:bg-[#191c24] flex flex-col items-center justify-center gap-2 p-4 transition cursor-pointer group"
                 >
-                  <div className="w-11 h-11 rounded-[3px] bg-[#1e222b] border border-[#343947] group-hover:border-[#f5c542] flex items-center justify-center transition">
-                    <Plus className="w-6 h-6 text-[#9ca3af] group-hover:text-[#f5c542]" />
+                  <div className="w-11 h-11 rounded-[3px] bg-[#12264a] border border-[#2b4d82] group-hover:border-[#f5c542] flex items-center justify-center transition">
+                    <Plus className="w-6 h-6 text-[#92a8cf] group-hover:text-[#f5c542]" />
                   </div>
                   <span className="text-xs font-bold text-[#d1d5db] group-hover:text-white">
                     Añadir skin
@@ -424,7 +424,7 @@ export function SkinPage({ account, onUpdate }: Props) {
                       className={`rounded-[3px] border p-3 flex flex-col justify-between gap-2 transition relative ${
                         active
                           ? 'bg-[#1c261b] border-[#5eb344]'
-                          : 'bg-[#14161c] border-[#2b2f3a] hover:border-[#4b5263]'
+                          : 'bg-[#09152b] border-[#24406f] hover:border-[#4b5263]'
                       }`}
                     >
                       {/* Top row: Name + Edit/Delete */}
@@ -436,7 +436,7 @@ export function SkinPage({ account, onUpdate }: Props) {
                               value={renameDraft}
                               onChange={(e) => setRenameDraft(e.target.value)}
                               maxLength={32}
-                              className="w-full px-1.5 py-0.5 rounded-[2px] bg-[#0e0f12] border border-[#f5c542] text-[11px] text-white"
+                              className="w-full px-1.5 py-0.5 rounded-[2px] bg-[#050b1a] border border-[#f5c542] text-[11px] text-white"
                               autoFocus
                             />
                             <button
@@ -478,7 +478,7 @@ export function SkinPage({ account, onUpdate }: Props) {
                       </div>
 
                       {/* Center: Miniature Skin Body Render */}
-                      <div className="h-24 flex items-center justify-center bg-[#0e0f12]/70 rounded-[2px] border border-[#242730] py-1.5">
+                      <div className="h-24 flex items-center justify-center bg-[#050b1a]/70 rounded-[2px] border border-[#1c3561] py-1.5">
                         <img
                           src={bodyThumb}
                           alt={item.name}
@@ -492,7 +492,7 @@ export function SkinPage({ account, onUpdate }: Props) {
 
                       {/* Bottom: Model tag + Equip button */}
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[10px] font-bold uppercase text-[#9ca3af]">
+                        <span className="text-[10px] font-bold uppercase text-[#92a8cf]">
                           {item.skin.variant === 'slim' ? 'Alex' : 'Steve'}
                         </span>
                         {active ? (

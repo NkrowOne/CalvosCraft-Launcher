@@ -143,13 +143,13 @@ export function AddonsPage({ onShaderChanged }: Props) {
   };
 
   return (
-    <div className="h-full flex flex-col overflow-hidden p-7 gap-5 bg-[#111216]">
-      <div className="flex items-start justify-between gap-4 shrink-0 border-b border-[#242730] pb-4">
+    <div className="h-full flex flex-col overflow-hidden p-7 gap-5 bg-[#060d1f]">
+      <div className="flex items-start justify-between gap-4 shrink-0 border-b border-[#1c3561] pb-4">
         <div>
           <h1 className="font-display text-2xl font-extrabold text-white tracking-tight">
             Shaders, Texturas y Mods
           </h1>
-          <p className="text-xs text-[#9ca3af] mt-1">{currentTab.subtitle}</p>
+          <p className="text-xs text-[#92a8cf] mt-1">{currentTab.subtitle}</p>
         </div>
         <button
           onClick={handleImport}
@@ -172,7 +172,7 @@ export function AddonsPage({ onShaderChanged }: Props) {
               className={`px-4 py-2 rounded-[3px] text-xs font-bold flex items-center gap-2 border transition cursor-pointer ${
                 active
                   ? 'bg-[#222630] border-[#5eb344] text-white'
-                  : 'bg-[#17191e] border-[#2b2f3a] text-[#9ca3af] hover:text-white'
+                  : 'bg-[#0a1830] border-[#24406f] text-[#92a8cf] hover:text-white'
               }`}
             >
               <Icon className={`w-3.5 h-3.5 ${active ? 'text-[#5eb344]' : ''}`} />
@@ -192,8 +192,8 @@ export function AddonsPage({ onShaderChanged }: Props) {
       <div className="grid grid-cols-12 gap-5 flex-1 min-h-0">
         {/* Installed */}
         <div className="col-span-5 mc-panel rounded-[3px] flex flex-col min-h-0">
-          <div className="px-4 py-2.5 border-b border-[#242730] bg-[#1b1e26]">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#9ca3af]">
+          <div className="px-4 py-2.5 border-b border-[#1c3561] bg-[#0d1f3d]">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#92a8cf]">
               Instalados ({installed.length})
             </span>
           </div>
@@ -209,7 +209,7 @@ export function AddonsPage({ onShaderChanged }: Props) {
                   className={`p-3 rounded-[3px] border flex items-center justify-between gap-2.5 ${
                     kind === 'shader' && item.active
                       ? 'bg-[#1c261b] border-[#4aa331]'
-                      : 'bg-[#111216] border-[#262a34]'
+                      : 'bg-[#060d1f] border-[#1c3561]'
                   }`}
                 >
                   <div className="min-w-0">
@@ -244,7 +244,7 @@ export function AddonsPage({ onShaderChanged }: Props) {
                       <button
                         onClick={() => handleDelete(item.filename)}
                         title="Eliminar"
-                        className="p-1.5 rounded-[2px] text-[#9ca3af] hover:text-[#ff6b6b] hover:bg-[#2a1215] cursor-pointer"
+                        className="p-1.5 rounded-[2px] text-[#92a8cf] hover:text-[#ff6b6b] hover:bg-[#2a1215] cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -263,7 +263,7 @@ export function AddonsPage({ onShaderChanged }: Props) {
               e.preventDefault();
               runSearch(kind, query);
             }}
-            className="p-3 border-b border-[#242730] bg-[#1b1e26] flex gap-2"
+            className="p-3 border-b border-[#1c3561] bg-[#0d1f3d] flex gap-2"
           >
             <div className="relative flex-1">
               <Search className="w-4 h-4 text-[#6b7280] absolute left-3 top-1/2 -translate-y-1/2" />
@@ -272,7 +272,7 @@ export function AddonsPage({ onShaderChanged }: Props) {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={`Buscar ${currentTab.label.toLowerCase()} en Modrinth...`}
-                className="w-full pl-9 pr-3 py-2 rounded-[3px] bg-[#0e0f12] border border-[#2e323d] focus:border-[#f5c542] focus:outline-none text-xs text-white placeholder-[#6b7280]"
+                className="w-full pl-9 pr-3 py-2 rounded-[3px] bg-[#050b1a] border border-[#24406f] focus:border-[#f5c542] focus:outline-none text-xs text-white placeholder-[#6b7280]"
               />
             </div>
             <button
@@ -298,7 +298,7 @@ export function AddonsPage({ onShaderChanged }: Props) {
                 return (
                   <div
                     key={item.project_id}
-                    className="p-3 rounded-[3px] bg-[#111216] border border-[#262a34] hover:border-[#3d4352] flex items-center gap-3 transition"
+                    className="p-3 rounded-[3px] bg-[#060d1f] border border-[#1c3561] hover:border-[#3d4352] flex items-center gap-3 transition"
                   >
                     {item.icon_url ? (
                       <img
@@ -307,10 +307,10 @@ export function AddonsPage({ onShaderChanged }: Props) {
                         onError={(e) => {
                           (e.currentTarget as HTMLImageElement).src = '/img/app-icon-64.png';
                         }}
-                        className="w-11 h-11 rounded-[3px] object-cover bg-[#17191e] border border-[#2e323d] shrink-0"
+                        className="w-11 h-11 rounded-[3px] object-cover bg-[#0a1830] border border-[#24406f] shrink-0"
                       />
                     ) : (
-                      <div className="w-11 h-11 rounded-[3px] bg-gradient-to-br from-[#232732] to-[#14161c] border border-[#343947] flex items-center justify-center shrink-0">
+                      <div className="w-11 h-11 rounded-[3px] bg-gradient-to-br from-[#13294f] to-[#0a1830] border border-[#2b4d82] flex items-center justify-center shrink-0">
                         {kind === 'shader' ? (
                           <Sparkles className="w-5 h-5 text-[#f5c542]" />
                         ) : kind === 'resourcepack' ? (
@@ -322,7 +322,7 @@ export function AddonsPage({ onShaderChanged }: Props) {
                     )}
                     <div className="min-w-0 flex-1">
                       <div className="text-sm font-bold text-white truncate">{item.title}</div>
-                      <div className="text-xs text-[#9ca3af] line-clamp-1">{item.description}</div>
+                      <div className="text-xs text-[#92a8cf] line-clamp-1">{item.description}</div>
                       <div className="text-[11px] text-[#6b7280] mt-0.5">
                         por {item.author} · {(item.downloads / 1000).toFixed(0)}k descargas
                       </div>

@@ -127,7 +127,7 @@ export default function App() {
   };
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-[#111216] text-[#f3f4f6] overflow-hidden">
+    <div className="h-screen w-screen flex flex-col bg-[#060d1f] text-[#e9ecf5] overflow-hidden">
       <Titlebar
         version={sysInfo?.launcher_version || '1.0.0'}
         musicEnabled={settings?.music_enabled ?? true}
@@ -142,7 +142,7 @@ export default function App() {
           updateAvailable={Boolean(modpack?.update_available)}
         />
 
-        <main className="flex-1 min-w-0 bg-[#111216] relative overflow-hidden">
+        <main className="flex-1 min-w-0 bg-[#060d1f] relative overflow-hidden">
           {tab === 'play' && (
             <PlayPage
               account={activeAccount}

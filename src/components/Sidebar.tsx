@@ -24,12 +24,12 @@ export function Sidebar({ tab, onSelect, account, updateAvailable }: Props) {
     : '/img/app-icon-64.png';
 
   return (
-    <aside className="w-56 bg-[#14161b] border-r border-[#262a34] flex flex-col justify-between shrink-0">
-      {/* Top Account Selector (Mojang Launcher style!) */}
+    <aside className="w-56 bg-[#071226] border-r border-[#1c3561] flex flex-col justify-between shrink-0">
       <div>
+        {/* Top Account Selector (Mojang layout + CalvosCraft navy/gold) */}
         <button
           onClick={() => onSelect('accounts')}
-          className="w-full px-4 py-3.5 border-b border-[#242730] bg-[#181b21] hover:bg-[#1e222a] flex items-center gap-3 text-left transition cursor-pointer group"
+          className="w-full px-4 py-3.5 border-b border-[#1c3561] bg-[#0b1b36] hover:bg-[#10254a] flex items-center gap-3 text-left transition cursor-pointer group"
         >
           <img
             src={avatarUrl}
@@ -37,14 +37,14 @@ export function Sidebar({ tab, onSelect, account, updateAvailable }: Props) {
             onError={(e) => {
               (e.currentTarget as HTMLImageElement).src = '/img/app-icon-64.png';
             }}
-            className="w-9 h-9 rounded-[3px] border border-[#3a3f4d] bg-[#0e0f12] shrink-0 shadow"
+            className="w-9 h-9 rounded-[3px] border border-[#30538f] bg-[#050b1a] shrink-0 shadow"
             style={{ imageRendering: 'pixelated' }}
           />
           <div className="min-w-0 flex-1">
             <div className="text-sm font-bold text-white truncate group-hover:text-[#f5c542] transition">
               {account ? account.username : 'Iniciar sesión'}
             </div>
-            <div className="text-[11px] font-medium text-[#9ca3af] truncate">
+            <div className="text-[11px] font-medium text-[#8ea5cc] truncate">
               {account
                 ? account.kind === 'microsoft'
                   ? 'Cuenta Microsoft'
@@ -67,21 +67,21 @@ export function Sidebar({ tab, onSelect, account, updateAvailable }: Props) {
                 onClick={() => onSelect(item.id)}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-[3px] text-[13px] font-bold transition relative cursor-pointer ${
                   active
-                    ? 'bg-[#222630] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
-                    : 'text-[#9ca3af] hover:bg-[#1b1e26] hover:text-[#e5e7eb]'
+                    ? 'bg-[#13294f] text-white shadow-[inset_0_0_0_1px_#2d5291]'
+                    : 'text-[#9bb0d4] hover:bg-[#0e2040] hover:text-white'
                 }`}
               >
                 {active && (
-                  <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] bg-[#3c8527]" />
+                  <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] bg-[#f5c542]" />
                 )}
                 <Icon
                   className={`w-4 h-4 shrink-0 ${
-                    active ? 'text-[#5eb344]' : 'text-[#7b8394]'
+                    active ? 'text-[#f5c542]' : 'text-[#6c86b5]'
                   }`}
                 />
                 <span>{item.label}</span>
                 {item.id === 'play' && updateAvailable && (
-                  <span className="ml-auto text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded-[2px] bg-[#f5c542] text-[#1f1402]">
+                  <span className="ml-auto text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded-[2px] bg-[#f5c542] text-[#211502]">
                     Nuevo
                   </span>
                 )}
@@ -92,18 +92,18 @@ export function Sidebar({ tab, onSelect, account, updateAvailable }: Props) {
       </div>
 
       {/* Bottom CalvosCraft Emblem Footer */}
-      <div className="p-3.5 border-t border-[#242730] bg-[#111317]">
+      <div className="p-3.5 border-t border-[#1c3561] bg-[#060f20]">
         <div className="flex items-center gap-2.5">
           <img
             src="/img/app-icon-64.png"
-            alt="Calvos Inc."
-            className="w-8 h-8 rounded-[3px] border border-[#3a3f4d] shrink-0"
+            alt="CalvosCraft"
+            className="w-8 h-8 rounded-[3px] border border-[#2d5291] shrink-0"
           />
           <div className="min-w-0">
-            <div className="text-xs font-extrabold text-[#e5e7eb] tracking-tight truncate">
-              calvos.gg
+            <div className="text-xs font-extrabold text-[#f5c542] tracking-tight truncate">
+              CalvosCraft
             </div>
-            <div className="text-[10px] text-[#7b8394] truncate">
+            <div className="text-[10px] text-[#7c94bf] truncate">
               Alojado por Nubimio.com
             </div>
           </div>
