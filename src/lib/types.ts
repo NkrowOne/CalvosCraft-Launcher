@@ -45,13 +45,17 @@ export interface LauncherSettings {
   height: number;
   fullscreen: boolean;
   auto_connect: boolean;
-  close_on_launch: boolean;
+  reopen_after_game: boolean;
   java_path_override: string | null;
   jvm_args: string;
   music_enabled: boolean;
   music_volume: number;
-  music_pause_on_game: boolean;
   animated_background: boolean;
+}
+
+export interface GameState {
+  running: boolean;
+  crashed: boolean;
 }
 
 export interface SystemInfo {

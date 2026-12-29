@@ -82,7 +82,7 @@ struct LaunchSessionPayload {
     skin_variant: String,
 }
 
-fn launch_session_path(game_dir: &Path) -> PathBuf {
+pub fn launch_session_path(game_dir: &Path) -> PathBuf {
     game_dir.join(".calvoscraft-launcher").join("launch-session.json")
 }
 

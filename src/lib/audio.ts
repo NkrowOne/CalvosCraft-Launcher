@@ -77,8 +77,8 @@ class LauncherMusicPlayer {
     this.syncPlayback();
   }
 
-  setGameRunning(running: boolean, pauseOnGame: boolean) {
-    this.pausedByGame = running && pauseOnGame;
+  setGameRunning(running: boolean) {
+    this.pausedByGame = running;
     this.syncPlayback();
   }
 

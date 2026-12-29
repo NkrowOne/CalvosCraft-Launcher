@@ -74,6 +74,7 @@ jobs:
             - Textos más grandes y con más contraste, también en ventanas pequeñas
             - Contraseñas y sesiones cifradas con una clave propia de cada equipo
             - Descargas comprobadas y repetidas si se cortan; si la web no responde, se juega con la versión instalada
+            - El launcher se cierra al abrir el juego y vuelve al salir; se puede desactivar en Ajustes
             - «Carpeta» abre la carpeta del juego
 
             ## CalvosCraft Launcher

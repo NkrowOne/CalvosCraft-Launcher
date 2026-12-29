@@ -115,12 +115,12 @@ pub struct LauncherSettings {
     pub height: u32,
     pub fullscreen: bool,
     pub auto_connect: bool,
-    pub close_on_launch: bool,
+    /// The launcher always closes with the game open. This is about when the game ends.
+    pub reopen_after_game: bool,
     pub java_path_override: Option<String>,
     pub jvm_args: String,
     pub music_enabled: bool,
     pub music_volume: u8,
-    pub music_pause_on_game: bool,
     pub animated_background: bool,
 }
 
@@ -132,12 +132,11 @@ impl Default for LauncherSettings {
             height: 720,
             fullscreen: false,
             auto_connect: true,
-            close_on_launch: false,
+            reopen_after_game: true,
             java_path_override: None,
             jvm_args: "-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20".to_string(),
             music_enabled: true,
             music_volume: 30,
-            music_pause_on_game: true,
             animated_background: true,
         }
     }
