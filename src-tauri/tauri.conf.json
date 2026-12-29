@@ -46,10 +46,16 @@
         "installMode": "currentUser",
         "installerIcon": "icons/icon.ico",
         "sidebarImage": "icons/nsis-sidebar.bmp",
-        "headerImage": "icons/nsis-header.bmp"
+        "headerImage": "icons/nsis-header.bmp",
+        "uninstallerIcon": "icons/icon.ico",
+        "installerHooks": "instalador/aspecto.nsh",
+        "customLanguageFiles": {
+          "Spanish": "instalador/Spanish.nsh"
+        }
       }
     },
     "publisher": "Calvos Inc.",
+    "copyright": "© Calvos Inc.",
     "shortDescription": "Launcher oficial de CalvosCraft (calvos.gg)",
     "longDescription": "Actualización automática del modpack, cuentas Microsoft y CalvosCraft, gestión de skins 3D, shaders y mods opcionales para CalvosCraft."
   }
