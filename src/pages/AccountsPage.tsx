@@ -22,6 +22,7 @@ interface Props {
 export function AccountsPage({ snapshot, onUpdate }: Props) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [passwordConfirm, setPasswordConfirm] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -43,16 +44,23 @@ export function AccountsPage({ snapshot, onUpdate }: Props) {
     e.preventDefault();
     setError(null);
     setNotice(null);
+    if (password.length < 4) {
+      setError('Escribe una contraseña de al menos 4 caracteres para crear y sincronizar tu cuenta en CalvosCraft.');
+      return;
+    }
+    if (password !== passwordConfirm) {
+      setError('Las dos contraseñas no coinciden.');
+      return;
+    }
     setBusy(true);
     try {
-      const next = await api.addCalvosAccount(username.trim(), password || null);
+      const next = await api.addCalvosAccount(username.trim(), password);
       onUpdate(next);
       setUsername('');
       setPassword('');
+      setPasswordConfirm('');
       setNotice(
-        password
-          ? 'Cuenta CalvosCraft guardada. Entrarás directo al servidor sin escribir /login.'
-          : 'Cuenta CalvosCraft guardada.',
+        '¡Cuenta CalvosCraft creada! Al pulsar Jugar se registrará/sincronizará automáticamente en minecraft.calvos.gg sin pedir /register ni /login.',
       );
     } catch (err) {
       setError(String(err));
@@ -219,9 +227,11 @@ export function AccountsPage({ snapshot, onUpdate }: Props) {
             <div className="inline-flex items-center gap-1.5 text-[#f5c542] text-[11px] font-extrabold uppercase tracking-wider">
               <KeyRound className="w-3.5 h-3.5" /> Sin cuenta de Microsoft
             </div>
-            <h2 className="font-display text-lg font-bold text-white">Cuenta CalvosCraft</h2>
+            <h2 className="font-display text-lg font-bold text-white">Crear cuenta en CalvosCraft</h2>
             <p className="text-xs text-[#92a8cf]">
-              Se guarda cifrada en tu PC para entrar automáticamente sin escribir <code className="text-[#f5c542]">/login</code>.
+              Si no tienes Microsoft, crea aquí tu cuenta una sola vez. Al entrar se registra y sincroniza sola en{' '}
+              <strong className="text-white">minecraft.calvos.gg</strong> sin pedir{' '}
+              <code className="text-[#f5c542]">/register</code> ni <code className="text-[#f5c542]">/login</code>.
             </p>
 
             <div className="space-y-2 pt-1">
@@ -233,27 +243,40 @@ export function AccountsPage({ snapshot, onUpdate }: Props) {
                 placeholder="Tu nombre en el juego (ej. CalvoPro)"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-[3px] bg-[#050b1a] border border-[#24406f] focus:border-[#f5c542] focus:outline-none text-xs text-white placeholder-[#6b7280]"
+                className="w-full px-3.5 py-2 rounded-[3px] bg-[#050b1a] border border-[#24406f] focus:border-[#f5c542] focus:outline-none text-xs text-white placeholder-[#6b7280]"
               />
-              <input
-                type="password"
-                minLength={4}
-                maxLength={64}
-                placeholder="Contraseña para auto-login (mín. 4 caracteres)"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-[3px] bg-[#050b1a] border border-[#24406f] focus:border-[#f5c542] focus:outline-none text-xs text-white placeholder-[#6b7280]"
-              />
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="password"
+                  required
+                  minLength={4}
+                  maxLength={64}
+                  placeholder="Contraseña (mín. 4)"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full px-3 py-2 rounded-[3px] bg-[#050b1a] border border-[#24406f] focus:border-[#f5c542] focus:outline-none text-xs text-white placeholder-[#6b7280]"
+                />
+                <input
+                  type="password"
+                  required
+                  minLength={4}
+                  maxLength={64}
+                  placeholder="Repite la contraseña"
+                  value={passwordConfirm}
+                  onChange={(e) => setPasswordConfirm(e.target.value)}
+                  className="w-full px-3 py-2 rounded-[3px] bg-[#050b1a] border border-[#24406f] focus:border-[#f5c542] focus:outline-none text-xs text-white placeholder-[#6b7280]"
+                />
+              </div>
             </div>
           </div>
 
           <button
             type="submit"
-            disabled={busy || username.trim().length < 3}
+            disabled={busy || username.trim().length < 3 || password.length < 4}
             className="btn-oro w-full py-3 rounded-[3px] font-bold text-xs uppercase tracking-wide flex items-center justify-center gap-2 cursor-pointer"
           >
             <UserPlus className="w-4 h-4" />
-            <span>Guardar y usar esta cuenta</span>
+            <span>Crear y sincronizar cuenta</span>
           </button>
         </form>
       </div>

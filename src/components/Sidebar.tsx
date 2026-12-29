@@ -1,4 +1,4 @@
-import { Play, User, Shirt, Layers, Settings } from 'lucide-react';
+import { Play, User, Shirt, Layers, Settings, FolderOpen } from 'lucide-react';
 import type { NavTab, PublicAccount } from '../lib/types';
 
 interface Props {
@@ -6,6 +6,7 @@ interface Props {
   onSelect: (t: NavTab) => void;
   account: PublicAccount | null;
   updateAvailable: boolean;
+  onOpenGameFolder: () => void;
 }
 
 const NAV_ITEMS: { id: NavTab; label: string; icon: typeof Play }[] = [
@@ -16,7 +17,13 @@ const NAV_ITEMS: { id: NavTab; label: string; icon: typeof Play }[] = [
   { id: 'settings', label: 'Ajustes', icon: Settings },
 ];
 
-export function Sidebar({ tab, onSelect, account, updateAvailable }: Props) {
+export function Sidebar({
+  tab,
+  onSelect,
+  account,
+  updateAvailable,
+  onOpenGameFolder,
+}: Props) {
   const avatarUrl = account
     ? `https://mc-heads.net/avatar/${encodeURIComponent(
         account.skin.mojang_nick || account.username,
@@ -49,7 +56,7 @@ export function Sidebar({ tab, onSelect, account, updateAvailable }: Props) {
                 ? account.kind === 'microsoft'
                   ? 'Cuenta Microsoft'
                   : account.has_password
-                  ? 'CalvosCraft · Auto-login'
+                  ? 'CalvosCraft · Sincronizada'
                   : 'Cuenta CalvosCraft'
                 : 'Pulsa para entrar'}
             </div>
@@ -91,20 +98,33 @@ export function Sidebar({ tab, onSelect, account, updateAvailable }: Props) {
         </nav>
       </div>
 
-      {/* Bottom CalvosCraft Emblem Footer */}
-      <div className="p-3.5 border-t border-[#1c3561] bg-[#060f20]">
-        <div className="flex items-center gap-2.5">
-          <img
-            src="/img/app-icon-64.png"
-            alt="CalvosCraft"
-            className="w-8 h-8 rounded-[3px] border border-[#2d5291] shrink-0"
-          />
-          <div className="min-w-0">
-            <div className="text-xs font-extrabold text-[#f5c542] tracking-tight truncate">
-              CalvosCraft
-            </div>
-            <div className="text-[10px] text-[#7c94bf] truncate">
-              Alojado por Nubimio.com
+      {/* Bottom Quick Folder Button + CalvosCraft Emblem Footer */}
+      <div>
+        <div className="px-2.5 pb-2.5">
+          <button
+            onClick={onOpenGameFolder}
+            title="Abrir la carpeta de archivos del juego (mods, shaders, capturas...)"
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-[3px] bg-[#0c1d3a] hover:bg-[#13294f] border border-[#24406f] hover:border-[#3f96e8] text-xs font-bold text-[#c7d7f0] hover:text-white transition cursor-pointer"
+          >
+            <FolderOpen className="w-4 h-4 text-[#f5c542] shrink-0" />
+            <span>Archivos del juego</span>
+          </button>
+        </div>
+
+        <div className="p-3.5 border-t border-[#1c3561] bg-[#060f20]">
+          <div className="flex items-center gap-2.5">
+            <img
+              src="/img/app-icon-64.png"
+              alt="CalvosCraft"
+              className="w-8 h-8 rounded-[3px] border border-[#2d5291] shrink-0"
+            />
+            <div className="min-w-0">
+              <div className="text-xs font-extrabold text-[#f5c542] tracking-tight truncate">
+                CalvosCraft
+              </div>
+              <div className="text-[10px] text-[#7c94bf] truncate">
+                Alojado por Nubimio.com
+              </div>
             </div>
           </div>
         </div>

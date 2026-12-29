@@ -1,8 +1,11 @@
 /**
  * Motor de música del launcher de CalvosCraft.
- * Carga `/audio/theme.m4a` (AAC-LC 112 kbps normalizado a -16 LUFS, compatible con Windows/macOS/Linux)
- * en bucle, con volumen máximo suavizado al 80% por defecto y fade-in al abrir.
+ * Carga `/audio/theme.m4a` (AAC-LC 112 kbps normalizado a -16 LUFS) en bucle,
+ * volumen inicial al 80% y fade-in / fade-out cortos de exactamente 0,6 s (600 ms)
+ * al iniciar, pausar, silenciar o detener.
  */
+const FADE_MS = 600;
+
 class LauncherMusicPlayer {
   private audio: HTMLAudioElement | null = null;
   private enabled = true;
@@ -39,18 +42,17 @@ class LauncherMusicPlayer {
   }
 
   private effectiveVolume(): number {
-    // 80% por defecto => nivel ambiental equilibrado sobre pista normalizada a -16 LUFS
     return Math.max(0, Math.min(1, (this.volume / 100) * 0.8));
   }
 
-  private fadeTo(target: number, durationMs = 600, pauseAtZero = false) {
+  private fadeTo(target: number, durationMs = FADE_MS, pauseAtZero = false) {
     if (!this.audio) return;
     if (this.fadeTimer) {
       window.clearInterval(this.fadeTimer);
       this.fadeTimer = null;
     }
     const start = this.audio.volume;
-    const steps = 15;
+    const steps = 20;
     const stepMs = Math.max(16, Math.round(durationMs / steps));
     let current = 0;
 
@@ -80,6 +82,11 @@ class LauncherMusicPlayer {
     this.syncPlayback();
   }
 
+  stop() {
+    if (!this.audio || this.audio.paused) return;
+    this.fadeTo(0, FADE_MS, true);
+  }
+
   isPlaying(): boolean {
     return Boolean(this.audio && !this.audio.paused && this.enabled && !this.pausedByGame);
   }
@@ -96,15 +103,15 @@ class LauncherMusicPlayer {
         this.audio.volume = 0;
         this.audio
           .play()
-          .then(() => this.fadeTo(target, 700, false))
+          .then(() => this.fadeTo(target, FADE_MS, false))
           .catch(() => {
             // Esperará al primer clic si el webview bloquea autoplay
           });
       } else {
-        this.fadeTo(target, 250, false);
+        this.fadeTo(target, FADE_MS, false);
       }
     } else if (!this.audio.paused) {
-      this.fadeTo(0, 350, true);
+      this.fadeTo(0, FADE_MS, true);
     }
   }
 }

@@ -9,6 +9,7 @@ import {
   Compass,
   Mic,
   Gift,
+  FolderOpen,
 } from 'lucide-react';
 import type {
   LaunchProgress,
@@ -32,6 +33,7 @@ interface Props {
   onLaunch: (forceRepair?: boolean) => void;
   onNavigate: (tab: NavTab) => void;
   onToggleAutoConnect: () => void;
+  onOpenGameFolder: () => void;
 }
 
 /** Auténtico medidor de señal de 5 barras de Minecraft multijugador */
@@ -109,6 +111,7 @@ export function PlayPage({
   onLaunch,
   onNavigate,
   onToggleAutoConnect,
+  onOpenGameFolder,
 }: Props) {
   const [heroSrc, setHeroSrc] = useState('/img/hero-calvoscraft.png');
 
@@ -320,29 +323,39 @@ export function PlayPage({
 
       {/* Iconic Mojang-Style Bottom Play Dock in CalvosCraft Midnight Blue */}
       <div className="h-20 bg-[#071226] border-t border-[#1e3969] px-6 flex items-center justify-between gap-4 shrink-0 relative z-20">
-        {/* Left: Active Modpack & Shader */}
-        <button
-          onClick={() => onNavigate('addons')}
-          className="flex items-center gap-3 px-3 py-1.5 rounded-[3px] hover:bg-[#102447] border border-transparent hover:border-[#2d5291] transition text-left cursor-pointer max-w-[260px]"
-        >
-          <img
-            src="/img/app-icon-64.png"
-            alt="Modpack"
-            className="w-10 h-10 rounded-[3px] border border-[#2d5291] shrink-0"
-          />
-          <div className="min-w-0">
-            <div className="text-xs font-extrabold text-white flex items-center gap-1.5">
-              <span>Modpack v{modpack?.installed_version || modpack?.latest_version || '1.0.0'}</span>
-              <ChevronRight className="w-3.5 h-3.5 text-[#6ceaff]" />
+        {/* Left: Active Modpack & Shader + Quick Game Folder Button */}
+        <div className="flex items-center gap-1.5">
+          <button
+            onClick={() => onNavigate('addons')}
+            className="flex items-center gap-3 px-3 py-1.5 rounded-[3px] hover:bg-[#102447] border border-transparent hover:border-[#2d5291] transition text-left cursor-pointer max-w-[235px]"
+          >
+            <img
+              src="/img/app-icon-64.png"
+              alt="Modpack"
+              className="w-10 h-10 rounded-[3px] border border-[#2d5291] shrink-0"
+            />
+            <div className="min-w-0">
+              <div className="text-xs font-extrabold text-white flex items-center gap-1.5">
+                <span>Modpack v{modpack?.installed_version || modpack?.latest_version || '1.0.0'}</span>
+                <ChevronRight className="w-3.5 h-3.5 text-[#6ceaff]" />
+              </div>
+              <div className="text-[11px] text-[#8ea5cc] truncate flex items-center gap-1 mt-0.5">
+                <Sparkles className="w-3 h-3 text-[#f5c542] shrink-0" />
+                <span className="truncate">
+                  {activeShader ? activeShader.replace(/\.zip$/i, '') : 'Sin shaders activos'}
+                </span>
+              </div>
             </div>
-            <div className="text-[11px] text-[#8ea5cc] truncate flex items-center gap-1 mt-0.5">
-              <Sparkles className="w-3 h-3 text-[#f5c542] shrink-0" />
-              <span className="truncate">
-                {activeShader ? activeShader.replace(/\.zip$/i, '') : 'Sin shaders activos'}
-              </span>
-            </div>
-          </div>
-        </button>
+          </button>
+
+          <button
+            onClick={onOpenGameFolder}
+            title="Abrir carpeta de archivos del juego"
+            className="p-2.5 rounded-[3px] bg-[#0c1d3a] hover:bg-[#13294f] border border-[#24406f] hover:border-[#f5c542] text-[#f5c542] transition cursor-pointer shrink-0"
+          >
+            <FolderOpen className="w-4 h-4" />
+          </button>
+        </div>
 
         {/* Center: Signature Protruding Mojang Emerald JUGAR Button */}
         <div className="-mt-6">

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { listen } from '@tauri-apps/api/event';
+import { openPath } from '@tauri-apps/plugin-opener';
 import { Sidebar } from './components/Sidebar';
 import { Titlebar } from './components/Titlebar';
 import { PlayPage } from './pages/PlayPage';
@@ -126,6 +127,12 @@ export default function App() {
     await handleSaveSettings({ ...settings, music_enabled: !settings.music_enabled });
   };
 
+  const handleOpenGameFolder = () => {
+    if (sysInfo?.game_dir) {
+      openPath(sysInfo.game_dir).catch(() => {});
+    }
+  };
+
   return (
     <div className="h-screen w-screen flex flex-col bg-[#060d1f] text-[#e9ecf5] overflow-hidden">
       <Titlebar
@@ -140,6 +147,7 @@ export default function App() {
           onSelect={setTab}
           account={activeAccount}
           updateAvailable={Boolean(modpack?.update_available)}
+          onOpenGameFolder={handleOpenGameFolder}
         />
 
         <main className="flex-1 min-w-0 bg-[#060d1f] relative overflow-hidden">
@@ -157,6 +165,7 @@ export default function App() {
               onLaunch={handleLaunch}
               onNavigate={setTab}
               onToggleAutoConnect={handleToggleAutoConnect}
+              onOpenGameFolder={handleOpenGameFolder}
             />
           )}
 
