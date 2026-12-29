@@ -96,17 +96,59 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Upload unsigned Windows artifacts for SignPath Foundation
+      - name: Upload unsigned Windows artifacts for signing
         if: matrix.platform == 'windows-latest' && startsWith(github.ref, 'refs/tags/v')
         uses: actions/upload-artifact@v4
         with:
           name: windows-unsigned
           path: signpath-input/*.exe
 
+  sign-windows-azure:
+    name: Sign Windows Executables (Azure Artifact Signing)
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') && secrets.AZURE_CLIENT_ID != ''
+    runs-on: windows-latest
+    steps:
+      - name: Download unsigned Windows executables
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-unsigned
+          path: unsigned
+
+      - name: Sign executables with Azure Artifact Signing
+        uses: azure/artifact-signing-action@v2
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ secrets.AZURE_SIGNING_PROFILE }}
+          files-folder: unsigned
+          files-folder-filter: '*.exe'
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+
+      - name: Publish Azure-signed Windows installer & portable ZIP to GitHub Release
+        shell: pwsh
+        run: |
+          $SignedSetup = Get-ChildItem "unsigned/*setup.exe" | Select-Object -First 1
+          $SignedApp = Get-ChildItem "unsigned/calvoscraft-launcher.exe" | Select-Object -First 1
+          if ($SignedSetup) {
+            gh release upload "${{ github.ref_name }}" $SignedSetup.FullName --clobber
+          }
+          if ($SignedApp) {
+            Compress-Archive -Path $SignedApp.FullName -DestinationPath "CalvosCraft-Launcher-Windows-Portable.zip" -Force
+            gh release upload "${{ github.ref_name }}" "CalvosCraft-Launcher-Windows-Portable.zip" --clobber
+          }
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   sign-windows:
     name: Sign Windows Executables (SignPath Foundation)
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v') && secrets.SIGNPATH_API_TOKEN != ''
+    if: startsWith(github.ref, 'refs/tags/v') && secrets.SIGNPATH_API_TOKEN != '' && secrets.AZURE_CLIENT_ID == ''
     runs-on: windows-latest
     steps:
       - name: Submit signing request to SignPath.io
