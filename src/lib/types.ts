@@ -39,6 +39,8 @@ export interface ServerStatus {
   sample_players: string[];
 }
 
+export type UpdateChannel = 'stable' | 'beta';
+
 export interface LauncherSettings {
   ram_mb: number;
   width: number;
@@ -51,6 +53,7 @@ export interface LauncherSettings {
   music_enabled: boolean;
   music_volume: number;
   animated_background: boolean;
+  update_channel: UpdateChannel;
 }
 
 export interface GameState {
@@ -128,5 +131,8 @@ export interface UpdaterProgress {
   version: string;
   percent: number;
 }
+
+/** «latest»: no hay ninguna más nueva */
+export type UpdateCheck = 'idle' | 'checking' | 'latest' | 'failed';
 
 export type NavTab = 'play' | 'accounts' | 'skin' | 'addons' | 'settings';

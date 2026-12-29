@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { Check, ChevronDown, Copy, FolderOpen, Wrench } from 'lucide-react';
-import { PageHeader, Switch } from '../components/ui';
-import type { LauncherSettings, ModpackStatus, SystemInfo } from '../lib/types';
+import { openUrl } from '@tauri-apps/plugin-opener';
+import { Check, ChevronDown, Copy, ExternalLink, FolderOpen, Loader2, RefreshCw, Wrench } from 'lucide-react';
+import { NubimioLogo } from '../components/NubimioLogo';
+import { CopyAddress, PageHeader, Segmented, Switch } from '../components/ui';
+import type { LauncherSettings, ModpackStatus, SystemInfo, UpdateChannel, UpdateCheck } from '../lib/types';
 
 interface Props {
   settings: LauncherSettings;
@@ -10,7 +12,13 @@ interface Props {
   logs: string[];
   busy: boolean;
   showLogs: boolean;
+  updateCheck: UpdateCheck;
+  /** La versión nueva que se ha encontrado */
+  updateVersion: string | null;
+  updateReady: boolean;
   onSave: (s: LauncherSettings) => void;
+  onChangeChannel: (c: UpdateChannel) => void;
+  onCheckUpdates: () => void;
   onRepairModpack: () => void;
   onOpenGameFolder: () => void;
 }
@@ -24,6 +32,13 @@ const RESOLUTIONS = [
 
 const gb = (mb: number) => `${(mb / 1024).toLocaleString('es-ES', { maximumFractionDigits: 1 })} GB`;
 
+const NUBIMIO = 'https://www.nubimio.com';
+
+const CHANNELS: Record<UpdateChannel, string> = {
+  stable: 'Versiones probadas y recomendadas para jugar.',
+  beta: 'Versiones de prueba con novedades anticipadas. Pueden contener errores.',
+};
+
 export function SettingsPage({
   settings,
   sysInfo,
@@ -31,16 +46,30 @@ export function SettingsPage({
   logs,
   busy,
   showLogs,
+  updateCheck,
+  updateVersion,
+  updateReady,
   onSave,
+  onChangeChannel,
+  onCheckUpdates,
   onRepairModpack,
   onOpenGameFolder,
 }: Props) {
   const [copied, setCopied] = useState(false);
+  const [failedAddress, setFailedAddress] = useState<string | null>(null);
   const change = (part: Partial<LauncherSettings>) => onSave({ ...settings, ...part });
 
   const maxRam = Math.min(16384, Math.max(4096, Math.floor(((sysInfo?.total_ram_mb || 8192) * 0.75) / 512) * 512));
   const goodRam = sysInfo?.recommended_ram_mb || 4096;
   const resolution = `${settings.width}x${settings.height}`;
+
+  const beta = sysInfo?.launcher_version.includes('-beta') ?? false;
+  let updateText = `Tienes la versión ${sysInfo?.launcher_version || '…'}.`;
+  if (updateCheck === 'checking') updateText = 'Buscando actualizaciones…';
+  else if (updateCheck === 'failed') updateText = 'No se han podido comprobar las actualizaciones. Inténtalo de nuevo.';
+  else if (updateVersion) updateText = updateReady ? `La versión ${updateVersion} está lista para instalarse.` : `Descargando la versión ${updateVersion}…`;
+  else if (beta && settings.update_channel === 'stable') updateText = 'Conservarás la versión beta actual hasta que se publique la próxima estable.';
+  else if (updateCheck === 'latest') updateText = `Tienes la última versión: ${sysInfo?.launcher_version || '…'}.`;
 
   const handleCopy = () =>
     navigator.clipboard.writeText(logs.join('\n')).then(
@@ -148,6 +177,30 @@ export function SettingsPage({
           </div>
         </div>
 
+        <section className="panel px-6 py-5 flex items-center justify-between gap-6">
+          <div className="min-w-0">
+            <h2 className="font-display text-xl font-extrabold">Actualizaciones</h2>
+            <p className="text-sm mt-1.5">{CHANNELS[settings.update_channel]}</p>
+            <p className="text-[13px] text-suave mt-0.5" role="status">
+              {updateText}
+            </p>
+          </div>
+          <div className="flex items-center gap-3 shrink-0">
+            <Segmented
+              label="Canal de actualizaciones"
+              value={settings.update_channel}
+              onChange={onChangeChannel}
+              options={[
+                { id: 'stable', label: 'Estable' },
+                { id: 'beta', label: 'Beta' },
+              ]}
+            />
+            <button onClick={onCheckUpdates} disabled={updateCheck === 'checking' || (updateVersion !== null && !updateReady && updateCheck !== 'failed')} className="boton">
+              {updateCheck === 'checking' ? <Loader2 className="w-4.5 h-4.5 animate-spin" /> : <RefreshCw className="w-4.5 h-4.5" />} Buscar
+            </button>
+          </div>
+        </section>
+
         <details open={showLogs} className="panel group">
           <summary className="flex items-center justify-between gap-4 px-6 py-4 cursor-pointer list-none text-sm font-bold rounded-[14px]">
             Registro del juego
@@ -164,11 +217,43 @@ export function SettingsPage({
           </div>
         </details>
 
-        <p className="text-[13px] text-claro text-center select-text">
-          Launcher {sysInfo?.launcher_version || '…'} · Modpack {modpack?.installed_version || 'sin instalar'} · Minecraft {modpack?.minecraft || '26.3'} · Fabric{' '}
-          {modpack?.fabric_loader || '0.20.1'} · Alojado por Nubimio.com
-        </p>
+        <footer className="panel px-6 py-5 flex items-center justify-between gap-8">
+          <div className="min-w-0">
+            <p className="text-[13px] font-bold text-suave">Desarrollado y alojado por</p>
+            <button
+              onClick={() => openUrl(NUBIMIO).catch(() => setFailedAddress(NUBIMIO))}
+              title="Abrir nubimio.com"
+              aria-label="Nubimio: abrir nubimio.com"
+              className="group mt-2.5 flex items-center gap-3 rounded-md"
+            >
+              <NubimioLogo className="h-7 w-auto" />
+              <ExternalLink aria-hidden className="w-4 h-4 text-suave transition group-hover:text-white" />
+            </button>
+          </div>
+          <dl className="grid grid-cols-[auto_auto] gap-x-4 gap-y-0.5 text-[13px] select-text shrink-0">
+            {[
+              ['Launcher', sysInfo?.launcher_version || '…'],
+              ['Modpack', modpack?.installed_version || 'Sin instalar'],
+              ['Minecraft', modpack?.minecraft || '26.3'],
+              ['Fabric', modpack?.fabric_loader || '0.20.1'],
+            ].map(([name, version]) => (
+              <div key={name} className="contents">
+                <dt className="text-suave">{name}</dt>
+                <dd className="font-bold tabular-nums text-right">{version}</dd>
+              </div>
+            ))}
+          </dl>
+        </footer>
       </div>
+
+      {failedAddress && (
+        <CopyAddress
+          title="No se ha podido abrir la página"
+          text="Copia la dirección y pégala en tu navegador."
+          address={failedAddress}
+          onClose={() => setFailedAddress(null)}
+        />
+      )}
     </div>
   );
 }

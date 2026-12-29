@@ -29,6 +29,21 @@ irm https://raw.githubusercontent.com/NkrowOne/CalvosCraft-Launcher/main/install
 
 También tienes el instalador `.exe` (NSIS por usuario), portable `.zip`, `.dmg` para macOS y `.AppImage` / `.deb` para Linux en [Releases](https://github.com/NkrowOne/CalvosCraft-Launcher/releases).
 
+## Canales de actualización
+
+En **Ajustes > Actualizaciones** se elige qué versiones recibe el launcher:
+
+- **Estable**: la última versión publicada para todos.
+- **Beta**: la más alta de todas, sea de prueba o estable. Al volver a **Estable** se conserva la beta instalada hasta que se publique una versión estable posterior.
+
+Para publicar una beta:
+
+1. Pon la versión, por ejemplo `1.2.0-beta.1`, en `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` y `package.json`, y actualiza los archivos `.lock`.
+2. En GitHub, abre **Releases > Draft a new release**, crea la etiqueta `v1.2.0-beta.1` y marca **Set as a pre-release**.
+3. Al publicarla, GitHub compila los archivos y los añade. Las etiquetas con guion nunca llegan al canal estable.
+
+Las siguientes pruebas son `-beta.2`, `-beta.3`, etc. La versión definitiva es `v1.2.0`, y la reciben también quienes usan la beta.
+
 ## Identificador de Microsoft
 
 Para el inicio de sesión con Microsoft, el launcher necesita un identificador propio. Mientras no exista, usa el de otro launcher (PollyMC), que puede dejar de funcionar en cualquier momento.
