@@ -109,7 +109,8 @@ jobs:
             - Calidad gráfica en un clic: Rendimiento, Equilibrado o Alta calidad, en Ajustes. «Alta calidad» descarga y activa los shaders BSL
             - Novedades del servidor y del launcher en la portada
             - Si el juego falla, el launcher explica la causa probable y cómo resolverla
-            - Portada: nuevo paisaje «Barrio», que sustituye a «Parcelas», y logotipo de Calvos en el menú
+            - Al pulsar «Jugar», una animación acompaña la apertura del juego, con el avance real y consejos
+            - Portada: es de día o de noche según la hora del ordenador, con los paisajes nuevos «Barrio» y «Noria», y el logotipo de Calvos en el menú
             - Segundo tema musical, que se alterna con el primero
             - Mac: el launcher ya se puede abrir en los Mac con procesador Apple. La primera vez, macOS pide permiso en **Ajustes del Sistema > Privacidad y seguridad > «Abrir igualmente»**
             - Al cerrar el juego ya no aparece por error el aviso de cierre inesperado
