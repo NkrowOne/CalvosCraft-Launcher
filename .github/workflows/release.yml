@@ -111,7 +111,7 @@ jobs:
             - Si el juego falla, el launcher explica la causa probable y cómo resolverla
             - Al pulsar «Jugar», una animación acompaña la apertura del juego, con el avance real y consejos
             - Portada: es de día o de noche según la hora del ordenador, con los paisajes nuevos «Barrio» y «Noria», y el logotipo de Calvos en el menú
-            - Segundo tema musical, que se alterna con el primero
+            - Tres temas musicales nuevos, que se turnan con el primero
             - Mac: el launcher ya se puede abrir en los Mac con procesador Apple. La primera vez, macOS pide permiso en **Ajustes del Sistema > Privacidad y seguridad > «Abrir igualmente»**
             - Al cerrar el juego ya no aparece por error el aviso de cierre inesperado
             - El registro del juego se muestra directamente al abrirlo
