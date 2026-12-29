@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAway } from '../lib/away';
 import { landscape, type Moment } from '../lib/daytime';
 import { TIPS, type Tip } from '../lib/tips';
@@ -72,6 +72,24 @@ function startingShot(): React.CSSProperties {
   } as React.CSSProperties;
 }
 
+/** El rótulo dentro del paisaje de la ciudad: su centro y su ancho, en proporción a la imagen. */
+const SIGN = { x: 0.5, y: 552 / 1050, width: 725 / 1680 };
+
+/** Lo que hay del rótulo del paisaje al logotipo, para que uno se convierta en el otro sin que se vean dos. */
+function landing(): React.CSSProperties {
+  const view = document.querySelector('.avance')?.getBoundingClientRect();
+  const stage = document.querySelector('.apertura')?.getBoundingClientRect();
+  const logo = document.querySelector<HTMLElement>('.rotulo');
+  if (!view || !stage || !logo) return {};
+  const [x, y] = [view.x + view.width * SIGN.x - stage.x, view.y + view.height * SIGN.y - stage.y];
+  return {
+    '--dx': `${stage.width / 2 - x}px`,
+    '--dy': `${stage.height * 0.4 - y}px`, // El 48 % de .rotulo, menos lo que sube
+    '--e': logo.offsetWidth / (view.width * SIGN.width),
+    '--origen': `${x}px ${y}px`,
+  } as React.CSSProperties;
+}
+
 /**
  * De pulsar «Jugar» a que aparece el juego: la portada se despeja y la cámara avanza hacia el rótulo de la ciudad.
  * Al final queda el logotipo sobre la ciudad en píxeles, que es como empieza la pantalla de carga del juego.
@@ -84,6 +102,7 @@ export function Opening({ progress, opening, animated, moment, leaving }: Props)
   const [duration] = useState(lastOpeningTime);
   const since = useRef(0);
   const ready = progress.stage === 'ready';
+  const last = useMemo(() => (ready ? landing() : {}), [ready]);
   const tip = useTip(!ready);
 
   useEffect(() => {
@@ -115,7 +134,7 @@ export function Opening({ progress, opening, animated, moment, leaving }: Props)
     .join(' ');
 
   return (
-    <section className={`apertura ${moment} ${state}`} aria-label="Apertura del juego">
+    <section className={`apertura ${moment} ${state}`} style={last} aria-label="Apertura del juego">
       <div aria-hidden className={`escena ${moment}`}>
         <img src={layer('cielo')} alt="" />
         <img src={layer('nubes')} alt="" className="nubes" />
@@ -133,7 +152,11 @@ export function Opening({ progress, opening, animated, moment, leaving }: Props)
 
       <div aria-hidden className="telon">
         {ready && <Motes />}
-        <div className="horizonte" />
+        <div className="horizonte">
+          <i className="lejos" />
+          <i className="noria" />
+          <i className="cerca" />
+        </div>
         <div className="rotulo">
           <img src="/img/logo.webp" alt="" />
           <div className="brillo">
