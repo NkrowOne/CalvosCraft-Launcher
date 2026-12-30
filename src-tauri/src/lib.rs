@@ -2,6 +2,8 @@ mod addons;
 mod auth;
 mod config;
 mod crash;
+#[cfg(windows)]
+mod front;
 mod game;
 mod hosts;
 mod interface;
@@ -794,7 +796,7 @@ static INSTALLING: AtomicBool = AtomicBool::new(false);
 
 #[tauri::command]
 async fn apply_launcher_update(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
-    let update = found_update(&state)?;
+    let update = updater::latest(&app, &state.http, found_update(&state)?).await;
     if update.inside {
         return interface::apply(&app, &update.version);
     }

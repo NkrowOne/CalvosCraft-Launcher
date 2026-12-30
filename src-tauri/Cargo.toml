@@ -1,6 +1,6 @@
 [package]
 name = "calvoscraft-launcher"
-version = "1.4.0"
+version = "1.4.3"
 description = "Launcher oficial de CalvosCraft (calvos.gg)"
 authors = ["Calvos Inc."]
 edition = "2021"
@@ -48,5 +48,7 @@ windows-sys = { version = "0.61", features = [
     "Win32_System_Registry",
     "Win32_System_SystemInformation",
     "Win32_System_Threading",
+    "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
 ] }

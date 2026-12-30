@@ -33,6 +33,9 @@ import type {
   UpdaterProgress,
 } from './lib/types';
 
+/** Lo que se considera «recién abierto»: con una conexión lenta, las novedades esperan a que se pidan. */
+const JUST_OPENED_MS = 20_000;
+
 export default function App() {
   const [tab, setTab] = useState<NavTab>('play');
   const moment = useMoment();
@@ -53,6 +56,7 @@ export default function App() {
   const [updateCheck, setUpdateCheck] = useState<UpdateCheck>('idle');
   const updateVersion = useRef<string | null>(null); // La que se ofrece: los avisos de otra se ignoran
   const checkNumber = useRef(0);
+  const touched = useRef(false); // Si ya se ha empezado a usar, no se cambia nada sin avisar
 
   const checkForUpdates = async () => {
     const mine = ++checkNumber.current;
@@ -64,12 +68,22 @@ export default function App() {
       setLauncherUpdate(info.update_available ? info : null);
       setUpdateProgress(null);
       setUpdateCheck(info.update_available ? 'idle' : 'latest');
-      if (info.update_available) await api.downloadLauncherUpdate();
+      if (!info.update_available) return;
+      await api.downloadLauncherUpdate();
+      // Recién abierto, las novedades se aplican solas: quien acaba de instalarlo no tiene que actualizar nada
+      const justOpened = mine === 1 && !touched.current && performance.now() < JUST_OPENED_MS;
+      if (info.inside && justOpened) await applyAlone();
     } catch {
       if (mine !== checkNumber.current) return;
       setUpdateProgress(null);
       setUpdateCheck('failed');
     }
+  };
+
+  const applyAlone = async () => {
+    setInstalling(true);
+    launcherMusic.stop();
+    await api.applyLauncherUpdate().catch(() => setInstalling(false)); // Siguen ofreciéndose arriba
   };
 
   const [launching, setLaunching] = useState(false);
@@ -87,6 +101,13 @@ export default function App() {
 
   const activeAccount =
     accounts.accounts.find((a) => a.id === accounts.active_account_id) || null;
+
+  useEffect(() => {
+    const touch = () => (touched.current = true);
+    const signs = ['pointerdown', 'keydown', 'wheel'] as const;
+    signs.forEach((sign) => window.addEventListener(sign, touch, { once: true, capture: true }));
+    return () => signs.forEach((sign) => window.removeEventListener(sign, touch, { capture: true }));
+  }, []);
 
   useEffect(() => {
     launcherMusic.init();
@@ -168,6 +189,7 @@ export default function App() {
       .then((game) => {
         setGameRunning(game.running);
         showEnd(game.crashed);
+        if (game.running || game.crashed) touched.current = true; // Si la página se cargara de nuevo, el aviso se perdería
       })
       .catch(() => {});
 
@@ -201,11 +223,11 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [covered]);
 
-  // Al verse el juego, el launcher se cierra solo a los 5 segundos. Si siguiera abierto, se vuelve a la portada
+  // Al verse el juego, el launcher se cierra solo a los 5 segundos, o a los 30 si la ventana del juego no aparece. Si siguiera abierto, se vuelve a la portada
   const ready = opening && progress?.stage === 'ready';
   useEffect(() => {
     if (!ready) return;
-    const timer = window.setTimeout(() => setOpening(false), 9000);
+    const timer = window.setTimeout(() => setOpening(false), 34_000);
     return () => window.clearTimeout(timer);
   }, [ready]);
 
