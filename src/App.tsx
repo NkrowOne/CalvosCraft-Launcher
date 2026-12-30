@@ -123,7 +123,8 @@ export default function App() {
     if (!isTauri) return stopTimers;
 
     const unlistenProgress = listen<LaunchProgress>('launch-progress', (ev) => {
-      setProgress(ev.payload);
+      // Si una descarga se repite, su avance vuelve a empezar: la barra espera en vez de retroceder
+      setProgress((prev) => ({ ...ev.payload, percent: Math.max(prev?.percent ?? 0, ev.payload.percent) }));
       // Aquí y no al terminar launchGame: si el juego se cierra al instante, esa respuesta llega después del cierre
       if (ev.payload.stage === 'running') {
         setGameRunning(true);

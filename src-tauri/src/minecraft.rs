@@ -106,6 +106,11 @@ fn maven_coords_to_path(name: &str) -> Option<String> {
     Some(format!("{group}/{artifact}/{version}/{artifact}-{version}{classifier}.jar"))
 }
 
+/// The mods and Java have already taken the bar up to 45 % (lib.rs), and the start begins at 96 %.
+fn overall(part: f32) -> f32 {
+    0.45 + part * 0.51
+}
+
 pub async fn prepare_and_launch(
     app: &AppHandle,
     client: &Client,
@@ -128,6 +133,8 @@ pub async fn prepare_and_launch(
         );
     };
 
+    let prepare = |stage: &str, message: &str, part: f32| emit(stage, message, overall(part));
+
     let mc_root = data_dir().join("minecraft");
     let libraries_dir = mc_root.join("libraries");
     let assets_dir = mc_root.join("assets");
@@ -138,7 +145,7 @@ pub async fn prepare_and_launch(
     }
 
     // 1. Fetch Mojang Version JSON
-    emit("minecraft", &format!("Preparando Minecraft {mc_version}…"), 0.05);
+    prepare("minecraft", &format!("Preparando Minecraft {mc_version}…"), 0.05);
     let version_json_path = versions_dir.join(format!("{mc_version}.json"));
     let version_json = match read_json(&version_json_path) {
         Some(json) => json,
@@ -162,7 +169,7 @@ pub async fn prepare_and_launch(
     };
 
     // 2. Fetch Fabric Loader Profile JSON
-    emit("fabric", &format!("Preparando Fabric {fabric_version}…"), 0.12);
+    prepare("fabric", &format!("Preparando Fabric {fabric_version}…"), 0.12);
     let fabric_json_path = versions_dir.join(format!("fabric-{mc_version}-{fabric_version}.json"));
     let fabric_json = match read_json(&fabric_json_path) {
         Some(json) => json,
@@ -174,7 +181,7 @@ pub async fn prepare_and_launch(
     };
 
     // 3. Download Client JAR
-    emit("minecraft", &format!("Descargando Minecraft {mc_version}…"), 0.18);
+    prepare("minecraft", &format!("Descargando Minecraft {mc_version}…"), 0.18);
     let client_jar = versions_dir.join(format!("{mc_version}.jar"));
     if let Some(dl) = version_json.pointer("/downloads/client") {
         let url = dl["url"].as_str().ok_or("Los datos de Minecraft no son válidos: falta la descarga")?;
@@ -237,10 +244,10 @@ pub async fn prepare_and_launch(
     classpath_entries.push(client_jar.clone());
 
     let total_libs = lib_downloads.len();
-    emit("libraries", &format!("Descargando bibliotecas (0/{total_libs})…"), 0.25);
+    prepare("libraries", &format!("Descargando bibliotecas (0/{total_libs})…"), 0.25);
     download_all(client, lib_downloads, 10, &|done| {
         if done % 5 == 0 || done == total_libs {
-            emit(
+            prepare(
                 "libraries",
                 &format!("Descargando bibliotecas ({done}/{total_libs})…"),
                 0.25 + (done as f32 / total_libs as f32) * 0.30,
@@ -280,10 +287,10 @@ pub async fn prepare_and_launch(
         }
         let total_assets = missing.len();
         if total_assets > 0 {
-            emit("assets", &format!("Descargando recursos (0/{total_assets})…"), 0.58);
+            prepare("assets", &format!("Descargando recursos (0/{total_assets})…"), 0.58);
             download_all(client, missing, 16, &|done| {
                 if done % 25 == 0 || done == total_assets {
-                    emit(
+                    prepare(
                         "assets",
                         &format!("Descargando recursos ({done}/{total_assets})…"),
                         0.58 + (done as f32 / total_assets as f32) * 0.35,
@@ -456,6 +463,12 @@ fn wait_until_open(child: &mut Child, ready: impl Fn()) -> Option<ExitStatus> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn preparing_minecraft_goes_on_from_java_and_ends_before_the_start() {
+        let steps = [0.05, 0.12, 0.18, 0.25, 0.55, 0.58, 0.93].map(overall);
+        assert!(steps[0] > 0.45 && steps[6] < 0.96 && steps.is_sorted());
+    }
 
     #[test]
     fn jvm_arguments_follow_the_rules_and_fill_the_variables() {
