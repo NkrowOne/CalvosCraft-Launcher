@@ -591,8 +591,9 @@ fn get_crash(state: State<'_, AppState>) -> Option<crash::Crash> {
 }
 
 #[tauri::command]
-fn get_quality() -> quality::Quality {
-    quality::current()
+fn get_quality(state: State<'_, AppState>) -> quality::Quality {
+    let saved = state.data.lock().unwrap().quality;
+    quality::current(saved)
 }
 
 /// The game writes its options when it closes: with it open, the change would be lost.
@@ -600,7 +601,11 @@ fn get_quality() -> quality::Quality {
 async fn set_quality(state: State<'_, AppState>, level: quality::Level) -> Result<quality::Quality, String> {
     let _lock = GameLock::take(&state.playing).map_err(|_| "Cierra el juego para cambiar la calidad.".to_string())?;
     let data = state.data.lock().unwrap().clone();
-    quality::choose(&state.http, level, &data).await
+    let quality = quality::choose(&state.http, level, &data).await?;
+    let mut data = state.data.lock().unwrap();
+    data.quality = Some(level);
+    save_state(&data)?;
+    Ok(quality)
 }
 
 #[derive(Debug, Clone, Serialize, serde::Deserialize)]

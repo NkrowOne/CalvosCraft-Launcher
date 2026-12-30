@@ -50,8 +50,10 @@ impl Level {
 pub struct Quality {
     /// The game creates its options the first time it is opened, with the ones of CalvosCraft: before that they are not touched
     pub available: bool,
-    /// None if the player has chosen the options one by one
+    /// None if no level has ever been chosen and the options are not those of any
     pub level: Option<Level>,
+    /// The player has changed some of its options since then, in the game or in Extras
+    pub changed: bool,
 }
 
 fn options_file() -> PathBuf {
@@ -84,9 +86,14 @@ fn level_of(options: &str, shader: Option<&str>) -> Option<Level> {
     })
 }
 
-pub fn current() -> Quality {
-    let options = fs::read_to_string(options_file());
-    Quality { available: options.is_ok(), level: options.ok().and_then(|o| level_of(&o, get_active_shader().as_deref())) }
+/// What the options say comes first. If they are of no level, the last one chosen is still remembered.
+fn quality_of(options: Option<&str>, shader: Option<&str>, saved: Option<Level>) -> Quality {
+    let exact = options.and_then(|o| level_of(o, shader));
+    Quality { available: options.is_some(), level: exact.or(saved), changed: exact.is_none() && saved.is_some() }
+}
+
+pub fn current(saved: Option<Level>) -> Quality {
+    quality_of(fs::read_to_string(options_file()).ok().as_deref(), get_active_shader().as_deref(), saved)
 }
 
 pub async fn choose(client: &Client, level: Level, state: &LauncherData) -> Result<Quality, String> {
@@ -105,7 +112,7 @@ pub async fn choose(client: &Client, level: Level, state: &LauncherData) -> Resu
     }
     write_atomic(&options_file(), apply(&options, level).as_bytes(), false)
         .map_err(|e| format!("No se ha podido guardar la calidad: {e}"))?;
-    Ok(current())
+    Ok(current(Some(level)))
 }
 
 #[cfg(test)]
@@ -127,5 +134,23 @@ mod tests {
             assert_eq!(apply(&after, level), after);
         }
         assert_eq!(level_of(before, None), None);
+    }
+
+    #[test]
+    fn the_chosen_level_is_remembered() {
+        let shown = |options: Option<&str>, shader, saved| {
+            let quality = quality_of(options, shader, saved);
+            (quality.available, quality.level, quality.changed)
+        };
+        let balanced = apply("", Level::Balanced);
+        let touched = balanced.replace("renderDistance:12", "renderDistance:14");
+        assert_eq!(shown(Some(&balanced), None, Some(Level::Balanced)), (true, Some(Level::Balanced), false));
+        assert_eq!(shown(Some(&touched), None, Some(Level::Balanced)), (true, Some(Level::Balanced), true));
+        assert_eq!(shown(Some(&balanced), Some("Otro.zip"), Some(Level::Balanced)), (true, Some(Level::Balanced), true));
+        // Chosen with a version that did not save it, or the options of another level set by hand
+        assert_eq!(shown(Some(&balanced), None, None), (true, Some(Level::Balanced), false));
+        assert_eq!(shown(Some(&balanced), None, Some(Level::High)), (true, Some(Level::Balanced), false));
+        assert_eq!(shown(Some(&touched), None, None), (true, None, false));
+        assert_eq!(shown(None, None, None), (false, None, false));
     }
 }

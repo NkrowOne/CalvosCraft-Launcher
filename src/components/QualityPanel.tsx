@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, Loader2 } from 'lucide-react';
+import { CircleCheck, Loader2 } from 'lucide-react';
 import { api } from '../lib/api';
 import type { Quality, QualityLevel } from '../lib/types';
 
@@ -14,20 +14,24 @@ export function QualityPanel({ busy }: { busy: boolean }) {
   const [quality, setQuality] = useState<Quality | null>(null);
   const [saving, setSaving] = useState<QualityLevel | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [justChosen, setJustChosen] = useState(false);
 
+  // También con el juego abierto: no se puede cambiar, pero sí ver
   useEffect(() => {
-    if (!busy)
-      api
-        .getQuality()
-        .then(setQuality)
-        .catch(() => {});
+    setJustChosen(false);
+    api
+      .getQuality()
+      .then(setQuality)
+      .catch(() => {});
   }, [busy]);
 
   const choose = async (level: QualityLevel) => {
     setSaving(level);
     setError(null);
+    setJustChosen(false);
     try {
       setQuality(await api.setQuality(level));
+      setJustChosen(true);
     } catch (err) {
       setError(String(err));
     } finally {
@@ -35,15 +39,20 @@ export function QualityPanel({ busy }: { busy: boolean }) {
     }
   };
 
+  const active = LEVELS.find((l) => l.id === quality?.level)?.label;
   let status = 'Ajusta de una vez la distancia de visión, las sombras, las partículas y los shaders.';
-  if (busy) status = 'Cierra el juego para cambiar la calidad.';
+  if (saving) status = saving === 'high' ? 'Aplicando la calidad. La primera vez se descargan los shaders BSL…' : 'Aplicando la calidad…';
   else if (quality && !quality.available) status = 'Abre el juego una vez para poder elegir la calidad.';
-  else if (quality && !quality.level) status = 'Tienes una configuración propia. Al elegir una opción, se sustituirá.';
+  else if (busy) status = active ? `Juegas con «${active}». Cierra el juego para cambiarla.` : 'Cierra el juego para cambiar la calidad.';
+  else if (justChosen) status = `Guardado: «${active}» se aplicará la próxima vez que abras el juego.`;
+  else if (quality?.changed) status = `Elegiste «${active}» y después cambiaste alguna opción. Púlsala otra vez para recuperar sus valores.`;
+  else if (active) status = `Tienes elegida «${active}».`;
+  else if (quality) status = 'Tienes una configuración propia. Al elegir una opción, se sustituirá.';
 
   return (
     <section className="panel px-6 py-5">
       <h2 className="font-display text-xl font-extrabold">Calidad gráfica</h2>
-      <p role={error ? 'alert' : undefined} className={`text-[13px] mt-1 ${error ? 'text-rojo' : 'text-suave'}`}>
+      <p role={error ? 'alert' : 'status'} className={`text-[13px] mt-1 ${error ? 'text-rojo' : justChosen ? 'text-verde font-bold' : 'text-suave'}`}>
         {error ?? status}
       </p>
       <div role="group" aria-label="Calidad gráfica" className="grid grid-cols-3 gap-2.5 mt-3">
@@ -55,14 +64,23 @@ export function QualityPanel({ busy }: { busy: boolean }) {
               aria-pressed={chosen}
               disabled={busy || saving !== null || !quality?.available}
               onClick={() => choose(l.id)}
-              className={`px-3.5 py-2.5 rounded-xl border-2 text-left flex flex-col transition disabled:opacity-65 ${
-                chosen ? 'bg-panel-2 border-oro' : 'bg-[#071127] border-linea enabled:hover:border-azul'
+              className={`px-3.5 py-2.5 rounded-xl border-2 text-left flex flex-col transition ${
+                chosen
+                  ? 'bg-panel-2 border-oro ring-1 ring-oro'
+                  : `bg-[#071127] border-linea enabled:hover:border-azul ${saving === l.id ? '' : 'disabled:opacity-65'}`
               }`}
             >
-              <span className="flex items-center justify-between text-sm font-bold">
+              <span className="flex items-center justify-between gap-2 min-h-6 text-sm font-bold">
                 {l.label}
-                {chosen && !saving && <Check aria-hidden className="w-4.5 h-4.5 text-oro" />}
-                {saving === l.id && <Loader2 className="w-4 h-4 animate-spin text-oro" />}
+                {saving === l.id ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-oro" />
+                ) : (
+                  chosen && (
+                    <span className="flex items-center gap-1 rounded-full bg-oro px-2 py-0.5 text-xs font-extrabold text-noche">
+                      <CircleCheck aria-hidden className="w-3.5 h-3.5" /> {quality.changed ? 'Modificada' : 'Elegida'}
+                    </span>
+                  )
+                )}
               </span>
               <span className={`text-[13px] leading-snug mt-0.5 ${chosen ? 'text-claro' : 'text-suave'}`}>{l.text}</span>
             </button>

@@ -1,3 +1,4 @@
+use crate::quality::Level;
 use crate::net::{with_suffix, write_atomic};
 use crate::vault;
 use directories::ProjectDirs;
@@ -174,6 +175,8 @@ pub struct LauncherData {
     pub installed_fabric: Option<String>,
     pub managed_modpack_files: Vec<String>,
     pub skin_library: Vec<SavedSkin>,
+    /// The last graphics level chosen here. The options themselves are in the game
+    pub quality: Option<Level>,
     /// The music was already turned down from the 80 of version 1.0.0
     pub music_turned_down: bool,
 }
