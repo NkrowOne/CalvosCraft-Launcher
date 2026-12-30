@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Loader2, Play, RotateCw, ScrollText, ShieldAlert, Users } from 'lucide-react';
+import { Loader2, Play, RotateCw, ScrollText, ShieldAlert, UserRound, Users } from 'lucide-react';
 import { CrashHelp } from '../components/CrashHelp';
 import { FriendsPanel } from '../components/FriendsPanel';
 import { NewsCard } from '../components/NewsCard';
@@ -105,6 +105,8 @@ function useRedraw() {
   return ref;
 }
 
+const LIST = new Intl.ListFormat('es');
+
 export function PlayPage({
   account,
   server,
@@ -137,11 +139,16 @@ export function PlayPage({
   const longName = (account?.username.length ?? 0) > 12;
   const firstTime = Boolean(modpack && !modpack.installed_version);
 
-  // Lo primero es el motivo; lo que sigue a los dos puntos es el detalle técnico
-  const [, summary, detail] = /^([^:]+)(?::\s*(.+))?$/s.exec(error || '') || [null, error, null];
+  // Lo primero es el motivo; lo que sigue a los dos puntos o al salto de línea, el detalle o la solución
+  const [, summary, detail] = /^([^:\n]+)(?:(?::\s*|\n)(.+))?$/s.exec(error || '') || [null, error, null];
+
+  // Reintentar no basta: hay que iniciar sesión otra vez
+  const reconnect = account?.kind === 'microsoft' && /conecta la cuenta de nuevo/i.test(error ?? '');
 
   let status = 'Listo para jugar.';
-  if (error) status = 'Pulsa «Jugar» para intentarlo de nuevo.';
+  if (reconnect) status = 'Conecta tu cuenta de Microsoft para jugar.';
+  else if (hostsIssue && account?.kind === 'microsoft') status = 'Corrige el archivo hosts para jugar.';
+  else if (error) status = 'Pulsa «Jugar» para intentarlo de nuevo.';
   else if (!account) status = 'Inicia sesión o regístrate para empezar.';
   else if (gameRunning) status = 'El juego está en marcha.';
   else if (account.issue === 'no_account') status = 'No hay ninguna cuenta con tu nombre en el servidor.';
@@ -194,14 +201,14 @@ export function PlayPage({
           )}
           {hostsIssue && (
             <Notice kind="error">
-              <p className="font-bold">El archivo hosts bloquea el acceso a Minecraft</p>
+              <p className="font-bold">El archivo hosts de tu sistema impide iniciar sesión</p>
               <p className="text-[13px] opacity-90 mt-0.5">
-                {hostsError ?? `Suele deberse a otros launchers anteriores y hace que el servidor te desconecte (${hostsIssue.domains.join(', ')}).`}
+                {hostsError ?? `Otro programa desvía ${LIST.format(hostsIssue.domains)}. Al corregirlo se eliminan solo esas direcciones y se guarda una copia del archivo.`}
               </p>
               <div className="flex flex-wrap gap-2.5 mt-2.5">
                 <button onClick={onRepairHosts} disabled={fixingHosts} className="boton menor">
                   {fixingHosts ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldAlert className="w-4 h-4" />}
-                  {fixingHosts ? 'Limpiando…' : 'Limpiar archivo hosts'}
+                  {fixingHosts ? 'Corrigiendo…' : 'Corregir archivo hosts'}
                 </button>
               </div>
             </Notice>
@@ -212,6 +219,11 @@ export function PlayPage({
               <p className="font-bold">{summary}</p>
               {detail && <p className="text-[13px] opacity-80 mt-0.5 line-clamp-2">{detail}</p>}
               <div className="flex gap-2.5 mt-2.5">
+                {reconnect && (
+                  <button onClick={() => onNavigate('accounts')} className="boton menor">
+                    <UserRound className="w-4 h-4" /> Conectar la cuenta
+                  </button>
+                )}
                 <button onClick={() => onLaunch(false)} className="boton menor">
                   <RotateCw className="w-4 h-4" /> Reintentar
                 </button>

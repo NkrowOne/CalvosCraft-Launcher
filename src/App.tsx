@@ -298,7 +298,7 @@ export default function App() {
       setHostsIssue(remaining);
       if (!remaining) {
         setLaunchError(null);
-        setHostsNotice('Archivo hosts limpiado. Ya puedes entrar a CalvosCraft.');
+        setHostsNotice('Archivo hosts corregido. Ya puedes entrar en CalvosCraft.');
       }
     } catch (err) {
       setHostsError(String(err));

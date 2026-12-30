@@ -104,7 +104,7 @@ pub fn explain(file: Option<&Path>, data: &LauncherData) -> Crash {
     let cause = find_cause(&report, &log.join("\n"), !own.is_empty(), shader.is_some());
     let or_none = |s: String| if s.is_empty() { "ninguno".to_string() } else { s };
     let hosts_status = match crate::hosts::check() {
-        Some(issue) => format!("bloquea {}", issue.domains.join(", ")),
+        Some(issue) => format!("desvía {}", issue.domains.join(", ")),
         None => "correcto".to_string(),
     };
     let text = format!(

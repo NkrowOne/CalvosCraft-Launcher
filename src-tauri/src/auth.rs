@@ -1,5 +1,6 @@
 use crate::config::{Account, AccountAction, AccountIssue, AccountKind, LauncherData, SkinInfo, MICROSOFT_CLIENT_ID};
 use crate::net::write_atomic;
+use crate::session::{self, Answer, Found, Refusal};
 use chrono::Utc;
 use md5::{Digest, Md5};
 use reqwest::{Client, StatusCode};
@@ -284,62 +285,66 @@ pub async fn poll_microsoft_device_code(
     Ok(DevicePoll::Done(Box::new(account)))
 }
 
-enum CachedToken {
-    Valid(Option<String>),
-    Invalid,
-    Unreachable,
+/// Times a new session is asked for if Minecraft does not accept the one it has just given
+const RENEWALS: u32 = 2;
+
+/// Leaves the account with a session that the server is going to accept, renewing it only if needed.
+pub async fn ensure_microsoft_session(client: &Client, account: &Account) -> Result<Account, String> {
+    settle_session(
+        account,
+        |a| async move { session::check(client, &a).await },
+        |a| async move { renew_microsoft_account(client, &a).await },
+    )
+    .await
 }
 
-/// Checks whether a non-expired Minecraft access token is still accepted by Mojang
-/// so revoked or clock-skewed sessions are refreshed before launching.
-async fn verify_cached_token(client: &Client, access_token: &str) -> CachedToken {
-    let resp = client
-        .get("https://api.minecraftservices.com/minecraft/profile")
-        .bearer_auth(access_token)
-        .timeout(std::time::Duration::from_secs(5))
-        .send()
-        .await;
-    match resp {
-        Ok(r) if r.status().is_success() => {
-            let name = r
-                .json::<serde_json::Value>()
-                .await
-                .ok()
-                .and_then(|p| p["name"].as_str().map(String::from));
-            CachedToken::Valid(name)
-        }
-        Ok(r) if matches!(r.status(), StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN) => {
-            CachedToken::Invalid
-        }
-        _ => CachedToken::Unreachable,
-    }
-}
-
-pub async fn refresh_microsoft_account(
-    client: &Client,
+async fn settle_session<C, R>(
     account: &Account,
-) -> Result<Account, String> {
-    let now = Utc::now().timestamp();
-    if let (Some(tok), Some(exp)) = (&account.access_token, account.expires_at) {
-        if exp > now + 300 {
-            match verify_cached_token(client, tok).await {
-                CachedToken::Valid(fresh_name) => {
-                    let mut out = account.clone();
-                    if let Some(name) = fresh_name {
-                        out.username = name;
-                    }
-                    return Ok(out);
-                }
-                CachedToken::Unreachable => return Ok(account.clone()),
-                CachedToken::Invalid => {} // Fall through and renew via refresh_token
-            }
+    check: impl Fn(Account) -> C,
+    renew: impl Fn(Account) -> R,
+) -> Result<Account, String>
+where
+    C: std::future::Future<Output = Found>,
+    R: std::future::Future<Output = Result<Account, String>>,
+{
+    let mut usable = None; // Accepted, although it does not show its profile
+    let in_date = account.expires_at.is_some_and(|exp| exp > Utc::now().timestamp() + 300);
+    if in_date && account.access_token.is_some() {
+        let found = check(account.clone()).await;
+        if found.has_profile && found.answer.refusal().is_none() {
+            return Ok(found.with_name(account.clone()));
+        }
+        if let Some(e) = found.answer.refusal().filter(|r| !r.renewable()) {
+            return Err(e.message().into());
+        }
+        if found.answer == Answer::Accepted {
+            usable = Some(found.with_name(account.clone()));
         }
     }
 
-    let refresh = account
-        .refresh_token
-        .as_deref()
-        .ok_or_else(|| "La sesión de Microsoft ha caducado. Conecta la cuenta de nuevo.".to_string())?;
+    let mut current = account.clone();
+    for attempt in 1.. {
+        current = match renew(current).await {
+            Ok(renewed) => renewed,
+            Err(e) => return usable.ok_or(e),
+        };
+        let found = check(current.clone()).await;
+        let refusal = found.answer.refusal();
+        if refusal.is_none() && (found.has_profile || attempt >= RENEWALS) {
+            return Ok(current); // Without a visible profile, but accepted: Minecraft is the one that knows
+        }
+        if let Some(r) = refusal.filter(|r| attempt >= RENEWALS || !r.renewable()) {
+            return Err(if found.has_profile { r } else { Refusal::NoProfile }.message().into());
+        }
+        // A profile that has just been created takes a moment to reach the session
+        tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+    }
+    unreachable!()
+}
+
+async fn renew_microsoft_account(client: &Client, account: &Account) -> Result<Account, String> {
+    const EXPIRED: &str = "La sesión de Microsoft ha caducado. Conecta la cuenta de nuevo.";
+    let refresh = account.refresh_token.as_deref().ok_or(EXPIRED)?;
 
     let resp = client
         .post("https://login.microsoftonline.com/consumers/oauth2/v2.0/token")
@@ -358,9 +363,14 @@ pub async fn refresh_microsoft_account(
         .await
         .map_err(|e| format!("No se ha podido renovar la sesión de Microsoft: {e}"))?;
 
-    let ms_access = token
-        .access_token
-        .ok_or_else(|| "La sesión de Microsoft ha caducado. Conecta la cuenta de nuevo.".to_string())?;
+    let ms_access = match (token.access_token, token.error.as_deref()) {
+        (Some(access), _) => access,
+        // A fault on their side is not solved by signing in again
+        (None, Some(e @ ("temporarily_unavailable" | "server_error"))) => {
+            return Err(format!("Microsoft no está disponible. Inténtalo dentro de unos minutos: {e}"))
+        }
+        (None, _) => return Err(EXPIRED.into()),
+    };
 
     exchange_ms_token_for_minecraft(
         client,
@@ -471,7 +481,7 @@ async fn exchange_ms_token_for_minecraft(
 
     match profile_resp.status() {
         StatusCode::NOT_FOUND => {
-            return Err("Esta cuenta de Microsoft no tiene Minecraft Java. Crea una cuenta de CalvosCraft para jugar.".into())
+            return Err("Esta cuenta de Microsoft no tiene un perfil de Minecraft Java. Si has comprado el juego, abre una vez el launcher oficial y elige tu nombre de jugador. En caso contrario, crea una cuenta de CalvosCraft.".into())
         }
         status if !status.is_success() => {
             return Err(format!("Los servicios de Minecraft no están disponibles. Inténtalo dentro de unos minutos: {status}"))
@@ -564,6 +574,50 @@ mod tests {
         assert!(!path.exists());
         clear_launch_session(&dir); // Nothing to remove: not an error
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn the_session_is_renewed_only_when_it_helps() {
+        use std::cell::Cell;
+        use Answer::{Accepted, Refused, Unknown};
+        let session = Refused(Refusal::Session);
+        let mut account = create_calvos_account("Calvo".into(), "1234".into(), AccountAction::Login).unwrap();
+        account.access_token = Some("0".into());
+        account.expires_at = Some(Utc::now().timestamp() + 9999);
+        // What Minecraft answers to each session, whether Microsoft renews, and the session that is left
+        #[rustfmt::skip]
+        let cases: [(&[(Answer, bool)], bool, Result<&str, Refusal>); 11] = [
+            (&[(Accepted, true)], true, Ok("0")),
+            (&[(Unknown, true)], false, Ok("0")),
+            (&[(session, true), (Accepted, true)], true, Ok("1")),
+            (&[(Accepted, false), (Accepted, true)], true, Ok("1")),
+            (&[(Accepted, false)], false, Ok("0")),
+            (&[(session, false), (session, false), (Accepted, true)], true, Ok("2")),
+            (&[(session, false), (session, false), (session, false)], true, Err(Refusal::NoProfile)),
+            (&[(session, true), (session, true), (session, true)], true, Err(Refusal::Session)),
+            (&[(session, false), (Accepted, false), (Accepted, false)], true, Ok("2")),
+            (&[(session, true), (Unknown, true)], true, Ok("1")),
+            (&[(Refused(Refusal::Multiplayer), true)], true, Err(Refusal::Multiplayer)),
+        ];
+        for (answers, renews, expected) in cases {
+            let (asked, renewed) = (Cell::new(0), Cell::new(0));
+            let result = settle_session(
+                &account,
+                |_| {
+                    let (answer, has_profile) = answers[asked.replace(asked.get() + 1)];
+                    async move { Found { answer, has_profile, name: None } }
+                },
+                |mut a| {
+                    renewed.set(renewed.get() + 1);
+                    a.access_token = Some(renewed.get().to_string());
+                    async move { if renews { Ok(a) } else { Err("sin conexión".into()) } }
+                },
+            )
+            .await;
+            let token = result.map(|a| a.access_token.unwrap());
+            assert_eq!(token, expected.map(String::from).map_err(|r| r.message().to_string()), "{answers:?}");
+            assert_eq!(asked.get(), answers.len(), "{answers:?}");
+        }
     }
 
     fn with(names: &[&str]) -> LauncherData {

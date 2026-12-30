@@ -180,13 +180,13 @@ export function SettingsPage({
                 {hostsIssue && (
                   <button onClick={onRepairHosts} disabled={fixingHosts} className="boton oro">
                     {fixingHosts ? <Loader2 className="w-4.5 h-4.5 animate-spin" /> : <ShieldAlert className="w-4.5 h-4.5" />}
-                    {fixingHosts ? 'Limpiando hosts…' : 'Limpiar archivo hosts'}
+                    {fixingHosts ? 'Corrigiendo…' : 'Corregir archivo hosts'}
                   </button>
                 )}
               </div>
               {hostsIssue && (
                 <p className="text-[13px] text-[#ffb4be] mt-3">
-                  {hostsError ?? `El archivo hosts redirige dominios de Minecraft (${hostsIssue.domains.join(', ')}).`}
+                  {hostsError ?? `El archivo hosts de tu sistema desvía ${hostsIssue.domains.join(', ')}, e impide iniciar sesión.`}
                 </p>
               )}
             </section>

@@ -10,6 +10,7 @@ mod modpack;
 mod net;
 mod quality;
 mod server_ping;
+mod session;
 mod skins;
 mod updater;
 mod vault;
@@ -570,13 +571,13 @@ async fn prepare_game(app: AppHandle, state: &AppState, force_modpack_repair: bo
         (acc, data.settings.clone(), data.clone())
     };
 
-    // 0. Check system hosts file for hijacked Mojang/Microsoft/CalvosCraft entries
+    // 0. With the servers diverted neither the session nor the game work
     if let Some(issue) = hosts::blocking_for(account.kind == AccountKind::Microsoft) {
         let _ = app.emit("hosts-issue", &issue);
         return Err(hosts::block_message(&issue));
     }
 
-    // 1. Refresh Microsoft token if needed
+    // 1. Make sure that the server is going to accept the Microsoft session
     if account.kind == AccountKind::Microsoft {
         let _ = app.emit(
             "launch-progress",
@@ -586,7 +587,7 @@ async fn prepare_game(app: AppHandle, state: &AppState, force_modpack_repair: bo
                 percent: 0.03,
             },
         );
-        let fresh = auth::refresh_microsoft_account(&state.http, &account).await?;
+        let fresh = auth::ensure_microsoft_session(&state.http, &account).await?;
         account.renew(fresh.clone());
         let mut data = state.data.lock().unwrap();
         if let Some(a) = data.accounts.iter_mut().find(|a| a.id == account.id) {
@@ -679,7 +680,7 @@ fn check_hosts() -> Option<hosts::HostsIssue> {
 async fn repair_hosts() -> Result<Option<hosts::HostsIssue>, String> {
     tokio::task::spawn_blocking(hosts::repair)
         .await
-        .map_err(|e| format!("No se ha podido limpiar el archivo hosts: {e}"))?
+        .map_err(|e| format!("No se ha podido corregir el archivo hosts: {e}"))?
 }
 
 #[tauri::command]
@@ -794,7 +795,7 @@ fn apply_launcher_update(app: AppHandle, state: State<'_, AppState>) -> Result<(
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    if !game::wait_if_asked() {
+    if hosts::repair_if_asked() || !game::wait_if_asked() {
         return;
     }
     let initial_data = load_state();
