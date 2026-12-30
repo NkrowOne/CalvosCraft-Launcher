@@ -1,14 +1,16 @@
 use crate::config::UpdateChannel;
-use crate::net::{download, with_suffix, Hash};
+use crate::net::{download, with_suffix, write_atomic, Hash};
 use reqwest::Client;
 use semver::Version;
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use std::fs;
-use std::io;
+use std::io::{self, Read};
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Child, Command};
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::time::Duration;
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter};
 
 const REPO: &str = "NkrowOne/CalvosCraft-Launcher";
@@ -185,6 +187,9 @@ pub async fn download_update(app: &AppHandle, client: &Client, update: &Update) 
         })
         .await?;
     }
+    // Now, so that installing it is only a change of names. If it fails, it is tried again on installing
+    let ready = update.clone();
+    let _ = tauri::async_runtime::spawn_blocking(move || own_program().map(|p| prepare_program(&ready, &p))).await;
     emit("ready", 1.0);
     Ok(())
 }
@@ -194,15 +199,26 @@ pub async fn download_update(app: &AppHandle, client: &Client, update: &Update) 
 fn replace_program(new: &Path, target: &Path) -> io::Result<()> {
     let old = with_suffix(target, "old");
     let _ = fs::remove_file(&old);
-    fs::rename(target, &old)?;
-    fs::rename(new, target).inspect_err(|_| {
-        let _ = fs::rename(&old, target);
+    rename(target, &old)?;
+    rename(new, target).inspect_err(|_| {
+        let _ = rename(&old, target);
     })
+}
+
+/// With several chances: the antivirus holds a new program for a moment while it looks at it.
+fn rename(from: &Path, to: &Path) -> io::Result<()> {
+    for _ in 0..8 {
+        match fs::rename(from, to) {
+            Err(e) if e.kind() != io::ErrorKind::NotFound => std::thread::sleep(Duration::from_millis(250)),
+            done => return done,
+        }
+    }
+    fs::rename(from, to)
 }
 
 fn restore_program(target: &Path) {
     let _ = fs::remove_file(target);
-    let _ = fs::rename(with_suffix(target, "old"), target);
+    let _ = rename(&with_suffix(target, "old"), target);
 }
 
 /// The program that has to be replaced, if this copy of the launcher can do it.
@@ -220,7 +236,7 @@ pub fn remove_leftovers() {
         return;
     };
     let old = with_suffix(&program, "old");
-    for _ in 0..10 {
+    for _ in 0..40 {
         if !old.exists() || fs::remove_file(&old).is_ok() {
             return;
         }
@@ -228,29 +244,118 @@ pub fn remove_leftovers() {
     }
 }
 
-/// Copies the program that comes in the update to `dest`: inside a ZIP in Windows, as it is in Linux.
-fn unpack_program(staged: &Path, dest: &Path) -> io::Result<()> {
-    if staged.extension().is_some_and(|e| e == "zip") {
-        let mut archive = zip::ZipArchive::new(fs::File::open(staged)?)?;
-        let mut entry = archive.by_name("calvoscraft-launcher.exe")?;
-        io::copy(&mut entry, &mut fs::File::create(dest)?)?;
-    } else {
-        fs::copy(staged, dest)?;
+/// The program that comes in the update: inside a ZIP in Windows, as it is in Linux.
+fn read_program(staged: &Path) -> io::Result<Vec<u8>> {
+    if staged.extension().is_none_or(|e| e != "zip") {
+        return fs::read(staged);
     }
+    let mut archive = zip::ZipArchive::new(fs::File::open(staged)?)?;
+    let mut bytes = Vec::new();
+    archive.by_name("calvoscraft-launcher.exe")?.read_to_end(&mut bytes)?;
+    Ok(bytes)
+}
+
+/// Leaves it whole beside the one that is running, as `.new`. The result says how to recognise it.
+fn unpack_program(staged: &Path, program: &Path) -> io::Result<Hash> {
+    let bytes = read_program(staged)?;
+    let new = with_suffix(program, "new");
+    write_atomic(&new, &bytes, false)?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(dest, fs::Permissions::from_mode(0o755))?;
+        fs::set_permissions(&new, fs::Permissions::from_mode(0o755))?;
     }
-    Ok(())
+    Ok(Hash::Sha256(hex::encode(Sha256::digest(&bytes))))
 }
 
-pub fn apply_update_and_restart(app: &AppHandle, update: &Update) -> Result<(), String> {
+/// The version that waits as `.new`, and its hash: it is looked at again before using it.
+static PREPARED: Mutex<Option<(String, Hash)>> = Mutex::new(None);
+
+fn prepare_program(update: &Update, program: &Path) -> Result<(), String> {
+    let mut prepared = PREPARED.lock().unwrap_or_else(|e| e.into_inner());
+    let new = with_suffix(program, "new");
+    if prepared.as_ref().is_some_and(|(version, hash)| *version == update.version && hash.matches_file(&new)) {
+        return Ok(());
+    }
+    *prepared = None;
     let staged = update.staged();
     if !update.hash.matches_file(&staged) {
         return Err("La actualización no se ha descargado correctamente. Reinicia el launcher.".into());
     }
+    let hash = unpack_program(&staged, program).map_err(|e| format!("No se ha podido instalar la actualización: {e}"))?;
+    *prepared = Some((update.version.clone(), hash));
+    Ok(())
+}
+
+/// Where the new version tells the one that opened it how far it has got: "started" and, with the window
+/// already in view, "ready".
+const SIGNAL_VAR: &str = "CALVOSCRAFT_AVISO";
+static SIGNAL: OnceLock<PathBuf> = OnceLock::new();
+
+const STARTED: &str = "started";
+const READY: &str = "ready";
+
+/// Whether another version of the launcher is waiting for this one.
+pub fn note_started() -> bool {
+    let Some(file) = std::env::var_os(SIGNAL_VAR).map(PathBuf::from) else {
+        return false;
+    };
+    std::env::remove_var(SIGNAL_VAR); // The game does not need it
+    let _ = write_atomic(&file, STARTED.as_bytes(), false);
+    SIGNAL.set(file).is_ok()
+}
+
+pub fn note_ready() {
+    if let Some(file) = SIGNAL.get() {
+        let _ = write_atomic(file, READY.as_bytes(), false);
+    }
+}
+
+/// Opens the new version and waits until its window is in view, so that there is always one.
+/// If it does not even start, the error means that the previous one has to come back.
+fn hand_over(open: &dyn Fn() -> Command, signal: &Path, limit: Duration) -> io::Result<()> {
+    let _ = fs::remove_file(signal);
+    let mut child: Child = open().env(SIGNAL_VAR, signal).spawn()?;
+    let since = Instant::now();
+    let outcome = loop {
+        let ended = child.try_wait()?.is_some() || since.elapsed() > limit;
+        let seen = fs::read_to_string(signal).unwrap_or_default();
+        if seen == READY {
+            break Ok(());
+        }
+        if ended {
+            let _ = child.kill();
+            let _ = child.wait();
+            break if seen == STARTED {
+                // It works, but not with this one open: it starts again and this one does not wait
+                open().spawn().map(|_| ())
+            } else {
+                Err(io::Error::other("la versión nueva no ha arrancado"))
+            };
+        }
+        std::thread::sleep(Duration::from_millis(40));
+    };
+    let _ = fs::remove_file(signal);
+    outcome
+}
+
+/// Puts the new version in its place and opens it. If something fails, the previous one stays as it was.
+fn install(program: &Path, open: &dyn Fn() -> Command, signal: &Path, limit: Duration) -> Result<(), String> {
+    replace_program(&with_suffix(program, "new"), program)
+        .map_err(|e| format!("No se ha podido instalar la actualización: {e}"))?;
+    hand_over(open, signal, limit).map_err(|e| {
+        restore_program(program);
+        format!("No se ha podido iniciar la actualización. Se conserva la versión anterior: {e}")
+    })
+}
+
+/// `window` is where the new one has to appear. It takes seconds: never in the thread of the window.
+pub fn apply_update_and_restart(app: &AppHandle, update: &Update, window: Option<String>) -> Result<(), String> {
+    let staged = update.staged();
     let Some(program) = own_program() else {
+        if !update.hash.matches_file(&staged) {
+            return Err("La actualización no se ha descargado correctamente. Reinicia el launcher.".into());
+        }
         // macOS and the .deb package: the system installs them, with the player's permission
         let opener = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
         return Command::new(opener)
@@ -259,17 +364,16 @@ pub fn apply_update_and_restart(app: &AppHandle, update: &Update) -> Result<(), 
             .map(|_| ())
             .map_err(|e| format!("No se ha podido abrir la actualización: {e}"));
     };
-    let new = with_suffix(&program, "new");
-    unpack_program(&staged, &new)
-        .and_then(|_| replace_program(&new, &program))
-        .map_err(|e| {
-            let _ = fs::remove_file(&new);
-            format!("No se ha podido instalar la actualización: {e}")
-        })?;
-    if let Err(e) = Command::new(&program).spawn() {
-        restore_program(&program);
-        return Err(format!("No se ha podido iniciar la actualización. Se conserva la versión anterior: {e}"));
-    }
+    prepare_program(update, &program)?;
+    *PREPARED.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    let open = || {
+        let mut command = Command::new(&program);
+        if let Some(window) = &window {
+            command.env(crate::window::PLACE_VAR, window);
+        }
+        command
+    };
+    install(&program, &open, &with_suffix(&staged, "aviso"), Duration::from_secs(30))?;
     let _ = fs::remove_file(&staged);
     app.exit(0);
     Ok(())
@@ -344,5 +448,64 @@ mod tests {
         assert!(newest(vec![release("v2.0.0", true)]).is_none());
         // On returning to the stable channel the beta stays until something newer comes out
         assert!(!is_newer("1.1.0", "1.2.0-beta.1") && is_newer("1.2.0", "1.2.0-beta.1"));
+    }
+
+    #[cfg(unix)]
+    mod handover {
+        use super::*;
+
+        /// Two versions that are small scripts. The new one does what `script` says.
+        fn versions(script: &str) -> (PathBuf, PathBuf) {
+            let dir = folder();
+            let program = dir.join("launcher");
+            fs::write(&program, "vieja").unwrap();
+            let staged = dir.join("nueva.AppImage");
+            fs::write(&staged, format!("#!/bin/sh\n{script}\n")).unwrap();
+            let hash = unpack_program(&staged, &program).unwrap();
+            assert!(hash.matches_file(&with_suffix(&program, "new")));
+            (dir, program)
+        }
+
+        fn run(program: &Path, millis: u64) -> Result<(), String> {
+            let signal = with_suffix(program, "aviso");
+            install(program, &|| Command::new(program), &signal, Duration::from_millis(millis))
+        }
+
+        #[test]
+        fn it_waits_until_the_window_of_the_new_one_is_in_view() {
+            let (dir, program) = versions("printf started > \"$CALVOSCRAFT_AVISO\"; sleep 0.4; printf ready > \"$CALVOSCRAFT_AVISO\"; sleep 1");
+            let since = Instant::now();
+            run(&program, 10_000).unwrap();
+            assert!(since.elapsed() >= Duration::from_millis(400) && since.elapsed() < Duration::from_millis(1300));
+            assert!(fs::read_to_string(&program).unwrap().contains("ready"));
+            fs::remove_dir_all(dir).unwrap();
+        }
+
+        #[test]
+        fn if_the_new_one_does_not_start_the_old_one_comes_back() {
+            // It closes, it is not a program for this computer, or it hangs
+            for script in ["exit 1", "sleep 30"] {
+                let (dir, program) = versions(script);
+                assert!(run(&program, 500).is_err());
+                assert_eq!(fs::read(&program).unwrap(), b"vieja");
+                fs::remove_dir_all(dir).unwrap();
+            }
+            let (dir, program) = versions("");
+            fs::write(with_suffix(&program, "new"), [0u8; 64]).unwrap();
+            assert!(run(&program, 500).is_err());
+            assert_eq!(fs::read(&program).unwrap(), b"vieja");
+            fs::remove_dir_all(dir).unwrap();
+        }
+
+        #[test]
+        fn if_it_cannot_open_beside_the_old_one_it_opens_afterwards() {
+            let (dir, program) = versions(
+                "if [ -n \"$CALVOSCRAFT_AVISO\" ]; then printf started > \"$CALVOSCRAFT_AVISO\"; exit 1; fi; touch \"$0.abierta\"",
+            );
+            run(&program, 10_000).unwrap();
+            std::thread::sleep(Duration::from_millis(400));
+            assert!(with_suffix(&program, "abierta").exists());
+            fs::remove_dir_all(dir).unwrap();
+        }
     }
 }

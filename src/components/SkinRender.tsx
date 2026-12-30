@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { SkinViewer } from 'skinview3d';
 import { api } from '../lib/api';
-import { turnOnDrag } from '../lib/turn';
+import { calm, fullTurn, turnOnDrag } from '../lib/turn';
 import type { SkinInfo } from '../lib/types';
 
 /** De dónde sale la imagen de una skin: el archivo guardado, su dirección pública o el nombre del jugador. */
@@ -58,7 +58,9 @@ function draw(image: HTMLImageElement, variant: SkinInfo['variant'], x = 0, y = 
   return viewer.canvas.toDataURL();
 }
 
-/** Miniatura del personaje completo con esa skin. Gira al arrastrarla. */
+const TURN_MS = 1500;
+
+/** Miniatura del personaje completo con esa skin. Da una vuelta al señalarla y gira al arrastrarla. */
 export function SkinRender({ skin }: { skin: SkinInfo }) {
   const [src, setSrc] = useState<string | null>(null);
   const [turned, setTurned] = useState<string | null>(null);
@@ -75,15 +77,34 @@ export function SkinRender({ skin }: { skin: SkinInfo }) {
         setSrc(draw(loaded, variant));
       })
       .catch(() => current && setSrc(ICON));
-    const removeTurn =
-      boxRef.current &&
-      turnOnDrag(boxRef.current, {
-        onTurn: (x, y) => image && setTurned(draw(image, variant, x, y)),
-        onEnd: () => setTurned(null),
+    const box = boxRef.current!;
+    let frame = 0;
+    const show = () => {
+      if (calm() || frame) return;
+      const start = performance.now();
+      frame = requestAnimationFrame(function step(now) {
+        const part = (now - start) / TURN_MS;
+        frame = part < 1 ? requestAnimationFrame(step) : 0;
+        setTurned(image && frame ? draw(image, variant, 0, fullTurn(part)) : null);
       });
+    };
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    };
+    const removeTurn = turnOnDrag(box, {
+      onTurn: (x, y) => {
+        stop();
+        if (image) setTurned(draw(image, variant, x, y));
+      },
+      onEnd: () => setTurned(null),
+    });
+    box.addEventListener('pointerenter', show);
     return () => {
       current = false;
-      removeTurn?.();
+      stop();
+      box.removeEventListener('pointerenter', show);
+      removeTurn();
     };
   }, [local_file, url, mojang_nick, variant]);
 

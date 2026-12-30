@@ -1,6 +1,7 @@
 import { Play, Shirt, Sparkles, Settings, FolderOpen } from 'lucide-react';
 import type { NavTab, PublicAccount } from '../lib/types';
 import { DiscordButton } from './DiscordButton';
+import { Marker } from './Marker';
 import { Head } from './ui';
 
 interface Props {
@@ -26,10 +27,11 @@ export function Sidebar({ tab, onSelect, account, onOpenGameFolder, hidden }: Pr
   return (
     <aside
       inert={hidden}
-      className={`w-[108px] px-2.5 py-4 bg-[#071127] border-r border-[#1b3460] flex flex-col gap-1.5 shrink-0 z-30 transition-transform duration-700 ease-in-out ${
+      className={`relative w-[108px] px-2.5 py-4 bg-[#071127] border-r border-[#1b3460] flex flex-col gap-1.5 shrink-0 z-30 transition-transform duration-700 ease-in-out ${
         hidden ? '-translate-x-full' : ''
       }`}
     >
+      <Marker className="rounded-xl bg-panel-2" />
       <img src="/img/calvos.webp" alt="Calvos" draggable={false} className="w-16 baja:w-12 mx-auto mb-1.5 baja:mb-0.5 shrink-0" />
       <nav className="flex flex-col gap-1.5" aria-label="Secciones">
         {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
@@ -39,9 +41,9 @@ export function Sidebar({ tab, onSelect, account, onOpenGameFolder, hidden }: Pr
               key={id}
               onClick={() => onSelect(id)}
               aria-current={active ? 'page' : undefined}
-              className={`${base} ${active ? 'bg-panel-2 text-white' : 'text-suave hover:bg-panel hover:text-white'}`}
+              className={`${base} ${active ? 'text-white' : 'text-suave hover:bg-panel hover:text-white'}`}
             >
-              <Icon className={`w-6 h-6 ${active ? 'text-oro' : ''}`} />
+              <Icon className={`w-6 h-6 transition-colors ${active ? 'text-oro' : ''}`} />
               {label}
             </button>
           );
@@ -61,7 +63,7 @@ export function Sidebar({ tab, onSelect, account, onOpenGameFolder, hidden }: Pr
         onClick={() => onSelect('accounts')}
         aria-current={tab === 'accounts' ? 'page' : undefined}
         title={account ? `Cuenta: ${account.username}` : 'Iniciar sesión'}
-        className={`${base} ${tab === 'accounts' ? 'bg-panel-2 text-white' : 'text-suave hover:bg-panel hover:text-white'}`}
+        className={`${base} ${tab === 'accounts' ? 'text-white' : 'text-suave hover:bg-panel hover:text-white'}`}
       >
         <Head nick={account && (account.skin.mojang_nick || account.username)} className="w-9 h-9" />
         <span className="max-w-full px-0.5 truncate">{account ? account.username : 'Cuenta'}</span>
