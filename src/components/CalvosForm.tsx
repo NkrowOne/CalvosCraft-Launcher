@@ -18,26 +18,23 @@ interface Props {
   onDone: (snap: AccountsSnapshot, text: string) => void;
 }
 
-/** Lo que dice Ivy según lo que se esté rellenando. */
-function speechFor({ register, known, name, field, visible, matched, forgotten, error }: {
+/** Lo que dice Ivy según lo que se esté rellenando, sin repetir las indicaciones del formulario. */
+function speechFor({ register, known, name, field, visible, forgotten, error }: {
   register: boolean;
   known: boolean;
   name: string;
   field: Field;
   visible: boolean;
-  matched: boolean;
   forgotten: boolean;
   error: boolean;
 }): Speech {
-  if (error) return { text: 'Casi.\nLee el aviso y lo corregimos.', gesture: 'point' };
+  if (error) return { text: '', gesture: 'point' };
   if (field === 'password') {
-    if (visible) return { text: 'Ojo, que ahora se ve la contraseña.' };
-    if (register && matched) return { text: '¡Coinciden!\nY no he mirado, palabra.', covered: true };
-    return { text: register ? 'Elige una que no uses en otros sitios.\nYo no miro.' : 'Escríbela sin prisa, que yo no miro.', covered: true };
+    return visible ? { text: 'Uy, así la veo hasta yo.' } : { text: 'Escríbela sin prisa, que yo no miro.', covered: true };
   }
-  if (forgotten) return { text: 'Le pasa a cualquiera.\nPide ayuda en Discord.', gesture: 'nod' };
-  if (register) return known ? { text: 'Encantada,', name, gesture: 'nod' } : { text: '¡Qué bien, gente nueva!\n¿Cómo te llamas?', gesture: 'wave' };
-  return known ? { text: 'Hola de nuevo,', name, gesture: 'nod' } : { text: '¡Hola de nuevo!\nRecuérdame tu nombre.', gesture: 'wave' };
+  if (forgotten) return { text: 'Le pasa a cualquiera.', gesture: 'nod' };
+  if (register) return known ? { text: 'Encantada,', name, gesture: 'nod' } : { text: '¡Qué bien, gente nueva!\nPiensa bien el nombre: lo verán todos.', gesture: 'wave' };
+  return known ? { text: 'Hola de nuevo,', name, gesture: 'nod' } : { text: '¡Has vuelto!\nYa te echaba de menos.', gesture: 'wave' };
 }
 
 function PasswordField({
@@ -118,11 +115,10 @@ export function CalvosForm({ start, onSay, onDone }: Props) {
   const register = action === 'register';
   const username = name.trim();
   const known = NAME.test(username);
-  const matched = password.length >= MIN_PASSWORD && password === repeat;
 
   useLayoutEffect(() => {
-    onSay(speechFor({ register, known, name: username, field, visible, matched, forgotten, error: !!error }));
-  }, [onSay, register, known, username, field, visible, matched, forgotten, error]);
+    onSay(speechFor({ register, known, name: username, field, visible, forgotten, error: !!error }));
+  }, [onSay, register, known, username, field, visible, forgotten, error]);
 
   const change = (next: AccountAction) => {
     setAction(next);

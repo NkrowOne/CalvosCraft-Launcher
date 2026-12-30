@@ -39,13 +39,13 @@ export function formFor(account: PublicAccount, action?: AccountAction): Account
   return { action: action ?? (account.issue === 'name_taken' ? 'register' : 'login'), username: account.username, replaces: account.id };
 }
 
-/** Lo que dice Ivy al elegir: al pasar por una cuenta, explica para quién es. */
+/** Lo que dice Ivy al elegir. Nunca repite lo que ya se lee en la página: aporta algo o se calla. */
 const CHOOSE: Record<PublicAccount['kind'] | 'none' | 'another' | 'failed', Speech> = {
-  none: { text: '¡Hola! Soy Ivy.\n¿Con qué cuenta vas a jugar?', gesture: 'wave' },
-  another: { text: '¡Hola!\n¿Qué cuenta quieres añadir?', gesture: 'wave' },
-  failed: { text: 'Vaya, no ha salido bien.\n¿Probamos otra vez?', gesture: 'point' },
-  microsoft: { text: '¿Tienes Minecraft Java?\nPues es esta: conservas tu nombre y tu skin.' },
-  calvoscraft: { text: '¿No tienes Minecraft Java?\nTe basta con un nombre y una contraseña.' },
+  none: { text: '¡Hola! Soy Ivy.\nSi te pierdes en la ciudad, llámame con /ivy.', gesture: 'wave' },
+  another: { text: '¡Hola otra vez!\n¿Se apunta alguien más?', gesture: 'wave' },
+  failed: { text: '', gesture: 'point' },
+  microsoft: { text: 'La contraseña se la das a Microsoft.\nYo ni la veo.' },
+  calvoscraft: { text: 'Esta es solo para jugar aquí.\nY la skin la eliges tú.' },
 };
 
 function AccountKindCard({ logo, text, onInterest, children }: { logo: ReactNode; text: string; onInterest: () => void; children: ReactNode }) {
@@ -211,12 +211,12 @@ export function AccountsPage({ snapshot, moment, initialForm, reconnecting, onRe
     : view !== 'microsoft'
       ? CHOOSE[interest ?? (error ? 'failed' : empty ? 'none' : 'another')]
       : !msFlow
-        ? { text: 'Un momento, que le pido el código a Microsoft.', gesture: 'nod' }
+        ? { text: '' }
         : pageFailed
-          ? { text: 'La página no se ha abierto. Copia la dirección y pégala en tu navegador.', gesture: 'point' }
+          ? { text: '', gesture: 'point' }
           : opened
-            ? { text: 'Termina en el navegador. En cuanto Microsoft me avise, seguimos.', gesture: 'nod' }
-            : { text: 'Aquí tienes tu código.\nPulsa «Abrir página» y sigue los pasos.', gesture: 'point' };
+            ? { text: 'Te espero aquí.\nNo cierres el launcher.', gesture: 'nod' }
+            : { text: 'Al abrir la página, el código te lo copio yo.', gesture: 'point' };
 
   const alerts = (
     <>
