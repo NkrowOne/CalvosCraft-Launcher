@@ -123,7 +123,10 @@ export function AccountsPage({ snapshot, moment, initialForm, reconnecting, onRe
       const info = await api.startMicrosoftLogin();
       if (cancelled()) return;
       info.verification_uri = withCode(info);
-      if (reconnecting) openUrl(info.verification_uri).catch(() => setPageFailed(true));
+      if (reconnecting) {
+        setOpened(true);
+        openUrl(info.verification_uri).catch(() => setPageFailed(true));
+      }
       setMsFlow(info);
       let wait = Math.max(3, info.interval || 5);
       const deadline = Date.now() + (info.expires_in || 900) * 1000;

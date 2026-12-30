@@ -104,6 +104,10 @@ jobs:
           releaseName: ${{ startsWith(github.ref, 'refs/tags/v') && 'CalvosCraft Launcher v__VERSION__' || '' }}
           releaseBody: |
             ## Novedades de la 1.4.0
+            - Cuenta de Microsoft: se corrige un fallo que impedía entrar con algunas cuentas recientes. Si el archivo «hosts» de Windows bloquea el acceso, el launcher lo detecta y puede corregirlo
+            - Ivy te recibe en las pantallas de cuenta y te explica cada paso
+            - Launcher animado: el globo cruza el cielo, los paisajes se funden al cambiar, el menú se desliza y los personajes giran
+            - Actualizaciones del launcher sin parones ni ventana en blanco. Se nota a partir de la siguiente
             - Amigos: guarda tu lista y mira quién está en el servidor. También aparecen los jugadores con los que has coincidido a menos de 4 chunks. Las listas se quedan en tu ordenador
             - Cuenta de CalvosCraft: ahora puedes elegir entre «Iniciar sesión» y «Registrarse». Si el servidor no acepta la cuenta, el launcher explica el motivo y permite corregirla
             - Portada: «Online», con las caras de quienes están jugando, y el paisaje que elijas se recuerda
