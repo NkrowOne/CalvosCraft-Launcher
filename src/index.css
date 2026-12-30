@@ -121,6 +121,24 @@ button:disabled {
   animation: camara 34s ease-in-out infinite alternate;
 }
 
+/* Las mismas proporciones y el mismo recorte que las imágenes, para que la rueda caiga en su sitio */
+.encaje {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+}
+.encaje > div {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100cqw, 160cqh);
+  aspect-ratio: 1680 / 1050;
+  transform: translate(-50%, -50%);
+}
+.encaje canvas {
+  position: absolute;
+}
+
 /* El globo cruza el cielo despacio, por detrás de las torres, y a la vez sube, baja y se mece */
 .camara > .globo {
   position: absolute;

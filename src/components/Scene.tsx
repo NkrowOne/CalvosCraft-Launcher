@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAway } from '../lib/away';
 import { landscape, type Moment } from '../lib/daytime';
+import { Ferris } from './Ferris';
 
 export type Place = 'ciudad' | 'parcelas' | 'calvos' | 'noria';
 
@@ -77,7 +78,11 @@ function Landscape({ place, moment, animated, paused, onShown }: Props & { onSho
             <img src="/img/fondos/globo.webp" alt="" />
           </span>
         )}
-        <img src={layer('ciudad')} alt="" onLoad={() => setLoaded(true)} onError={() => setLoaded(true)} />
+        {place === 'noria' ? (
+          <Ferris moment={moment} turning={animated && !paused && !away} onLoad={() => setLoaded(true)} />
+        ) : (
+          <img src={layer('ciudad')} alt="" onLoad={() => setLoaded(true)} onError={() => setLoaded(true)} />
+        )}
         <img src={layer('haces-1')} alt="" className="haces" />
         <img src={layer('haces-2')} alt="" className="haces otros" />
       </div>
