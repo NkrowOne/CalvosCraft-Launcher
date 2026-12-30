@@ -4,7 +4,7 @@ import { Check, ChevronDown, Copy, ExternalLink, FolderOpen, Loader2, RefreshCw,
 import { NubimioLogo } from '../components/NubimioLogo';
 import { QualityPanel } from '../components/QualityPanel';
 import { CopyAddress, PageHeader, Switch } from '../components/ui';
-import type { HostsIssue, LauncherSettings, ModpackStatus, SystemInfo, UpdateChannel, UpdateCheck } from '../lib/types';
+import type { HostsIssue, LauncherSettings, ModpackStatus, SystemInfo, UpdateCheck } from '../lib/types';
 
 interface Props {
   settings: LauncherSettings;
@@ -21,7 +21,6 @@ interface Props {
   updateVersion: string | null;
   updateReady: boolean;
   onSave: (s: LauncherSettings) => void;
-  onChangeChannel: (c: UpdateChannel) => void;
   onCheckUpdates: () => void;
   onRepairModpack: () => void;
   onRepairHosts: () => void;
@@ -39,11 +38,6 @@ const gb = (mb: number) => `${(mb / 1024).toLocaleString('es-ES', { maximumFract
 
 const NUBIMIO = 'https://www.nubimio.com';
 
-const CHANNELS: { id: UpdateChannel; label: string; text: string }[] = [
-  { id: 'stable', label: 'Estable', text: 'Versiones probadas y recomendadas.' },
-  { id: 'beta', label: 'Beta', text: 'Novedades anticipadas. Puede contener errores.' },
-];
-
 export function SettingsPage({
   settings,
   sysInfo,
@@ -58,7 +52,6 @@ export function SettingsPage({
   updateVersion,
   updateReady,
   onSave,
-  onChangeChannel,
   onCheckUpdates,
   onRepairModpack,
   onRepairHosts,
@@ -88,12 +81,10 @@ export function SettingsPage({
   const goodRam = sysInfo?.recommended_ram_mb || 4096;
   const resolution = `${settings.width}x${settings.height}`;
 
-  const beta = sysInfo?.launcher_version.includes('-beta') ?? false;
   let updateText = `Tienes la versión ${sysInfo?.launcher_version || '…'}.`;
   if (updateCheck === 'checking') updateText = 'Buscando actualizaciones…';
   else if (updateCheck === 'failed') updateText = 'No se han podido comprobar las actualizaciones. Inténtalo de nuevo.';
-  else if (updateVersion) updateText = updateReady ? `La versión ${updateVersion} está lista para instalarse.` : `Descargando la versión ${updateVersion}…`;
-  else if (beta && settings.update_channel === 'stable') updateText = 'Conservarás la versión beta actual hasta que se publique la próxima estable.';
+  else if (updateVersion) updateText = updateReady ? `La versión ${updateVersion} está lista.` : `Descargando la versión ${updateVersion}…`;
   else if (updateCheck === 'latest') updateText = `Tienes la última versión: ${sysInfo?.launcher_version || '…'}.`;
 
   const handleCopy = () =>
@@ -217,27 +208,9 @@ export function SettingsPage({
 
             <section className="panel px-6 py-5 flex-1 flex flex-col">
               <h2 className="font-display text-xl font-extrabold">Actualizaciones</h2>
-              <div role="group" aria-label="Canal de actualizaciones" className="grid grid-cols-2 gap-2.5 mt-3 flex-1">
-                {CHANNELS.map((c) => {
-                  const active = settings.update_channel === c.id;
-                  return (
-                    <button
-                      key={c.id}
-                      aria-pressed={active}
-                      onClick={() => onChangeChannel(c.id)}
-                      className={`px-3.5 py-2.5 rounded-xl border-2 text-left flex flex-col transition ${
-                        active ? 'border-oro bg-panel-2' : 'border-linea bg-[#071127] hover:border-azul'
-                      }`}
-                    >
-                      <span className="flex items-center justify-between text-sm font-bold">
-                        {c.label}
-                        {active && <Check aria-hidden className="w-4.5 h-4.5 text-oro" />}
-                      </span>
-                      <span className={`text-[13px] leading-snug mt-0.5 ${active ? 'text-claro' : 'text-suave'}`}>{c.text}</span>
-                    </button>
-                  );
-                })}
-              </div>
+              <p className="mt-2 text-sm leading-relaxed text-claro flex-1">
+                El launcher se actualiza automáticamente. La mayoría de las novedades se descargan sin cerrarlo y se aplican al volver a abrirlo.
+              </p>
               <div className="flex items-center justify-between gap-4 pt-4">
                 <p className="text-[13px] text-suave" role="status">
                   {updateText}

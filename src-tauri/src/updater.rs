@@ -1,4 +1,4 @@
-use crate::config::UpdateChannel;
+use crate::interface;
 use crate::net::{download, with_suffix, write_atomic, Hash};
 use reqwest::Client;
 use semver::Version;
@@ -14,12 +14,19 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter};
 
 const REPO: &str = "NkrowOne/CalvosCraft-Launcher";
+/// Another one only when compiling, for the tests with a false GitHub.
+const API: &str = match option_env!("CALVOSCRAFT_API") {
+    Some(api) => api,
+    None => "https://api.github.com",
+};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LauncherUpdateInfo {
     pub current_version: String,
     pub latest_version: String,
     pub update_available: bool,
+    /// Only the page changes: the program does not have to be opened again
+    pub inside: bool,
     pub release_notes: String,
     pub html_url: String,
 }
@@ -27,14 +34,18 @@ pub struct LauncherUpdateInfo {
 /// A version found in GitHub, with the file for this computer.
 #[derive(Debug, Clone)]
 pub struct Update {
-    version: String,
+    pub version: String,
     name: String,
     url: String,
     hash: Hash,
+    pub inside: bool,
 }
 
 impl Update {
     fn staged(&self) -> PathBuf {
+        if self.inside {
+            return interface::file(&self.version);
+        }
         crate::config::data_dir().join("updates").join(format!("{}-{}", self.version, self.name))
     }
 }
@@ -49,11 +60,15 @@ pub struct UpdaterProgress {
 #[derive(Debug, Deserialize)]
 struct GhRelease {
     tag_name: String,
-    #[serde(default)]
-    draft: bool,
     body: Option<String>,
     html_url: String,
     assets: Vec<GhAsset>,
+}
+
+#[derive(Debug, Deserialize)]
+struct GhRef {
+    #[serde(rename = "ref")]
+    name: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -64,29 +79,11 @@ struct GhAsset {
     digest: Option<String>,
 }
 
-/// Only the launcher's own tags: `v1.2.0` or `v1.2.0-beta.1`. The modpack is published in the same place
-/// with others.
-fn tag_version(tag: &str) -> Option<Version> {
-    let version = Version::parse(tag.strip_prefix('v')?).ok()?;
-    let known = version.pre.is_empty() || version.pre.as_str().starts_with("beta.");
-    (known && version.build.is_empty()).then_some(version)
-}
-
 fn is_newer(latest: &str, current: &str) -> bool {
     match (Version::parse(latest), Version::parse(current)) {
         (Ok(latest), Ok(current)) => latest > current,
         _ => false,
     }
-}
-
-/// The highest version, beta or not: whoever tests a beta also receives the stable version that follows it.
-fn newest(releases: Vec<GhRelease>) -> Option<GhRelease> {
-    releases
-        .into_iter()
-        .filter(|r| !r.draft)
-        .filter_map(|r| Some((tag_version(&r.tag_name)?, r)))
-        .max_by(|a, b| a.0.cmp(&b.0))
-        .map(|(_, r)| r)
 }
 
 /// Only one way of updating in each system. The Windows installer would leave a second copy in another folder.
@@ -110,58 +107,76 @@ fn pick_update(rel: &GhRelease, suffix: &str) -> Option<Update> {
         name: Path::new(&asset.name).file_name()?.to_str()?.to_string(),
         url: asset.browser_download_url.clone(),
         hash: Hash::Sha256(sha256.to_string()),
+        inside: false,
     })
 }
 
-async fn find_release(client: &Client, channel: UpdateChannel) -> Result<Option<GhRelease>, String> {
-    let failed = |e: String| format!("No se han podido comprobar las actualizaciones: {e}");
-    // GitHub never gives a prerelease as the latest, so the stable channel cannot see the betas
-    let path = match channel {
-        UpdateChannel::Stable => "releases/latest",
-        UpdateChannel::Beta => "releases?per_page=100",
-    };
+fn failed(e: impl std::fmt::Display) -> String {
+    format!("No se han podido comprobar las actualizaciones: {e}")
+}
+
+/// Nothing if GitHub does not have it.
+async fn ask<T: serde::de::DeserializeOwned>(client: &Client, path: &str) -> Result<Option<T>, String> {
     let resp = client
-        .get(format!("https://api.github.com/repos/{REPO}/{path}"))
+        .get(format!("{API}/repos/{REPO}/{path}"))
         .header("Accept", "application/vnd.github+json")
         .send()
         .await
-        .map_err(|e| failed(e.to_string()))?;
+        .map_err(failed)?;
     if resp.status().as_u16() == 404 {
         return Ok(None);
     }
     if !resp.status().is_success() {
-        return Err(failed(resp.status().to_string()));
+        return Err(failed(resp.status()));
     }
-    match channel {
-        UpdateChannel::Stable => resp.json().await.map(Some),
-        UpdateChannel::Beta => resp.json().await.map(newest),
-    }
-    .map_err(|e| failed(e.to_string()))
+    resp.json().await.map(Some).map_err(failed)
 }
 
-pub async fn check_for_update(
-    client: &Client,
-    channel: UpdateChannel,
-) -> Result<(LauncherUpdateInfo, Option<Update>), String> {
-    let current = env!("CARGO_PKG_VERSION").to_string();
-    let Some(rel) = find_release(client, channel).await? else {
-        let info = LauncherUpdateInfo {
-            current_version: current.clone(),
-            latest_version: current,
-            update_available: false,
-            release_notes: String::new(),
-            html_url: format!("https://github.com/{REPO}/releases"),
-        };
-        return Ok((info, None));
-    };
+/// `interfaz-1.4.0-1.4.2`: the page 1.4.2, for the program 1.4.0.
+fn newest_page(refs: &[GhRef], program: &str) -> Option<(Version, String)> {
+    let prefix = format!("interfaz-{program}-");
+    refs.iter()
+        .filter_map(|r| {
+            let tag = r.name.strip_prefix("refs/tags/")?;
+            let version = Version::parse(tag.strip_prefix(&prefix)?).ok()?;
+            (version.pre.is_empty() && version.build.is_empty()).then(|| (version, tag.to_string()))
+        })
+        .max()
+}
 
-    let update = pick_update(&rel, asset_suffix()).filter(|u| is_newer(&u.version, &current));
+async fn find_page(client: &Client) -> Result<Option<(GhRelease, Update)>, String> {
+    let path = format!("git/matching-refs/tags/interfaz-{}-", interface::PROGRAM);
+    let refs: Vec<GhRef> = ask(client, &path).await?.unwrap_or_default();
+    let Some((version, tag)) = newest_page(&refs, interface::PROGRAM).filter(|(v, _)| interface::wants(&v.to_string())) else {
+        return Ok(None);
+    };
+    let Some(rel) = ask::<GhRelease>(client, &format!("releases/tags/{tag}")).await? else {
+        return Ok(None);
+    };
+    let update = pick_update(&rel, "interfaz.zip").map(|u| Update { version: version.to_string(), inside: true, ..u });
+    Ok(update.map(|u| (rel, u)))
+}
+
+/// A new program or, if there is none, a new page for this one.
+pub async fn check_for_update(client: &Client) -> Result<(LauncherUpdateInfo, Option<Update>), String> {
+    // GitHub never gives a prerelease as the latest: the modpack and the pages are published as such
+    let program = ask::<GhRelease>(client, "releases/latest").await?.and_then(|rel| {
+        let update = pick_update(&rel, asset_suffix()).filter(|u| is_newer(&u.version, interface::PROGRAM))?;
+        Some((rel, update))
+    });
+    let found = match program {
+        Some(found) => Some(found),
+        None => find_page(client).await?,
+    };
+    let current = interface::version();
+    let (rel, update) = found.unzip();
     let info = LauncherUpdateInfo {
+        latest_version: update.as_ref().map_or_else(|| current.clone(), |u| u.version.clone()),
         current_version: current,
-        latest_version: rel.tag_name.trim_start_matches('v').to_string(),
         update_available: update.is_some(),
-        release_notes: rel.body.unwrap_or_default(),
-        html_url: rel.html_url,
+        inside: update.as_ref().is_some_and(|u| u.inside),
+        html_url: rel.as_ref().map_or_else(|| format!("https://github.com/{REPO}/releases"), |r| r.html_url.clone()),
+        release_notes: rel.and_then(|r| r.body).unwrap_or_default(),
     };
     Ok((info, update))
 }
@@ -186,6 +201,13 @@ pub async fn download_update(app: &AppHandle, client: &Client, update: &Update) 
             }
         })
         .await?;
+    }
+    if update.inside {
+        if let Hash::Sha256(sha256) = &update.hash {
+            interface::stage(&update.version, sha256)?;
+        }
+        emit("ready", 1.0);
+        return Ok(());
     }
     // Now, so that installing it is only a change of names. If it fails, it is tried again on installing
     let ready = update.clone();
@@ -422,7 +444,7 @@ mod tests {
             browser_download_url: format!("https://github.com/{name}"),
             digest: digest.map(Into::into),
         };
-        let release = |assets| GhRelease { tag_name: "v1.2.0".into(), draft: false, body: None, html_url: String::new(), assets };
+        let release = |assets| GhRelease { tag_name: "v1.2.0".into(), body: None, html_url: String::new(), assets };
         let setup = || asset("CalvosCraft.Launcher_1.2.0_x64-setup.exe", Some("sha256:aa"));
         let zip = "CalvosCraft-Launcher-Windows-Portable.zip";
         assert!(pick_update(&release(vec![setup()]), "Windows-Portable.zip").is_none());
@@ -433,21 +455,16 @@ mod tests {
     }
 
     #[test]
-    fn the_beta_channel_takes_the_highest_version_of_the_launcher() {
-        let release = |tag: &str, draft| GhRelease {
-            tag_name: tag.into(),
-            draft,
-            body: None,
-            html_url: String::new(),
-            assets: vec![],
+    fn a_page_is_only_for_its_program() {
+        let found = |tags: &[&str], program: &str| {
+            let refs: Vec<_> = tags.iter().map(|t| GhRef { name: format!("refs/tags/{t}") }).collect();
+            newest_page(&refs, program).map(|(v, _)| v.to_string())
         };
-        let found = |tags: &[&str]| newest(tags.iter().map(|t| release(t, false)).collect()).map(|r| r.tag_name);
-        assert_eq!(found(&["modpack-9.0.0", "v1.1.0", "v1.2.0-beta.2", "v1.2.0-beta.10"]).unwrap(), "v1.2.0-beta.10");
-        assert_eq!(found(&["v1.2.0-beta.2", "v1.2.0", "v1.1.5"]).unwrap(), "v1.2.0");
-        assert_eq!(found(&["modpack-9.0.0", "v3", "v3.0.0-modpack"]), None);
-        assert!(newest(vec![release("v2.0.0", true)]).is_none());
-        // On returning to the stable channel the beta stays until something newer comes out
-        assert!(!is_newer("1.1.0", "1.2.0-beta.1") && is_newer("1.2.0", "1.2.0-beta.1"));
+        let tags = ["interfaz-1.4.0-1.4.9", "interfaz-1.4.0-1.4.10", "interfaz-1.5.0-1.5.1", "interfaz-1.4.0-beta.1-1.4.11", "v1.4.12"];
+        assert_eq!(found(&tags, "1.4.0").unwrap(), "1.4.10");
+        assert_eq!(found(&tags, "1.5.0").unwrap(), "1.5.1");
+        assert_eq!(found(&tags, "1.4"), None);
+        assert_eq!(found(&["interfaz-1.4.0-1.4.1-prueba"], "1.4.0"), None);
     }
 
     #[cfg(unix)]

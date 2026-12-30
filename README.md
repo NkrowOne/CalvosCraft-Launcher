@@ -8,7 +8,7 @@ Launcher oficial de escritorio para **CalvosCraft** (`minecraft.calvos.gg`), con
 
 ## Características
 
-- **Actualizaciones automáticas**: instala el modpack oficial (Minecraft 26.3, Fabric 0.20.1 y Java 25) y las nuevas versiones del propio launcher. Cada descarga se comprueba con su huella y se repite si llega dañada. Si la web no responde, se juega con lo que ya está instalado.
+- **Actualizaciones automáticas**: instala el modpack oficial (Minecraft 26.3, Fabric 0.20.1 y Java 25) y las novedades del propio launcher. Cada descarga se comprueba con su huella y se repite si llega dañada. Si la web no responde, se juega con lo que ya está instalado.
 - **Cuentas**:
   - **Microsoft**: conexión mediante un código, sin contraseña para el servidor.
   - **CalvosCraft**: nombre y contraseña para quienes no tienen Minecraft Java, con dos recorridos: «Iniciar sesión» y «Registrarse». El launcher guarda los datos y el servidor los comprueba al entrar; no hay ninguna otra consulta, para que nadie pueda averiguar cuentas ajenas ni probar contraseñas. Si el servidor no acepta la cuenta, el launcher explica el motivo y permite corregirla.
@@ -34,20 +34,22 @@ irm https://raw.githubusercontent.com/NkrowOne/CalvosCraft-Launcher/main/install
 
 También tienes el instalador `.exe` (NSIS por usuario), portable `.zip`, `.dmg` para macOS y `.AppImage` / `.deb` para Linux en [Releases](https://github.com/NkrowOne/CalvosCraft-Launcher/releases).
 
-## Canales de actualización
+## Actualizaciones
 
-En **Ajustes > Actualizaciones** se elige qué versiones recibe el launcher:
+Hay una sola línea de versiones. El launcher busca las nuevas al abrirse, y todo se descarga desde este repositorio:
 
-- **Estable**: la última versión publicada para todos.
-- **Beta**: la más alta de todas, sea de prueba o estable. Al volver a **Estable** se conserva la beta instalada hasta que se publique una versión estable posterior.
+- **Novedades**: diseño, textos, imágenes y música. Se descargan en segundo plano y se aplican la próxima vez que se abre el launcher o al pulsar **Aplicar ahora**, sin cambiar el programa.
+- **Programa**: solo cuando cambia algo de `src-tauri`. Se descarga entero y el launcher se vuelve a abrir.
 
-Para publicar una beta:
+Los dos se comprueban con la huella SHA-256 que indica GitHub. Si unas novedades llegan dañadas o no consiguen mostrarse, vuelven las anteriores o, si no las hay, las que lleva el programa (`src-tauri/src/interface.rs`).
 
-1. Pon la versión, por ejemplo `1.2.0-beta.1`, en `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` y `package.json`, y actualiza los archivos `.lock`.
-2. En GitHub, abre **Releases > Draft a new release**, crea la etiqueta `v1.2.0-beta.1` y marca **Set as a pre-release**.
-3. Al publicarla, GitHub compila los archivos y los añade. Las etiquetas con guion nunca llegan al canal estable.
+Para publicar novedades, abre **Actions > Novedades del launcher > Run workflow** e indica la versión y qué cambia. GitHub se niega si el programa también ha cambiado.
 
-Las siguientes pruebas son `-beta.2`, `-beta.3`, etc. La versión definitiva es `v1.2.0`, y la reciben también quienes usan la beta.
+Para publicar un programa:
+
+1. Pon la versión en `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` y `package.json`, y actualiza los archivos `.lock`. Tiene que ser mayor que la de las últimas novedades.
+2. En GitHub, abre **Releases > Draft a new release** y crea la etiqueta, por ejemplo `v1.5.0`.
+3. Al publicarla, GitHub compila los archivos y los añade.
 
 ## Identificador de Microsoft
 
