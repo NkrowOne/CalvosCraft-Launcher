@@ -12,6 +12,7 @@ mod server_ping;
 mod skins;
 mod updater;
 mod vault;
+mod window;
 
 use addons::{InstalledAddon, ModrinthSearchItem};
 use auth::{DeviceCodeInfo, DevicePoll};
@@ -768,9 +769,26 @@ async fn download_launcher_update(app: AppHandle, state: State<'_, AppState>) ->
     updater::download_update(&app, &state.http, &found_update(&state)?).await
 }
 
+/// While it is being installed the window does not close: halfway there would be no program to open.
+static INSTALLING: AtomicBool = AtomicBool::new(false);
+
 #[tauri::command]
-fn apply_launcher_update(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
-    updater::apply_update_and_restart(&app, &found_update(&state)?)
+async fn apply_launcher_update(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    let update = found_update(&state)?;
+    if INSTALLING.swap(true, Ordering::SeqCst) {
+        return Ok(());
+    }
+    let place = window::main_window(&app).and_then(|w| window::place(&w));
+    let result = tauri::async_runtime::spawn_blocking(move || updater::apply_update_and_restart(&app, &update, place))
+        .await
+        .unwrap_or_else(|e| Err(format!("No se ha podido instalar la actualización: {e}")));
+    INSTALLING.store(false, Ordering::SeqCst);
+    result
+}
+
+#[tauri::command]
+fn page_ready(app: AppHandle) {
+    window::reveal(&app);
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -779,6 +797,7 @@ pub fn run() {
         return;
     }
     let initial_data = load_state();
+    let updating = updater::note_started();
 
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
@@ -792,7 +811,8 @@ pub fn run() {
             cancel: tokio::sync::Notify::new(),
             crash: Mutex::new(None),
         })
-        .setup(|app| {
+        .setup(move |app| {
+            window::prepare(app.handle(), updating);
             find_game(app.handle());
             read_launch_result(app.handle());
             std::thread::spawn(updater::remove_leftovers);
@@ -846,7 +866,15 @@ pub fn run() {
             check_launcher_update,
             download_launcher_update,
             apply_launcher_update,
+            page_ready,
         ])
+        .on_window_event(|_, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                if INSTALLING.load(Ordering::SeqCst) {
+                    api.prevent_close();
+                }
+            }
+        })
         .run(tauri::generate_context!())
         .expect("Error iniciando CalvosCraft Launcher");
 }

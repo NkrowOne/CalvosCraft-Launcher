@@ -453,4 +453,6 @@ export const api = {
         }),
   downloadLauncherUpdate: () => invoke<void>('download_launcher_update'),
   applyLauncherUpdate: () => invoke<void>('apply_launcher_update'),
+  /** La ventana se abre oculta: se enseña cuando ya hay algo que ver */
+  pageReady: () => (isTauri ? invoke<void>('page_ready') : Promise.resolve()),
 };

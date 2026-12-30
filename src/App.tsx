@@ -4,6 +4,7 @@ import { DownloadCloud, RefreshCw } from 'lucide-react';
 import { Sidebar } from './components/Sidebar';
 import { Titlebar } from './components/Titlebar';
 import { AskPassword } from './components/AskPassword';
+import { Installing } from './components/Installing';
 import { Opening } from './components/Opening';
 import { CopyAddress } from './components/ui';
 import { PlayPage } from './pages/PlayPage';
@@ -15,6 +16,7 @@ import { api, isTauri } from './lib/api';
 import { launcherMusic } from './lib/audio';
 import { useMoment } from './lib/daytime';
 import { connected } from './lib/friends';
+import { drawn } from './lib/drawn';
 import type {
   Crash,
   AccountForm,
@@ -86,8 +88,8 @@ export default function App() {
     launcherMusic.init();
 
     api.getSystemInfo().then(setSysInfo).catch(() => {});
-    api.getAccounts().then(setAccounts).catch(() => {});
-    api
+    const gotAccounts = api.getAccounts().then(setAccounts).catch(() => {});
+    const gotSettings = api
       .getSettings()
       .then((s) => {
         setSettings(s);
@@ -95,6 +97,7 @@ export default function App() {
       })
       .catch(() => {});
     api.checkModpack().then(setModpack).catch(() => {});
+    drawn([gotAccounts, gotSettings]).then(() => api.pageReady()).catch(() => {});
 
     // Auto-check and automatically download newer launcher versions in the background
     if (isTauri) {
@@ -272,9 +275,21 @@ export default function App() {
     api.openGameFolder().catch(() => setFolderFailed(true));
   };
 
-  const handleApplyLauncherUpdate = () => {
+  const [installing, setInstalling] = useState(false);
+  const handleApplyLauncherUpdate = async () => {
+    if (installing) return;
+    setInstalling(true);
     launcherMusic.stop();
-    api.applyLauncherUpdate().catch((err) => setLaunchError(String(err)));
+    window.clearTimeout(saveTimer.current);
+    try {
+      if (settings) await api.saveSettings(settings); // La versión nueva los lee al abrirse
+      await api.applyLauncherUpdate();
+    } catch (err) {
+      setTab('play'); // Donde se lee el aviso
+      setLaunchError(String(err));
+      if (settings) launcherMusic.configure(settings.music_enabled, settings.music_volume);
+    }
+    setInstalling(false); // Si se ha instalado, el programa ya se ha cerrado
   };
 
   return (
@@ -386,6 +401,8 @@ export default function App() {
           onCancel={() => api.cancelLaunch().catch(() => {})}
         />
       )}
+
+      {installing && <Installing moment={moment} />}
 
       {folderFailed && sysInfo && (
         <CopyAddress

@@ -707,6 +707,44 @@ button:disabled {
   animation: var(--animate-aparece);
 }
 
+/* Mientras se instala una versión del launcher. No tapa la barra de título */
+.instalando {
+  position: fixed;
+  inset: 2.5rem 0 0;
+  z-index: 45;
+  animation: funde 0.3s ease-out both;
+}
+
+.instalando > .escenario {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  text-align: center;
+}
+
+.instalando .vuelo {
+  height: 26vh;
+  animation: mece 3.2s ease-in-out infinite alternate;
+}
+
+.instalando .letras {
+  width: min(52%, 34rem);
+  margin: 2.25rem 0 2rem;
+}
+
+.instalando p {
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.instalando small {
+  margin-top: 0.35rem;
+  font-size: 0.95rem;
+  color: var(--color-suave);
+}
+
 /* Las filas de una lista llegan en orden, de arriba abajo. Las que no caben a la vista ya no esperan */
 .desfile > li > * {
   animation: aparece 0.3s ease-out both;
