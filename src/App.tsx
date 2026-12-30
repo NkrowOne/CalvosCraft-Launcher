@@ -90,9 +90,9 @@ export default function App() {
   useEffect(() => {
     launcherMusic.init();
 
+    api.checkHosts().then(setHostsIssue).catch(() => {});
     api.getSystemInfo().then(setSysInfo).catch(() => {});
     api.getAccounts().then(setAccounts).catch(() => {});
-    api.checkHosts().then(setHostsIssue).catch(() => {});
     api
       .getSettings()
       .then((s) => {
