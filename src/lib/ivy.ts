@@ -283,7 +283,8 @@ export class IvyStage {
       right = [[Math.sin(angle), -Math.cos(angle), -0.12], 0.075];
       roll = 0.09;
     } else if (name === 'point' && g < 2) {
-      left = [[-0.86, 0.06 + 0.05 * Math.sin(g * 8), -0.5], 0.1];
+      // Casi todo hacia delante: más de lado, la mano se sale del panel
+      left = [[-0.24, 0.12 + 0.05 * Math.sin(g * 8), -0.62], 0.1];
       roll = -0.05;
     } else if (name === 'nod') {
       nod = Math.max(0, Math.sin((g / LENGTH.nod) * Math.PI * 4 - 0.4)) * 0.17;
