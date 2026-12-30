@@ -174,8 +174,10 @@ export type QualityLevel = 'fast' | 'balanced' | 'high';
 export interface Quality {
   /** El juego crea sus opciones la primera vez que se abre */
   available: boolean;
-  /** null si el jugador las ha elegido una a una */
+  /** null si nunca se ha elegido ninguna y las opciones no son las de ninguna */
   level: QualityLevel | null;
+  /** El jugador ha cambiado después alguna de sus opciones */
+  changed: boolean;
 }
 
 export interface NewsItem {
