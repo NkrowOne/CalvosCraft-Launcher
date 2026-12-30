@@ -30,12 +30,16 @@ const PLACES: { id: Place; title: string }[] = [
   { id: 'noria', title: 'Noria' },
 ];
 
+/** Las caras que caben en la ventana más pequeña */
+const HEADS = 4;
+
 const PLACE_KEY = 'calvoscraft-paisaje';
 const lastPlace = () => PLACES.find((p) => p.id === localStorage.getItem(PLACE_KEY))?.id ?? 'ciudad';
 
 function ServerPill({ server }: { server: ServerStatus | null }) {
   const players = server?.sample_players || [];
-  const text = !server ? 'Comprobando servidor…' : server.online ? 'Servidor disponible' : 'Servidor no disponible';
+  const more = (server?.players_online ?? 0) - Math.min(players.length, HEADS);
+  const text = !server ? 'Comprobando…' : server.online ? 'Online' : 'Offline';
   return (
     <div className="capa inline-flex items-center gap-3 h-11 px-4 rounded-xl bg-noche/85 border border-linea text-sm font-bold">
       <span
@@ -45,14 +49,18 @@ function ServerPill({ server }: { server: ServerStatus | null }) {
       {text}
       {server?.online && (
         <>
-          <span className="text-suave font-semibold tabular-nums">
-            {server.players_online} de {server.players_max} jugadores
+          <span className="text-suave font-semibold tabular-nums whitespace-nowrap">
+            {server.players_online} de {server.players_max}
+            <span className="max-[1100px]:hidden"> jugadores</span>
           </span>
           {players.length > 0 && (
-            <span className="flex gap-1" title={players.join(', ')}>
-              {players.slice(0, 5).map((nick) => (
-                <Head key={nick} nick={nick} className="w-6 h-6" />
+            <span className="flex items-center gap-1">
+              {players.slice(0, HEADS).map((nick) => (
+                <span key={nick} title={nick}>
+                  <Head nick={nick} className="w-6 h-6" />
+                </span>
               ))}
+              {more > 0 && <span className="ml-0.5 text-[13px] text-suave tabular-nums">+{more}</span>}
             </span>
           )}
         </>
