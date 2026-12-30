@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAway } from '../lib/away';
-import { landscape, type Moment } from '../lib/daytime';
+import type { Moment } from '../lib/daytime';
 import { IvyStage, type Gesture, type Mouth } from '../lib/ivy';
 
 export interface Speech {
@@ -110,8 +110,6 @@ export function Ivy({ moment, speech }: { moment: Moment; speech: Speech }) {
 
   return (
     <div aria-hidden className="recibidor">
-      <img src={landscape('noria', moment, 'cielo')} alt="" />
-      <img src={landscape('noria', moment, 'ciudad')} alt="" />
       <div ref={boxRef} onClick={() => stageRef.current?.play('wave')} className={`ivy ${state === 'ready' ? '' : 'opacity-0'}`} />
       {state === 'failed' && <img src="/img/ivy-contenta.webp" alt="" className="ivy" />}
       <Bubble speech={speech} started={state !== 'loading'} onMouth={mouthRef.current} />

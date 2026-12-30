@@ -234,7 +234,7 @@ export function AccountsPage({ snapshot, moment, initialForm, onUpdate, onNaviga
                           <span className="font-display text-2xl font-extrabold">Cuenta de Microsoft</span>
                         </>
                       }
-                      text="Si tienes Minecraft Java. Conservas el nombre y la skin."
+                      text="Si adquiriste Minecraft Java, usa tu cuenta. Conservas el nombre y la skin."
                       onInterest={() => setInterest('microsoft')}
                     >
                       <button onClick={handleMicrosoft} className="boton">
@@ -243,7 +243,7 @@ export function AccountsPage({ snapshot, moment, initialForm, onUpdate, onNaviga
                     </AccountKindCard>
                     <AccountKindCard
                       logo={<img src="/img/logo.webp" alt="Cuenta de CalvosCraft" className="h-13" />}
-                      text="Si no tienes Minecraft Java. Basta con un nombre y una contraseña."
+                      text="Si no tienes Minecraft Java, basta con un nombre y una contraseña."
                       onInterest={() => setInterest('calvoscraft')}
                     >
                       <button onClick={() => openForm('login')} className="boton">

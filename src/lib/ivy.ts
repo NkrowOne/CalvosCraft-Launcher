@@ -11,6 +11,7 @@ import {
   PerspectiveCamera,
   Quaternion,
   Scene,
+  ShaderChunk,
   SRGBColorSpace,
   TextureLoader,
   Vector3,
@@ -135,6 +136,12 @@ export class IvyStage {
     texture.generateMipmaps = false;
     texture.colorSpace = SRGBColorSpace;
     this.material = new MeshLambertMaterial({ map: texture, alphaTest: 0.5, side: DoubleSide });
+    // Con «centroid», el borde suavizado de una cara no toma el color del dibujo de al lado
+    const centroid = (chunk: 'uv_pars_vertex' | 'uv_pars_fragment') => ShaderChunk[chunk].replace('varying vec2 vMapUv', 'centroid varying vec2 vMapUv');
+    this.material.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader.replace('#include <uv_pars_vertex>', centroid('uv_pars_vertex'));
+      shader.fragmentShader = shader.fragmentShader.replace('#include <uv_pars_fragment>', centroid('uv_pars_fragment'));
+    };
 
     for (const [name, part] of Object.entries(model) as unknown as [PartName, Part][]) {
       const group = new Group();
@@ -158,12 +165,12 @@ export class IvyStage {
 
   setMoment(moment: Moment) {
     const night = moment === 'noche';
-    this.ambient.color.set(night ? '#c3cdf0' : '#ffffff');
-    this.ambient.intensity = night ? 1.75 : 2.05;
+    this.ambient.color.set(night ? '#d6ddf5' : '#ffffff');
+    this.ambient.intensity = night ? 2.15 : 2.05;
     this.front.color.set(night ? '#ffe9c4' : '#fffaf0');
     this.front.intensity = night ? 1.15 : 1.3;
-    this.rim.color.set(night ? '#ffc56b' : '#ffffff');
-    this.rim.intensity = night ? 1.6 : 0.6;
+    this.rim.color.set(night ? '#9db4ff' : '#ffffff');
+    this.rim.intensity = night ? 1.2 : 0.6;
     this.redraw();
   }
 
