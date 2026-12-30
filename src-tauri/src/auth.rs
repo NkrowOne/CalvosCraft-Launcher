@@ -1,6 +1,6 @@
 use crate::config::{Account, AccountAction, AccountIssue, AccountKind, LauncherData, SkinInfo, MICROSOFT_CLIENT_ID};
 use crate::net::write_atomic;
-use crate::session::{self, Answer, Found, Refusal};
+use crate::session::{self, Answer, Found};
 use chrono::Utc;
 use md5::{Digest, Md5};
 use reqwest::{Client, StatusCode};
@@ -334,7 +334,7 @@ where
             return Ok(current); // Without a visible profile, but accepted: Minecraft is the one that knows
         }
         if let Some(r) = refusal.filter(|r| attempt >= RENEWALS || !r.renewable()) {
-            return Err(if found.has_profile { r } else { Refusal::NoProfile }.message().into());
+            return Err(r.message().into());
         }
         // A profile that has just been created takes a moment to reach the session
         tokio::time::sleep(std::time::Duration::from_secs(2)).await;
@@ -379,6 +379,35 @@ async fn renew_microsoft_account(client: &Client, account: &Account) -> Result<A
         token.expires_in.unwrap_or(3600),
     )
     .await
+}
+
+const SERVICES_URL: &str = "https://api.minecraftservices.com";
+
+/// The access of the official launcher goes first: with recent accounts, the one of other programs gives a
+/// session that does not say which player it belongs to, and no server accepts it.
+async fn sign_in_to_minecraft(client: &Client, base: &str, identity: &str) -> Result<(String, i64), String> {
+    let official = serde_json::json!({ "xtoken": identity, "platform": "PC_LAUNCHER" });
+    if let Ok(session) = ask_minecraft_session(client, format!("{base}/launcher/login"), official).await {
+        return Ok(session);
+    }
+    let other = serde_json::json!({ "identityToken": identity });
+    ask_minecraft_session(client, format!("{base}/authentication/login_with_xbox"), other).await
+}
+
+async fn ask_minecraft_session(client: &Client, url: String, body: serde_json::Value) -> Result<(String, i64), String> {
+    let session: serde_json::Value = client
+        .post(url)
+        .json(&body)
+        .send()
+        .await
+        .map_err(|e| format!("No se ha podido conectar con los servicios de Minecraft: {e}"))?
+        .json()
+        .await
+        .map_err(|e| format!("La respuesta de los servicios de Minecraft no es válida: {e}"))?;
+    let token = session["access_token"]
+        .as_str()
+        .ok_or_else(|| "La respuesta de los servicios de Minecraft no es válida: falta el acceso".to_string())?;
+    Ok((token.to_string(), session["expires_in"].as_i64().unwrap_or(86400)))
 }
 
 async fn exchange_ms_token_for_minecraft(
@@ -451,25 +480,8 @@ async fn exchange_ms_token_for_minecraft(
         .ok_or_else(|| "La respuesta de Xbox Live no es válida: falta la autorización".to_string())?;
 
     // 3. Minecraft Services Login
-    let mc_body = serde_json::json!({
-        "identityToken": format!("XBL3.0 x={uhs};{xsts_token}")
-    });
-
-    let mc_resp: serde_json::Value = client
-        .post("https://api.minecraftservices.com/authentication/login_with_xbox")
-        .json(&mc_body)
-        .send()
-        .await
-        .map_err(|e| format!("No se ha podido conectar con los servicios de Minecraft: {e}"))?
-        .json()
-        .await
-        .map_err(|e| format!("La respuesta de los servicios de Minecraft no es válida: {e}"))?;
-
-    let mc_access_token = mc_resp["access_token"]
-        .as_str()
-        .ok_or_else(|| "La respuesta de los servicios de Minecraft no es válida: falta el acceso".to_string())?
-        .to_string();
-    let mc_expires_in = mc_resp["expires_in"].as_i64().unwrap_or(86400);
+    let (mc_access_token, mc_expires_in) =
+        sign_in_to_minecraft(client, SERVICES_URL, &format!("XBL3.0 x={uhs};{xsts_token}")).await?;
 
     // 4. Minecraft Profile (verifies ownership + gets UUID, username, active skin)
     let profile_resp = client
@@ -579,6 +591,7 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn the_session_is_renewed_only_when_it_helps() {
         use std::cell::Cell;
+        use crate::session::Refusal;
         use Answer::{Accepted, Refused, Unknown};
         let session = Refused(Refusal::Session);
         let mut account = create_calvos_account("Calvo".into(), "1234".into(), AccountAction::Login).unwrap();
@@ -593,7 +606,7 @@ mod tests {
             (&[(Accepted, false), (Accepted, true)], true, Ok("1")),
             (&[(Accepted, false)], false, Ok("0")),
             (&[(session, false), (session, false), (Accepted, true)], true, Ok("2")),
-            (&[(session, false), (session, false), (session, false)], true, Err(Refusal::NoProfile)),
+            (&[(session, false), (session, false), (session, false)], true, Err(Refusal::Session)),
             (&[(session, true), (session, true), (session, true)], true, Err(Refusal::Session)),
             (&[(session, false), (Accepted, false), (Accepted, false)], true, Ok("2")),
             (&[(session, true), (Unknown, true)], true, Ok("1")),
@@ -617,6 +630,24 @@ mod tests {
             let token = result.map(|a| a.access_token.unwrap());
             assert_eq!(token, expected.map(String::from).map_err(|r| r.message().to_string()), "{answers:?}");
             assert_eq!(asked.get(), answers.len(), "{answers:?}");
+        }
+    }
+
+    #[tokio::test]
+    async fn the_official_access_goes_first() {
+        const OFFICIAL: (&str, u16, &str) = ("/launcher/login", 200, r#"{"access_token":"oficial","expires_in":60}"#);
+        const OTHER: (&str, u16, &str) = ("/authentication/login_with_xbox", 200, r#"{"access_token":"otro"}"#);
+        const REFUSED: (&str, u16, &str) = ("/launcher/login", 401, r#"{"error":"UNAUTHORIZED"}"#);
+        const DOWN: (&str, u16, &str) = ("/launcher/login", 503, "<html>");
+        let client = Client::builder().no_proxy().build().unwrap();
+        for (answers, expected) in [
+            (vec![OFFICIAL], ("oficial", 60)),
+            (vec![REFUSED, OTHER], ("otro", 86400)),
+            (vec![DOWN, OTHER], ("otro", 86400)),
+        ] {
+            let base = crate::session::answering(answers).await;
+            let session = sign_in_to_minecraft(&client, &base, "XBL3.0 x=1;2").await.unwrap();
+            assert_eq!(session, (expected.0.to_string(), expected.1));
         }
     }
 

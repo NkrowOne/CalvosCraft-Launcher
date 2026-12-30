@@ -33,6 +33,8 @@ interface Props {
   onDismissHostsNotice: () => void;
   onLaunch: (forceRepair?: boolean) => void;
   onNavigate: (tab: NavTab) => void;
+  /** Conecta la cuenta de Microsoft otra vez y abre el juego */
+  onReconnect: () => void;
   onDismissError: () => void;
 }
 
@@ -129,6 +131,7 @@ export function PlayPage({
   onDismissHostsNotice,
   onLaunch,
   onNavigate,
+  onReconnect,
   onDismissError,
 }: Props) {
   const [place, setPlace] = useState<Place>(lastPlace);
@@ -220,8 +223,8 @@ export function PlayPage({
               {detail && <p className="text-[13px] opacity-80 mt-0.5 line-clamp-2">{detail}</p>}
               <div className="flex gap-2.5 mt-2.5">
                 {reconnect && (
-                  <button onClick={() => onNavigate('accounts')} className="boton menor">
-                    <UserRound className="w-4 h-4" /> Conectar la cuenta
+                  <button onClick={onReconnect} className="boton menor">
+                    <UserRound className="w-4 h-4" /> Conectar y jugar
                   </button>
                 )}
                 <button onClick={() => onLaunch(false)} className="boton menor">

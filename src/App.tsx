@@ -217,8 +217,12 @@ export default function App() {
   const [askingPassword, setAskingPassword] = useState<{ repair: boolean } | null>(null);
   // El formulario con el que se abre la página de cuentas. Al salir de ella se olvida
   const [accountForm, setAccountForm] = useState<AccountForm | null>(null);
+  const [reconnecting, setReconnecting] = useState(false); // Microsoft pide iniciar sesión otra vez
   useEffect(() => {
-    if (tab !== 'accounts') setAccountForm(null);
+    if (tab !== 'accounts') {
+      setAccountForm(null);
+      setReconnecting(false);
+    }
   }, [tab]);
   const preparing = useRef(false); // El estado llega tarde para un segundo clic inmediato
 
@@ -372,6 +376,10 @@ export default function App() {
               onDismissHostsNotice={() => setHostsNotice(null)}
               onLaunch={handleLaunch}
               onNavigate={setTab}
+              onReconnect={() => {
+                setReconnecting(true);
+                setTab('accounts');
+              }}
               onDismissError={() => {
                 setLaunchError(null);
                 setCrash(null);
@@ -380,7 +388,18 @@ export default function App() {
           )}
 
           {tab === 'accounts' && (
-            <AccountsPage snapshot={accounts} moment={moment} initialForm={accountForm} onUpdate={setAccounts} onNavigate={setTab} />
+            <AccountsPage
+              snapshot={accounts}
+              moment={moment}
+              initialForm={accountForm}
+              reconnecting={reconnecting}
+              onReconnected={() => {
+                setTab('play');
+                launch(false);
+              }}
+              onUpdate={setAccounts}
+              onNavigate={setTab}
+            />
           )}
 
           {tab === 'skin' && (

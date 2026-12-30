@@ -1,7 +1,8 @@
 //! Whether the server is going to accept a Microsoft session, before opening the game.
 //!
 //! A session can be in date and still not work. The case that brought this here is a session that does not say
-//! which player it belongs to: Realms answers «Claims must have exactly 1 profile in Mco auth token».
+//! which player it belongs to: Realms answers «Claims must have exactly 1 profile in Mco auth token». The profile
+//! exists, and asking for it works, but the server does not find it.
 
 use crate::config::Account;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
@@ -34,7 +35,7 @@ impl Refusal {
         match self {
             Refusal::Session => "Minecraft no acepta la sesión de Microsoft.\nConecta la cuenta de nuevo.",
             Refusal::NoProfile => {
-                "La sesión de Microsoft no incluye tu perfil de Minecraft.\nAbre una vez el launcher oficial, comprueba que tienes nombre de jugador y conecta la cuenta de nuevo."
+                "Tu cuenta de Microsoft no tiene un perfil de Minecraft Java.\nElige tu nombre de jugador en minecraft.net y conecta la cuenta de nuevo."
             }
             Refusal::Multiplayer => {
                 "Tu cuenta de Microsoft no permite jugar en línea.\nActiva el modo multijugador en la configuración de privacidad de Xbox."
@@ -123,7 +124,7 @@ async fn try_join(client: &Client, url: &str, token: &str, uuid: &str) -> Answer
     };
     match resp.status() {
         s if s.is_success() => Answer::Accepted,
-        StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => {
+        StatusCode::BAD_REQUEST | StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN | StatusCode::NOT_FOUND => {
             // Only what comes from Minecraft counts: a proxy or a firewall also answers 403, with a page
             let Ok(body) = resp.json::<Value>().await else {
                 return Answer::Unknown;
@@ -131,8 +132,8 @@ async fn try_join(client: &Client, url: &str, token: &str, uuid: &str) -> Answer
             match body["error"].as_str() {
                 Some("InsufficientPrivilegesException") => Answer::Refused(Refusal::Multiplayer),
                 Some("UserBannedException") => Answer::Refused(Refusal::Banned),
-                Some("ForbiddenOperationException") => Answer::Refused(Refusal::Session),
-                _ => Answer::Unknown,
+                Some(_) => Answer::Refused(Refusal::Session),
+                None => Answer::Unknown,
             }
         }
         _ => Answer::Unknown,
@@ -154,11 +155,30 @@ async fn ask_profile(client: &Client, url: &str, token: &str) -> (Answer, Option
     }
 }
 
+/// A pretend Minecraft: answers each request in order, and only at the expected address.
+#[cfg(test)]
+pub async fn answering(answers: Vec<(&'static str, u16, &'static str)>) -> String {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move {
+        for (path, status, body) in answers {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut request = [0u8; 8192];
+            let read = socket.read(&mut request).await.unwrap();
+            let asked = String::from_utf8_lossy(&request[..read]).split(' ').nth(1).unwrap_or_default().to_string();
+            assert_eq!(asked, path);
+            let head = format!("HTTP/1.1 {status} X\r\ncontent-length: {}\r\nconnection: close\r\n\r\n", body.len());
+            socket.write_all((head + body).as_bytes()).await.unwrap();
+        }
+    });
+    url
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::config::{AccountAction, AccountKind};
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
     const OWN: &str = "00000000-0000-3000-8000-000000000001";
     const OTHER: &str = "00000000-0000-3000-8000-000000000002";
@@ -184,18 +204,6 @@ mod tests {
         assert!(has_profile("una-sesion-que-no-se-puede-leer", OWN) && has_profile("a.%%.c", OWN));
     }
 
-    async fn answering(status: u16, body: &'static str) -> String {
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let url = format!("http://{}", listener.local_addr().unwrap());
-        tokio::spawn(async move {
-            let (mut socket, _) = listener.accept().await.unwrap();
-            let _ = socket.read(&mut [0u8; 8192]).await;
-            let head = format!("HTTP/1.1 {status} X\r\ncontent-length: {}\r\nconnection: close\r\n\r\n", body.len());
-            socket.write_all((head + body).as_bytes()).await.unwrap();
-        });
-        url
-    }
-
     #[tokio::test]
     async fn the_answer_of_minecraft_decides() {
         const NAME: &str = r#"{"name":"CalvoNuevo"}"#;
@@ -211,11 +219,12 @@ mod tests {
             ((403, r#"{"error":"InsufficientPrivilegesException"}"#), (200, NAME), Answer::Refused(Refusal::Multiplayer)),
             ((403, r#"{"error":"UserBannedException"}"#), (401, ""), Answer::Refused(Refusal::Banned)),
             ((403, FORBIDDEN), (404, ""), Answer::Refused(Refusal::NoProfile)),
+            ((404, r#"{"error":"NotFoundException","errorMessage":"Profile not found"}"#), (200, NAME), Answer::Refused(Refusal::Session)),
             ((403, "<html>Bloqueado</html>"), (403, "<html>"), Answer::Unknown),
             ((429, ""), (429, ""), Answer::Unknown),
             ((503, ""), (401, ""), Answer::Refused(Refusal::Session)),
         ] {
-            let (join_url, profile_url) = (answering(join.0, join.1).await, answering(profile.0, profile.1).await);
+            let (join_url, profile_url) = (answering(vec![("/", join.0, join.1)]).await, answering(vec![("/", profile.0, profile.1)]).await);
             let found = check_at(&client, &account, &join_url, &profile_url).await;
             assert_eq!(found.answer, expected, "{join:?} {profile:?}");
             assert!(found.has_profile);
