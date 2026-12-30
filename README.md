@@ -62,7 +62,7 @@ Para el inicio de sesión con Microsoft, el launcher necesita un identificador p
 
 ## Firma en Windows
 
-Las versiones, también las betas, se firman con un certificado «Open Source Code Signing» de [Certum](https://www.certum.eu) cuando la variable `FIRMA_CERTUM` del repositorio vale `true` (**Settings > Secrets and variables > Actions > Variables**).
+Las versiones del programa se firman con un certificado «Open Source Code Signing» de [Certum](https://www.certum.eu) cuando la variable `FIRMA_CERTUM` del repositorio vale `true` (**Settings > Secrets and variables > Actions > Variables**).
 
 1. Publica la etiqueta como siempre. GitHub compila los archivos y deja la versión en borrador.
 2. En Windows, abre **SimplySign Desktop** y conéctate con el código de la aplicación del móvil.
