@@ -1,28 +1,51 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { openUrl } from '@tauri-apps/plugin-opener';
-import { ArrowLeft, Check, Copy, ExternalLink, Eye, EyeOff, KeyRound, Loader2, Pencil, Play, Plus, ShieldCheck, Trash2 } from 'lucide-react';
+import { ArrowLeft, Check, Copy, ExternalLink, KeyRound, Loader2, Pencil, Play, Plus, ShieldCheck, Trash2, type LucideIcon } from 'lucide-react';
+import { CalvosForm } from '../components/CalvosForm';
 import { Confirm, CopyAddress, Head, Notice, PageHeader } from '../components/ui';
 import { api } from '../lib/api';
-import type { AccountsSnapshot, DeviceCodeInfo, NavTab, PublicAccount } from '../lib/types';
+import type { Moment } from '../lib/daytime';
+import type { AccountAction, AccountForm, AccountIssue, AccountsSnapshot, DeviceCodeInfo, NavTab, PublicAccount } from '../lib/types';
 
 interface Props {
   snapshot: AccountsSnapshot;
+  moment: Moment;
+  /** Para llegar con el formulario ya abierto */
+  initialForm: AccountForm | null;
   onUpdate: (snap: AccountsSnapshot) => void;
   onNavigate: (tab: NavTab) => void;
 }
 
-type Step = 'list' | 'choose' | 'microsoft' | 'create';
+type Step = 'list' | 'choose' | 'microsoft';
 
-export function AccountsPage({ snapshot, onUpdate, onNavigate }: Props) {
+const ISSUES: Record<AccountIssue, string> = {
+  wrong_password: 'El servidor no ha aceptado la contraseña',
+  no_account: 'No hay ninguna cuenta con este nombre en el servidor',
+  name_taken: 'Este nombre ya tiene una cuenta, con otra contraseña',
+};
+
+/** El formulario con el que se resuelve lo que ha dicho el servidor. */
+export function formFor(account: PublicAccount, action?: AccountAction): AccountForm {
+  return { action: action ?? (account.issue === 'name_taken' ? 'register' : 'login'), username: account.username, replaces: account.id };
+}
+
+function AccountKindCard({ icon: Icon, color, title, text, children }: { icon: LucideIcon; color: string; title: string; text: string; children: ReactNode }) {
+  return (
+    <section className="panel p-7 flex flex-col gap-3">
+      <Icon className={`w-11 h-11 ${color}`} />
+      <h2 className="font-display text-2xl font-extrabold mt-1">{title}</h2>
+      <p className="text-[15px] text-suave leading-relaxed flex-1">{text}</p>
+      <div className="flex flex-wrap gap-2.5 mt-3">{children}</div>
+    </section>
+  );
+}
+
+export function AccountsPage({ snapshot, moment, initialForm, onUpdate, onNavigate }: Props) {
   const empty = snapshot.accounts.length === 0;
   const [step, setStep] = useState<Step>('list');
-  const view: Step = step === 'list' && empty ? 'choose' : step;
+  const [form, setForm] = useState(initialForm);
+  const view = form ? null : step === 'list' && empty ? 'choose' : step;
 
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [repeat, setRepeat] = useState('');
-  const [visible, setVisible] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -47,34 +70,19 @@ export function AccountsPage({ snapshot, onUpdate, onNavigate }: Props) {
     setMsFlow(null);
     setError(null);
     setNotice(null);
+    setForm(null);
     setStep(next);
+  };
+
+  const openForm = (action: AccountAction) => {
+    go('choose');
+    setForm({ action, username: '', replaces: null });
   };
 
   const finish = (snap: AccountsSnapshot, text: string) => {
     go('list');
     onUpdate(snap);
     setNotice(text);
-  };
-
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    if (password !== repeat) {
-      setError('Las contraseñas no coinciden.');
-      return;
-    }
-    setBusy(true);
-    try {
-      const next = await api.addCalvosAccount(username.trim(), password);
-      setUsername('');
-      setPassword('');
-      setRepeat('');
-      finish(next, 'Cuenta guardada. Ya puedes jugar.');
-    } catch (err) {
-      setError(String(err));
-    } finally {
-      setBusy(false);
-    }
   };
 
   const handleMicrosoft = async () => {
@@ -142,7 +150,7 @@ export function AccountsPage({ snapshot, onUpdate, onNavigate }: Props) {
   };
 
   const back = !(empty && view === 'choose') && view !== 'list' && (
-    <button onClick={() => go(view === 'choose' ? 'list' : 'choose')} className="boton menor">
+    <button onClick={() => go(view === 'choose' || form?.replaces ? 'list' : 'choose')} className="boton menor">
       <ArrowLeft className="w-4 h-4" /> Volver
     </button>
   );
@@ -170,35 +178,24 @@ export function AccountsPage({ snapshot, onUpdate, onNavigate }: Props) {
             <PageHeader title="Tipo de cuenta">{back}</PageHeader>
             {alerts}
             <div className="grid grid-cols-2 gap-5">
-              {[
-                {
-                  icon: ShieldCheck,
-                  title: 'Cuenta de Microsoft',
-                  text: 'Para quienes tienen Minecraft Java. Conserva el nombre y la skin.',
-                  action: 'Conectar',
-                  run: handleMicrosoft,
-                  color: 'text-verde',
-                },
-                {
-                  icon: KeyRound,
-                  title: 'Cuenta de CalvosCraft',
-                  text: 'Para quienes no tienen Minecraft Java. Requiere un nombre y una contraseña.',
-                  action: 'Crear cuenta',
-                  run: () => go('create'),
-                  color: 'text-oro',
-                },
-              ].map((o) => (
-                <button
-                  key={o.title}
-                  onClick={o.run}
-                  className="panel group p-7 text-left flex flex-col gap-3 hover:border-azul hover:bg-panel transition"
-                >
-                  <o.icon className={`w-11 h-11 ${o.color}`} />
-                  <span className="font-display text-2xl font-extrabold mt-1">{o.title}</span>
-                  <span className="text-[15px] text-suave leading-relaxed flex-1">{o.text}</span>
-                  <span className="boton mt-3 self-start">{o.action}</span>
+              <AccountKindCard icon={ShieldCheck} color="text-verde" title="Cuenta de Microsoft" text="Para quienes tienen Minecraft Java. Conserva el nombre y la skin.">
+                <button onClick={handleMicrosoft} className="boton">
+                  Conectar
                 </button>
-              ))}
+              </AccountKindCard>
+              <AccountKindCard
+                icon={KeyRound}
+                color="text-oro"
+                title="Cuenta de CalvosCraft"
+                text="Para quienes no tienen Minecraft Java. Solo necesitas un nombre y una contraseña."
+              >
+                <button onClick={() => openForm('login')} className="boton">
+                  Iniciar sesión
+                </button>
+                <button onClick={() => openForm('register')} className="boton">
+                  Registrarse
+                </button>
+              </AccountKindCard>
             </div>
           </>
         )}
@@ -257,67 +254,10 @@ export function AccountsPage({ snapshot, onUpdate, onNavigate }: Props) {
           </>
         )}
 
-        {view === 'create' && (
+        {form && (
           <>
             <PageHeader title="Cuenta de CalvosCraft">{back}</PageHeader>
-            {alerts}
-            <form onSubmit={handleCreate} className="panel p-7 max-w-xl flex flex-col gap-5">
-              <label className="block text-sm font-bold">
-                Nombre de jugador
-                <input
-                  autoFocus
-                  type="text"
-                  required
-                  pattern="[A-Za-z0-9_]{3,16}"
-                  title="Entre 3 y 16 letras, números o guiones bajos"
-                  maxLength={16}
-                  spellCheck={false}
-                  autoComplete="off"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  className="campo mt-2"
-                />
-                <span className="block mt-1.5 text-[13px] font-medium text-suave">Entre 3 y 16 letras o números, sin espacios.</span>
-              </label>
-              <div className="grid grid-cols-2 gap-4">
-                <label className="block text-sm font-bold">
-                  Contraseña
-                  <input
-                    type={visible ? 'text' : 'password'}
-                    required
-                    minLength={4}
-                    maxLength={64}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="campo mt-2"
-                  />
-                </label>
-                <label className="block text-sm font-bold">
-                  Confirmar contraseña
-                  <input
-                    type={visible ? 'text' : 'password'}
-                    required
-                    minLength={4}
-                    maxLength={64}
-                    value={repeat}
-                    onChange={(e) => setRepeat(e.target.value)}
-                    className="campo mt-2"
-                  />
-                </label>
-              </div>
-              <div className="flex items-center justify-between gap-4 mt-1">
-                <button type="button" onClick={() => setVisible((v) => !v)} className="flex items-center gap-2 text-sm font-bold text-suave hover:text-white">
-                  {visible ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                  {visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                </button>
-                <button type="submit" disabled={busy} className="boton oro">
-                  {busy && <Loader2 className="w-4.5 h-4.5 animate-spin" />} Crear cuenta
-                </button>
-              </div>
-              <p className="text-[13px] text-suave border-t border-linea pt-4">
-                Si ya tienes cuenta en el servidor, introduce el mismo nombre y la misma contraseña.
-              </p>
-            </form>
+            <CalvosForm start={form} moment={moment} onDone={finish} />
           </>
         )}
 
@@ -370,10 +310,15 @@ export function AccountsPage({ snapshot, onUpdate, onNavigate }: Props) {
                       <>
                         <div className="flex-1 min-w-0">
                           <p className="font-display text-lg font-extrabold truncate">{acc.username}</p>
-                          <p className="text-[13px] text-suave">
-                            {acc.kind === 'microsoft' ? 'Cuenta de Microsoft' : acc.has_password ? 'Cuenta de CalvosCraft' : 'Cuenta de CalvosCraft, sin contraseña guardada'}
+                          <p className={`text-[13px] ${acc.issue ? 'text-rojo' : 'text-suave'}`}>
+                            {acc.issue ? ISSUES[acc.issue] : acc.kind === 'microsoft' ? 'Cuenta de Microsoft' : acc.has_password ? 'Cuenta de CalvosCraft' : 'Cuenta de CalvosCraft, sin contraseña guardada'}
                           </p>
                         </div>
+                        {acc.issue && (
+                          <button onClick={() => setForm(formFor(acc))} className="boton oro">
+                            Corregir
+                          </button>
+                        )}
                         {active ? (
                           <span className="flex items-center gap-1.5 text-sm font-bold text-verde pr-1">
                             <Check className="w-5 h-5" /> En uso

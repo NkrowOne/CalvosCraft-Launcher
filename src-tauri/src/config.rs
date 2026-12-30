@@ -52,6 +52,23 @@ impl Default for SkinInfo {
     }
 }
 
+/// What the player asked for in the form. The server creates an account only if it was `Register`.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum AccountAction {
+    Login,
+    Register,
+}
+
+/// Why the server did not let the player in the last time.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum AccountIssue {
+    WrongPassword,
+    NoAccount,
+    NameTaken,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Account {
     pub id: String,
@@ -61,6 +78,11 @@ pub struct Account {
     /// Password for CalvosCraft (non-Microsoft) auto-login without /login
     #[serde(default, rename = "password_enc", with = "vault::password")]
     pub password: Option<String>,
+    /// `None` in accounts saved up to version 1.3.0: the server logs in or registers, whichever is needed
+    #[serde(default)]
+    pub action: Option<AccountAction>,
+    #[serde(default)]
+    pub issue: Option<AccountIssue>,
     /// Microsoft Minecraft access token
     #[serde(default, with = "vault::token")]
     pub access_token: Option<String>,
@@ -91,6 +113,7 @@ pub struct PublicAccount {
     pub uuid: String,
     pub kind: AccountKind,
     pub has_password: bool,
+    pub issue: Option<AccountIssue>,
     pub skin: SkinInfo,
 }
 
@@ -102,6 +125,7 @@ impl From<&Account> for PublicAccount {
             uuid: a.uuid.clone(),
             kind: a.kind.clone(),
             has_password: a.password.as_ref().is_some_and(|p| !p.is_empty()),
+            issue: a.issue,
             skin: a.skin.clone(),
         }
     }

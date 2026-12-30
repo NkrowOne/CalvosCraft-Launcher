@@ -11,7 +11,7 @@ Launcher oficial de escritorio para **CalvosCraft** (`minecraft.calvos.gg`), con
 - **Actualizaciones automáticas**: instala el modpack oficial (Minecraft 26.3, Fabric 0.20.1 y Java 25) y las nuevas versiones del propio launcher. Cada descarga se comprueba con su huella y se repite si llega dañada. Si la web no responde, se juega con lo que ya está instalado.
 - **Cuentas**:
   - **Microsoft**: conexión mediante un código, sin contraseña para el servidor.
-  - **CalvosCraft**: nombre y contraseña para quienes no tienen Minecraft Java. El launcher los envía al servidor y solicita de nuevo la contraseña si no es correcta.
+  - **CalvosCraft**: nombre y contraseña para quienes no tienen Minecraft Java, con dos recorridos: «Iniciar sesión» y «Registrarse». El launcher guarda los datos y el servidor los comprueba al entrar; no hay ninguna otra consulta, para que nadie pueda averiguar cuentas ajenas ni probar contraseñas. Si el servidor no acepta la cuenta, el launcher explica el motivo y permite corregirla.
   - Las contraseñas y las sesiones se guardan cifradas en el ordenador, con una clave propia de cada equipo.
 - **Skins**: colección con vista en 3D. Se añaden varios archivos a la vez y se cambia de una a otra con un clic. Los demás jugadores las ven en el servidor.
 - **Portada**: novedades del servidor, que se leen de `public/novedades.json` en `main`, sin publicar una versión nueva.

@@ -1,9 +1,10 @@
-use crate::config::{Account, AccountKind, LauncherData, SkinInfo, MICROSOFT_CLIENT_ID};
+use crate::config::{Account, AccountAction, AccountIssue, AccountKind, LauncherData, SkinInfo, MICROSOFT_CLIENT_ID};
 use crate::net::write_atomic;
 use chrono::Utc;
 use md5::{Digest, Md5};
 use reqwest::{Client, StatusCode};
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use uuid::Uuid;
@@ -42,17 +43,21 @@ pub fn validate_password(password: &str) -> Result<(), String> {
 }
 
 /// The server asks the owner of an official name for their Microsoft session, so nobody else can use it.
-pub async fn reject_official_name(client: &Client, username: &str) -> Result<(), String> {
+pub async fn reject_official_name(client: &Client, username: &str, action: AccountAction) -> Result<(), String> {
+    let otherwise = match action {
+        AccountAction::Login => "comprueba que el nombre esté bien escrito",
+        AccountAction::Register => "elige otro nombre",
+    };
     let url = format!("https://api.minecraftservices.com/minecraft/profile/lookup/name/{username}");
     match client.get(url).send().await {
         Ok(resp) if resp.status().is_success() => Err(format!(
-            "«{username}» es el nombre de una cuenta oficial de Minecraft. Si es la tuya, usa la cuenta de Microsoft. En caso contrario, elige otro nombre."
+            "«{username}» es el nombre de una cuenta oficial de Minecraft. Si es la tuya, usa la cuenta de Microsoft. En caso contrario, {otherwise}."
         )),
         _ => Ok(()), // If Mojang does not answer, the server decides
     }
 }
 
-pub fn create_calvos_account(username: String, password: String) -> Result<Account, String> {
+pub fn create_calvos_account(username: String, password: String, action: AccountAction) -> Result<Account, String> {
     validate_username(&username)?;
     validate_password(&password)?;
     Ok(Account {
@@ -61,6 +66,8 @@ pub fn create_calvos_account(username: String, password: String) -> Result<Accou
         username,
         kind: AccountKind::CalvosCraft,
         password: Some(password),
+        action: Some(action),
+        issue: None,
         access_token: None,
         refresh_token: None,
         expires_at: None,
@@ -76,6 +83,8 @@ struct LaunchSessionPayload {
     auth_mode: String,
     username: String,
     password: Option<String>,
+    /// So that a misspelt name does not become a new account
+    account_action: Option<AccountAction>,
     skin_source: String,
     skin_url: Option<String>,
     skin_nick: Option<String>,
@@ -86,26 +95,68 @@ pub fn launch_session_path(game_dir: &Path) -> PathBuf {
     game_dir.join(".calvoscraft-launcher").join("launch-session.json")
 }
 
-/// If the server has said that the saved password is wrong, the mod leaves a note. Forgetting the
-/// password makes the launcher ask for it again instead of using up the player's attempts.
-pub fn forget_wrong_password(game_dir: &Path, data: &mut LauncherData) -> bool {
-    #[derive(Deserialize)]
-    struct LaunchResult {
-        wrong_password: String,
-    }
+/// If the server has not accepted the account, the mod leaves a note with the reason and the name. Forgetting
+/// a wrong password makes the launcher ask for it again instead of using up the player's attempts.
+pub fn note_rejection(game_dir: &Path, data: &mut LauncherData) -> bool {
     let path = launch_session_path(game_dir).with_file_name("launch-result.json");
     let Ok(raw) = fs::read(&path) else {
         return false;
     };
     let _ = fs::remove_file(&path);
-    let Ok(result) = serde_json::from_slice::<LaunchResult>(&raw) else {
+    let Ok(result) = serde_json::from_slice::<HashMap<AccountIssue, String>>(&raw) else {
         return false;
     };
-    let account = data
-        .accounts
-        .iter_mut()
-        .find(|a| a.kind == AccountKind::CalvosCraft && a.username.eq_ignore_ascii_case(&result.wrong_password));
-    account.is_some_and(|a| a.password.take().is_some())
+    let mut changed = false;
+    for (issue, username) in result {
+        let Some(i) = position_of(data, &username) else {
+            continue;
+        };
+        let account = &mut data.accounts[i];
+        account.issue = Some(issue);
+        if issue != AccountIssue::NoAccount {
+            account.password = None;
+        }
+        changed = true;
+    }
+    changed
+}
+
+pub fn position_of(data: &LauncherData, username: &str) -> Option<usize> {
+    data.accounts
+        .iter()
+        .position(|a| a.kind == AccountKind::CalvosCraft && a.username.eq_ignore_ascii_case(username))
+}
+
+/// Saves an account and leaves it in use. If it corrects one that was already here, or has its same name,
+/// that one takes the new details and keeps its skin.
+pub fn keep_account(data: &mut LauncherData, new: Account, replaces: Option<&str>) -> Result<(), String> {
+    let corrected = replaces.and_then(|id| data.accounts.iter().position(|a| a.id == id && a.kind == AccountKind::CalvosCraft));
+    let same_name = position_of(data, &new.username);
+    if let Some(i) = same_name.filter(|_| new.action == Some(AccountAction::Register) && same_name != corrected) {
+        if data.accounts[i].issue != Some(AccountIssue::NoAccount) {
+            return Err(format!(
+                "La cuenta «{}» ya está guardada en este ordenador. Elígela en la lista de cuentas.",
+                data.accounts[i].username
+            ));
+        }
+    }
+    let id = match same_name.or(corrected) {
+        Some(i) => {
+            let account = &mut data.accounts[i];
+            *account = Account { id: account.id.clone(), skin: account.skin.clone(), ..new };
+            account.id.clone()
+        }
+        None => {
+            let id = new.id.clone();
+            data.accounts.push(new);
+            id
+        }
+    };
+    if let Some(old) = corrected.map(|i| data.accounts[i].id.clone()).filter(|old| *old != id) {
+        data.accounts.retain(|a| a.id != old);
+    }
+    data.active_account_id = Some(id);
+    Ok(())
 }
 
 /// The mod deletes the file as soon as it reads it, but an older modpack does not know it
@@ -122,6 +173,7 @@ pub fn write_launch_session(game_dir: &Path, account: &Account) -> Result<(), St
         },
         username: account.username.clone(),
         password: account.password.clone().filter(|_| account.kind == AccountKind::CalvosCraft),
+        account_action: account.action,
         skin_source: account.skin.source.clone(),
         skin_url: account.skin.url.clone(),
         skin_nick: account.skin.mojang_nick.clone(),
@@ -435,6 +487,8 @@ async fn exchange_ms_token_for_minecraft(
         uuid,
         kind: AccountKind::Microsoft,
         password: None,
+        action: None,
+        issue: None,
         access_token: Some(mc_access_token),
         refresh_token,
         expires_at: Some(Utc::now().timestamp() + mc_expires_in),
@@ -450,7 +504,7 @@ mod tests {
     fn launch_session_is_private_and_can_be_removed() {
         let dir = std::env::temp_dir().join(format!("calvoscraft-{}", Uuid::new_v4()));
         let password = "cla\"ve\\ ñ 1234";
-        let account = create_calvos_account("CalvoNuevo".into(), password.into()).unwrap();
+        let account = create_calvos_account("CalvoNuevo".into(), password.into(), AccountAction::Register).unwrap();
         let path = launch_session_path(&dir);
 
         for _ in 0..2 {
@@ -458,6 +512,7 @@ mod tests {
         }
         let saved: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
         assert_eq!(saved["password"], password);
+        assert_eq!(saved["account_action"], "register");
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
@@ -470,20 +525,65 @@ mod tests {
         fs::remove_dir_all(dir).unwrap();
     }
 
+    fn with(names: &[&str]) -> LauncherData {
+        let mut data = LauncherData::default();
+        for name in names {
+            data.accounts.push(create_calvos_account(name.to_string(), "1234".into(), AccountAction::Login).unwrap());
+        }
+        data
+    }
+
     #[test]
-    fn a_password_the_server_rejects_is_asked_again_only_for_that_account() {
+    fn what_the_server_rejects_is_noted_only_in_that_account() {
         let dir = std::env::temp_dir().join(format!("calvoscraft-{}", Uuid::new_v4()));
         let note = launch_session_path(&dir).with_file_name("launch-result.json");
-        let mut data = LauncherData::default();
-        for name in ["Uno", "Dos"] {
-            data.accounts.push(create_calvos_account(format!("Calvo{name}"), "1234".into()).unwrap());
+        let mut data = with(&["CalvoUno", "CalvoDos"]);
+        assert!(!note_rejection(&dir, &mut data));
+        for (reason, issue, keeps_password) in [
+            ("no_account", AccountIssue::NoAccount, true),
+            ("name_taken", AccountIssue::NameTaken, false),
+            ("wrong_password", AccountIssue::WrongPassword, false),
+        ] {
+            data.accounts[1].password = Some("1234".into());
+            write_atomic(&note, format!(r#"{{"{reason}":"calvodos"}}"#).as_bytes(), false).unwrap();
+            assert!(note_rejection(&dir, &mut data));
+            assert_eq!((data.accounts[1].issue, data.accounts[1].password.is_some()), (Some(issue), keeps_password));
+            assert!(data.accounts[0].issue.is_none() && data.accounts[0].password.is_some());
+            assert!(!note.exists() && !note_rejection(&dir, &mut data));
         }
-        assert!(!forget_wrong_password(&dir, &mut data));
-        write_atomic(&note, br#"{"wrong_password":"calvodos"}"#, false).unwrap();
-        assert!(forget_wrong_password(&dir, &mut data));
-        assert!(data.accounts[0].password.is_some() && data.accounts[1].password.is_none());
-        assert!(!note.exists() && !forget_wrong_password(&dir, &mut data));
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn correcting_an_account_keeps_its_place_and_its_skin() {
+        let mut data = with(&["CalvoUno", "CalbDos"]);
+        data.accounts[1].issue = Some(AccountIssue::NoAccount);
+        data.accounts[1].skin.variant = "slim".into();
+        let old = data.accounts[1].id.clone();
+        let new = create_calvos_account("CalvoDos".into(), "5678".into(), AccountAction::Login).unwrap();
+        keep_account(&mut data, new, Some(&old)).unwrap();
+        assert_eq!((data.accounts.len(), data.active_account_id.as_deref()), (2, Some(old.as_str())));
+        let fixed = &data.accounts[1];
+        assert_eq!((fixed.username.as_str(), fixed.skin.variant.as_str(), fixed.issue), ("CalvoDos", "slim", None));
+        assert_eq!((fixed.password.as_deref(), &fixed.uuid), (Some("5678"), &offline_uuid("CalvoDos")));
+
+        // Corrected with the name of another saved account: only that one is left
+        let new = create_calvos_account("CalvoUno".into(), "9999".into(), AccountAction::Login).unwrap();
+        keep_account(&mut data, new, Some(&old)).unwrap();
+        assert_eq!((data.accounts.len(), data.accounts[0].password.as_deref()), (1, Some("9999")));
+        assert_eq!(data.active_account_id.as_deref(), Some(data.accounts[0].id.as_str()));
+    }
+
+    #[test]
+    fn registering_does_not_touch_an_account_that_is_already_saved() {
+        let mut data = with(&["CalvoUno"]);
+        let new = |action| create_calvos_account("calvouno".into(), "5678".into(), action).unwrap();
+        assert!(keep_account(&mut data, new(AccountAction::Register), None).is_err());
+        assert_eq!(data.accounts[0].password.as_deref(), Some("1234"));
+        data.accounts[0].issue = Some(AccountIssue::NoAccount); // The server has said that it does not exist
+        keep_account(&mut data, new(AccountAction::Register), None).unwrap();
+        keep_account(&mut data, new(AccountAction::Login), None).unwrap();
+        assert_eq!((data.accounts.len(), data.accounts[0].username.as_str()), (1, "calvouno"));
     }
 
     #[test]

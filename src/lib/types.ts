@@ -1,5 +1,19 @@
 export type AccountKind = 'microsoft' | 'calvoscraft';
 
+/** Lo que se pide al servidor con una cuenta de CalvosCraft */
+export type AccountAction = 'login' | 'register';
+
+/** Por qué el servidor no ha dejado entrar la última vez */
+export type AccountIssue = 'wrong_password' | 'no_account' | 'name_taken';
+
+/** Con qué se abre el formulario de la cuenta de CalvosCraft */
+export interface AccountForm {
+  action: AccountAction;
+  username: string;
+  /** La cuenta guardada que se corrige, si es una de las que ya hay */
+  replaces: string | null;
+}
+
 export interface SkinInfo {
   source: 'custom' | 'mojang' | 'none' | 'default' | string;
   url: string | null;
@@ -29,6 +43,7 @@ export interface PublicAccount {
   uuid: string;
   kind: AccountKind;
   has_password: boolean;
+  issue: AccountIssue | null;
   skin: SkinInfo;
 }
 
