@@ -33,6 +33,8 @@ use updater::{LauncherUpdateInfo, Update};
 
 const NEWS_URL: &str = "https://raw.githubusercontent.com/NkrowOne/CalvosCraft-Launcher/main/public/novedades.json";
 
+const MAX_FRIENDS: usize = 200;
+
 pub struct AppState {
     pub data: Mutex<LauncherData>,
     pub http: Client,
@@ -99,6 +101,62 @@ fn open_game_folder() -> Result<(), String> {
 #[tauri::command]
 async fn get_server_status() -> ServerStatus {
     server_ping::ping_server(SERVER_HOST, SERVER_PORT).await
+}
+
+#[tauri::command]
+fn get_friends(state: State<'_, AppState>) -> Vec<String> {
+    state.data.lock().unwrap().friends.clone()
+}
+
+#[derive(Debug, Clone, Serialize, serde::Deserialize)]
+struct RecentPlayer {
+    name: String,
+    /// Seconds since 1970
+    seen: i64,
+}
+
+fn read_recent(json: &str) -> Vec<RecentPlayer> {
+    let all: Vec<RecentPlayer> = serde_json::from_str(json).unwrap_or_default();
+    all.into_iter().filter(|p| server_ping::is_player_name(&p.name)).collect()
+}
+
+/// Who has been near the player. Our mod writes it while playing (Recientes.java, in Calvoscraft), and nobody else reads it.
+#[tauri::command]
+fn get_recent_players() -> Vec<RecentPlayer> {
+    let file = game_dir().join(".calvoscraft-launcher/recent-players.json");
+    read_recent(&std::fs::read_to_string(file).unwrap_or_default())
+}
+
+/// The server does not say whether a name exists, so only its form is checked.
+fn with_friend(friends: &mut Vec<String>, name: &str) -> Result<(), String> {
+    let name = name.trim();
+    if !server_ping::is_player_name(name) {
+        return Err("El nombre solo puede llevar letras sin tilde, números y guiones bajos, con 16 caracteres como máximo. Los de Bedrock empiezan por un punto.".into());
+    }
+    if friends.iter().any(|f| f.eq_ignore_ascii_case(name)) {
+        return Err(format!("{name} ya está en tu lista."));
+    }
+    if friends.len() >= MAX_FRIENDS {
+        return Err(format!("La lista admite {MAX_FRIENDS} amigos como máximo."));
+    }
+    friends.push(name.to_string());
+    Ok(())
+}
+
+#[tauri::command]
+fn add_friend(state: State<'_, AppState>, name: String) -> Result<Vec<String>, String> {
+    let mut data = state.data.lock().unwrap();
+    with_friend(&mut data.friends, &name)?;
+    save_state(&data)?;
+    Ok(data.friends.clone())
+}
+
+#[tauri::command]
+fn remove_friend(state: State<'_, AppState>, name: String) -> Result<Vec<String>, String> {
+    let mut data = state.data.lock().unwrap();
+    data.friends.retain(|f| !f.eq_ignore_ascii_case(&name));
+    save_state(&data)?;
+    Ok(data.friends.clone())
 }
 
 #[tauri::command]
@@ -756,6 +814,10 @@ pub fn run() {
             get_system_info,
             open_game_folder,
             get_server_status,
+            get_friends,
+            get_recent_players,
+            add_friend,
+            remove_friend,
             get_accounts,
             add_calvos_account,
             rename_calvos_account,
@@ -799,4 +861,26 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("Error iniciando CalvosCraft Launcher");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn recent_players_come_from_the_file_of_the_mod() {
+        let found = read_recent(r#"[{"name":"CalvoPro","seen":1798596000},{"name":"§cNo vale","seen":1}]"#);
+        assert_eq!(found.iter().map(|p| (p.name.as_str(), p.seen)).collect::<Vec<_>>(), [("CalvoPro", 1798596000)]);
+        assert!(read_recent("").is_empty() && read_recent("[{").is_empty());
+    }
+
+    #[test]
+    fn a_friend_is_only_once_in_the_list() {
+        let mut friends = Vec::new();
+        with_friend(&mut friends, " CalvoPro ").unwrap();
+        assert!(with_friend(&mut friends, "calvopro").is_err());
+        assert!(with_friend(&mut friends, "José").is_err());
+        with_friend(&mut friends, ".Movil_1").unwrap();
+        assert_eq!(friends, ["CalvoPro", ".Movil_1"]);
+    }
 }

@@ -187,3 +187,10 @@ export interface NewsItem {
   text: string;
   link: string | null;
 }
+
+/** Alguien con quien se ha coincidido de cerca en el juego */
+export interface RecentPlayer {
+  name: string;
+  /** Segundos desde 1970 */
+  seen: number;
+}

@@ -175,6 +175,8 @@ pub struct LauncherData {
     pub installed_fabric: Option<String>,
     pub managed_modpack_files: Vec<String>,
     pub skin_library: Vec<SavedSkin>,
+    /// Names of players. Only on this computer: nobody else knows about the list
+    pub friends: Vec<String>,
     /// The last graphics level chosen here. The options themselves are in the game
     pub quality: Option<Level>,
     /// The music was already turned down from the 80 of version 1.0.0
