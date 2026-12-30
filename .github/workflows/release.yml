@@ -109,6 +109,7 @@ jobs:
             - Portada: «Online», con las caras de quienes están jugando, y el paisaje que elijas se recuerda
             - Extras: las texturas y los mods se activan y se desactivan con un interruptor, sin eliminarlos, y se reconoce lo que ya tienes instalado
             - «Cancelar» detiene la preparación del juego
+            - La barra de progreso ya no retrocede mientras se prepara el juego
             - Calidad gráfica: la elegida se guarda y se muestra siempre
             - Memoria: se corrige la cantidad recomendada
 
