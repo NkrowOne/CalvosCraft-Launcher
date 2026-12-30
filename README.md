@@ -17,7 +17,7 @@ Launcher oficial de escritorio para **CalvosCraft** (`minecraft.calvos.gg`), con
 - **Portada**: novedades del servidor, que se leen de `public/novedades.json` en `main`, sin publicar una versión nueva.
 - **Si el juego falla**: causa probable, cómo resolverlo e informe para pedir ayuda.
 - **Calidad gráfica**: tres niveles en Ajustes, sin tener que cambiar las opciones una a una. «Alta calidad» descarga y activa los shaders BSL.
-- **Extras**: shaders, texturas y mods de Modrinth, o desde un archivo. Los mods se instalan junto con los que necesitan.
+- **Extras**: shaders, texturas y mods de Modrinth, o desde un archivo. Los mods se instalan junto con los que necesitan. Cada uno se puede activar o desactivar sin eliminarlo.
 - **Durante la partida**: el launcher se cierra cuando aparece el juego y vuelve al salir. En Ajustes se puede indicar que no vuelva; entonces no queda nada abierto.
 - **Discord**: acceso directo desde el menú lateral.
 - **Portada animada**: cuatro vistas de la ciudad por capas, cada una de día y de noche, con haces de luz, nubes, partículas y grano. Es de día de 7:00 a 19:30 en horario de invierno y de 7:00 a 21:00 en el de verano, según el reloj del ordenador (`src/lib/daytime.ts`). Se detiene en segundo plano y mientras se juega, respeta la opción de reducir movimiento del sistema y se puede desactivar en Ajustes. Las imágenes se generan con `web/portada/crear_launcher.py`, del repositorio Calvoscraft.
