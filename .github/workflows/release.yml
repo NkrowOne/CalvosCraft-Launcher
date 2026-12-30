@@ -103,19 +103,14 @@ jobs:
           tagName: ${{ startsWith(github.ref, 'refs/tags/v') && 'v__VERSION__' || '' }}
           releaseName: ${{ startsWith(github.ref, 'refs/tags/v') && 'CalvosCraft Launcher v__VERSION__' || '' }}
           releaseBody: |
-            ## Novedades de la 1.3.0
-            - Skins: puedes añadir varias a la vez, guardarlas en tu colección, cambiarles el nombre y pasar de una a otra con un clic. El personaje gira al arrastrarlo
-            - Extras: cada shader, textura y mod tiene su página, con imágenes, descripción, descargas y seguidores
-            - Calidad gráfica en un clic: Rendimiento, Equilibrado o Alta calidad, en Ajustes. «Alta calidad» descarga y activa los shaders BSL
-            - Novedades del servidor y del launcher en la portada
-            - Si el juego falla, el launcher explica la causa probable y cómo resolverla
-            - Al pulsar «Jugar», una animación acompaña la apertura del juego, con el avance real y consejos
-            - Portada: es de día o de noche según la hora del ordenador, con los paisajes nuevos «Barrio» y «Noria», y el logotipo de Calvos en el menú
-            - Tres temas musicales nuevos, que se turnan con el primero
-            - Mac: el launcher ya se puede abrir en los Mac con procesador Apple. La primera vez, macOS pide permiso en **Ajustes del Sistema > Privacidad y seguridad > «Abrir igualmente»**
-            - Al cerrar el juego ya no aparece por error el aviso de cierre inesperado
-            - El registro del juego se muestra directamente al abrirlo
-            - Portada: corrección para los textos y botones que a veces quedaban sin dibujar
+            ## Novedades de la 1.4.0
+            - Amigos: guarda tu lista y mira quién está en el servidor. También aparecen los jugadores con los que has coincidido a menos de 4 chunks. Las listas se quedan en tu ordenador
+            - Cuenta de CalvosCraft: ahora puedes elegir entre «Iniciar sesión» y «Registrarse». Si el servidor no acepta la cuenta, el launcher explica el motivo y permite corregirla
+            - Portada: «Online», con las caras de quienes están jugando, y el paisaje que elijas se recuerda
+            - Extras: las texturas y los mods se activan y se desactivan con un interruptor, sin eliminarlos, y se reconoce lo que ya tienes instalado
+            - «Cancelar» detiene la preparación del juego
+            - Calidad gráfica: la elegida se guarda y se muestra siempre
+            - Memoria: se corrige la cantidad recomendada
 
             ## CalvosCraft Launcher
             - Actualización automática del modpack de **CalvosCraft** (`minecraft.calvos.gg`, Minecraft 26.3 Fabric) y del propio launcher
