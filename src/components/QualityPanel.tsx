@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CircleCheck, Loader2 } from 'lucide-react';
+import { Check, Loader2 } from 'lucide-react';
 import { api } from '../lib/api';
 import type { Quality, QualityLevel } from '../lib/types';
 
@@ -66,23 +66,26 @@ export function QualityPanel({ busy }: { busy: boolean }) {
               onClick={() => choose(l.id)}
               className={`px-3.5 py-2.5 rounded-xl border-2 text-left flex flex-col transition ${
                 chosen
-                  ? 'bg-panel-2 border-oro ring-1 ring-oro'
+                  ? 'bg-panel-2 border-oro'
                   : `bg-[#071127] border-linea enabled:hover:border-azul ${saving === l.id ? '' : 'disabled:opacity-65'}`
               }`}
             >
-              <span className="flex items-center justify-between gap-2 min-h-6 text-sm font-bold">
-                {l.label}
+              <span className="flex items-center gap-2.5 text-sm font-bold">
+                {/* El hueco del círculo está en las tres: elegir una lo rellena */}
                 {saving === l.id ? (
-                  <Loader2 className="w-4 h-4 animate-spin text-oro" />
+                  <Loader2 aria-hidden className="w-5 h-5 shrink-0 animate-spin text-oro" />
                 ) : (
-                  chosen && (
-                    <span className="flex items-center gap-1 rounded-full bg-oro px-2 py-0.5 text-xs font-extrabold text-noche">
-                      <CircleCheck aria-hidden className="w-3.5 h-3.5" /> {quality.changed ? 'Modificada' : 'Elegida'}
-                    </span>
-                  )
+                  <span
+                    aria-hidden
+                    className={`w-5 h-5 shrink-0 rounded-full border-2 flex items-center justify-center transition ${chosen ? 'border-oro bg-oro text-noche' : 'border-azul/70'}`}
+                  >
+                    {chosen && <Check className="w-3.5 h-3.5" strokeWidth={3.5} />}
+                  </span>
                 )}
+                <span className="flex-1">{l.label}</span>
+                {chosen && saving !== l.id && <span className="text-[13px] text-oro">{quality.changed ? 'Modificada' : 'Elegida'}</span>}
               </span>
-              <span className={`text-[13px] leading-snug mt-0.5 ${chosen ? 'text-claro' : 'text-suave'}`}>{l.text}</span>
+              <span className={`pl-7.5 text-[13px] leading-snug mt-0.5 ${chosen ? 'text-claro' : 'text-suave'}`}>{l.text}</span>
             </button>
           );
         })}
