@@ -599,7 +599,42 @@ button:disabled {
   }
 }
 
-/* --- Cuenta de CalvosCraft: Ivy recibe junto al formulario --- */
+/* --- Cuentas: Ivy recibe junto a cada paso --- */
+.con-ivy {
+  display: grid;
+  grid-template-columns: 19rem 1fr;
+  min-height: 31rem;
+  overflow: hidden;
+}
+
+.tipo-cuenta {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.35rem 1.5rem 1.5rem;
+  border: 2px solid var(--color-linea);
+  border-radius: 14px;
+  background: rgba(7, 17, 39, 0.55);
+  transition: border-color 0.22s ease-out, background 0.22s ease-out;
+}
+
+.tipo-cuenta:is(:hover, :focus-within) {
+  border-color: var(--color-azul);
+  background: rgba(22, 48, 95, 0.5);
+}
+
+@media (max-height: 680px) {
+  .con-ivy {
+    min-height: 28.5rem;
+  }
+
+  .tipo-cuenta {
+    gap: 0.4rem;
+    padding: 0.8rem 1.25rem 1.1rem;
+  }
+}
+
 .recibidor {
   position: relative;
   overflow: hidden;
@@ -616,33 +651,43 @@ button:disabled {
   object-position: 61% 50%; /* La noria, sin el rótulo cortado */
 }
 
-.recibidor > .ivy {
+.recibidor > div.ivy {
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.22s ease-out;
+}
+
+.ivy > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.recibidor > img.ivy {
   position: absolute;
   bottom: 0;
   left: 50%;
   width: 10.5rem;
   max-width: none;
   margin-left: -5.25rem;
-  filter: drop-shadow(0 0 14px rgba(3, 7, 18, 0.55));
-  transition: opacity 0.2s ease;
 }
 
-.recibidor.noche > .ivy {
-  filter: brightness(0.86) drop-shadow(0 0 14px rgba(3, 7, 18, 0.7));
-}
-
-/* Como los de los vecinos en el juego */
+/* Como los de los vecinos en el juego. Crece hacia arriba: la punta siempre queda sobre Ivy */
 .bocadillo {
   position: absolute;
-  inset: 1.25rem 1.25rem auto;
-  padding: 0.7rem 1rem 0.8rem;
+  inset: auto 1rem 19.9rem;
+  padding: 0.6rem 0.9rem 0.75rem;
   border-radius: 14px;
-  background: rgba(6, 13, 31, 0.86);
+  background: rgba(6, 13, 31, 0.88);
   font-family: var(--font-display);
-  font-size: 1.2rem;
+  font-size: 1.08rem;
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 1.28;
   text-align: center;
+  text-wrap: balance;
+  white-space: pre-line;
+  pointer-events: none;
 }
 
 .bocadillo::after {
@@ -652,7 +697,7 @@ button:disabled {
   left: 50%;
   margin-left: -9px;
   border: 9px solid transparent;
-  border-top-color: rgba(6, 13, 31, 0.86);
+  border-top-color: rgba(6, 13, 31, 0.88);
   border-bottom: 0;
 }
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { AlertCircle, CheckCircle2, X } from 'lucide-react';
 
-export function PageHeader({ title, text, children }: { title: string; text?: string; children?: ReactNode }) {
+export function PageHeader({ title, text, children }: { title: ReactNode; text?: string; children?: ReactNode }) {
   return (
     <header className="flex items-end justify-between gap-6 shrink-0">
       <div className="min-w-0">
