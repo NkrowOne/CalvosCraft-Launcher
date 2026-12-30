@@ -7,7 +7,7 @@ import { AskPassword } from './components/AskPassword';
 import { Opening } from './components/Opening';
 import { CopyAddress } from './components/ui';
 import { PlayPage } from './pages/PlayPage';
-import { AccountsPage } from './pages/AccountsPage';
+import { AccountsPage, formFor } from './pages/AccountsPage';
 import { SkinPage } from './pages/SkinPage';
 import { AddonsPage } from './pages/AddonsPage';
 import { SettingsPage } from './pages/SettingsPage';
@@ -17,6 +17,7 @@ import { useMoment } from './lib/daytime';
 import { connected } from './lib/friends';
 import type {
   Crash,
+  AccountForm,
   AccountsSnapshot,
   LaunchProgress,
   LauncherSettings,
@@ -202,10 +203,15 @@ export default function App() {
 
   // La reparación pendiente de lanzar mientras se pide la contraseña
   const [askingPassword, setAskingPassword] = useState<{ repair: boolean } | null>(null);
+  // El formulario con el que se abre la página de cuentas. Al salir de ella se olvida
+  const [accountForm, setAccountForm] = useState<AccountForm | null>(null);
+  useEffect(() => {
+    if (tab !== 'accounts') setAccountForm(null);
+  }, [tab]);
   const preparing = useRef(false); // El estado llega tarde para un segundo clic inmediato
 
   const handleLaunch = (forceRepair = false) => {
-    if (activeAccount?.kind === 'calvoscraft' && !activeAccount.has_password) setAskingPassword({ repair: forceRepair });
+    if (activeAccount?.kind === 'calvoscraft' && (!activeAccount.has_password || activeAccount.issue)) setAskingPassword({ repair: forceRepair });
     else launch(forceRepair);
   };
 
@@ -336,7 +342,7 @@ export default function App() {
           )}
 
           {tab === 'accounts' && (
-            <AccountsPage snapshot={accounts} onUpdate={setAccounts} onNavigate={setTab} />
+            <AccountsPage snapshot={accounts} moment={moment} initialForm={accountForm} onUpdate={setAccounts} onNavigate={setTab} />
           )}
 
           {tab === 'skin' && (
@@ -392,10 +398,15 @@ export default function App() {
 
       {askingPassword && activeAccount && (
         <AskPassword
-          username={activeAccount.username}
+          account={activeAccount}
           onSave={async (password) => {
-            setAccounts(await api.addCalvosAccount(activeAccount.username, password));
+            setAccounts(await api.addCalvosAccount(activeAccount.username, password, 'login', activeAccount.id));
             launch(askingPassword.repair);
+          }}
+          onCorrect={(action) => {
+            setAskingPassword(null);
+            setAccountForm(formFor(activeAccount, action));
+            setTab('accounts');
           }}
           onCancel={() => setAskingPassword(null)}
         />

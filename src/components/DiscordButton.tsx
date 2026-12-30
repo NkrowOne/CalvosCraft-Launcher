@@ -1,17 +1,47 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { CopyAddress } from './ui';
 
 const ADDRESS = 'https://discord.gg/calvos';
 
 /** Abre el Discord en el navegador y, si no se puede, ofrece la dirección para copiarla. */
-export function DiscordButton({ className }: { className: string }) {
+function useDiscord() {
   const [failed, setFailed] = useState(false);
+  return {
+    open: () => {
+      openUrl(ADDRESS).catch(() => setFailed(true));
+    },
+    fallback: failed && (
+      <CopyAddress
+        title="No se ha podido abrir Discord"
+        text="Copia la dirección y pégala en tu navegador."
+        address={ADDRESS}
+        onClose={() => setFailed(false)}
+      />
+    ),
+  };
+}
+
+/** Dentro de una frase. */
+export function DiscordLink({ children }: { children: ReactNode }) {
+  const { open, fallback } = useDiscord();
+  return (
+    <>
+      <button type="button" onClick={open} className="font-bold text-cian hover:underline">
+        {children}
+      </button>
+      {fallback}
+    </>
+  );
+}
+
+export function DiscordButton({ className }: { className: string }) {
+  const { open, fallback } = useDiscord();
 
   return (
     <>
       <button
-        onClick={() => openUrl(ADDRESS).catch(() => setFailed(true))}
+        onClick={open}
         title="Abrir el Discord de CalvosCraft"
         className={`${className} bg-[#5865f2] text-white hover:bg-[#4752c4]`}
       >
@@ -20,14 +50,7 @@ export function DiscordButton({ className }: { className: string }) {
         </svg>
         Discord
       </button>
-      {failed && (
-        <CopyAddress
-          title="No se ha podido abrir Discord"
-          text="Copia la dirección y pégala en tu navegador."
-          address={ADDRESS}
-          onClose={() => setFailed(false)}
-        />
-      )}
+      {fallback}
     </>
   );
 }

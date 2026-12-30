@@ -16,7 +16,7 @@ mod vault;
 use addons::{InstalledAddon, ModrinthSearchItem};
 use auth::{DeviceCodeInfo, DevicePoll};
 use config::{
-    game_dir, load_state, save_state, AccountKind, LauncherData, LauncherSettings, PublicAccount,
+    game_dir, load_state, save_state, AccountAction, AccountKind, LauncherData, LauncherSettings, PublicAccount,
     SystemInfoDto, SERVER_HOST, SERVER_PORT,
 };
 use game::{Found, GameLock};
@@ -165,36 +165,22 @@ fn get_accounts(state: State<'_, AppState>) -> AccountsSnapshot {
     AccountsSnapshot::from(&*data)
 }
 
-fn position_of(data: &LauncherData, username: &str) -> Option<usize> {
-    data.accounts
-        .iter()
-        .position(|a| a.kind == AccountKind::CalvosCraft && a.username.eq_ignore_ascii_case(username))
-}
-
-/// Also saves the new password of an account that was already here.
+/// To log in or to register. `replaces` is the saved account that is being corrected, if any.
 #[tauri::command]
 async fn add_calvos_account(
     state: State<'_, AppState>,
     username: String,
     password: String,
+    action: AccountAction,
+    replaces: Option<String>,
 ) -> Result<AccountsSnapshot, String> {
-    let account = auth::create_calvos_account(username, password)?;
-    let known = position_of(&state.data.lock().unwrap(), &account.username).is_some();
+    let account = auth::create_calvos_account(username, password, action)?;
+    let known = auth::position_of(&state.data.lock().unwrap(), &account.username).is_some();
     if !known {
-        auth::reject_official_name(&state.http, &account.username).await?;
+        auth::reject_official_name(&state.http, &account.username, action).await?;
     }
     let mut data = state.data.lock().unwrap();
-    let index = match position_of(&data, &account.username) {
-        Some(i) => {
-            data.accounts[i].password = account.password;
-            i
-        }
-        None => {
-            data.accounts.push(account);
-            data.accounts.len() - 1
-        }
-    };
-    data.active_account_id = Some(data.accounts[index].id.clone());
+    auth::keep_account(&mut data, account, replaces.as_deref())?;
     save_state(&data)?;
     Ok(AccountsSnapshot::from(&*data))
 }
@@ -206,7 +192,7 @@ async fn rename_calvos_account(
     new_username: String,
 ) -> Result<AccountsSnapshot, String> {
     auth::validate_username(&new_username)?;
-    auth::reject_official_name(&state.http, &new_username).await?;
+    auth::reject_official_name(&state.http, &new_username, AccountAction::Register).await?;
     let mut data = state.data.lock().unwrap();
     let acc = data
         .accounts
@@ -218,6 +204,8 @@ async fn rename_calvos_account(
     }
     acc.username = new_username.clone();
     acc.uuid = auth::offline_uuid(&new_username);
+    acc.action = Some(AccountAction::Register); // For the server it is a new player
+    acc.issue = None;
     save_state(&data)?;
     Ok(AccountsSnapshot::from(&*data))
 }
@@ -752,7 +740,7 @@ pub(crate) fn note_end(app: &AppHandle, crashed: bool, report: Option<PathBuf>) 
 pub(crate) fn read_launch_result(app: &AppHandle) {
     let state = app.state::<AppState>();
     let mut data = state.data.lock().unwrap();
-    if auth::forget_wrong_password(&game_dir(), &mut data) {
+    if auth::note_rejection(&game_dir(), &mut data) {
         let _ = save_state(&data);
         let _ = app.emit("accounts-changed", AccountsSnapshot::from(&*data));
     }

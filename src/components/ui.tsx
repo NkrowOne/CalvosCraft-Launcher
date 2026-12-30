@@ -54,20 +54,24 @@ export function Segmented<T extends string>({
   options,
   onChange,
   label,
+  wide = false,
 }: {
   value: T;
   options: { id: T; label: string }[];
   onChange: (v: T) => void;
   label: string;
+  /** Ocupa todo el ancho, para elegir entre dos recorridos */
+  wide?: boolean;
 }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex p-1 gap-1 rounded-xl bg-[#071127] border border-linea">
+    <div role="group" aria-label={label} className={`${wide ? 'flex' : 'inline-flex'} p-1 gap-1 rounded-xl bg-[#071127] border border-linea`}>
       {options.map((o) => (
         <button
           key={o.id}
           aria-pressed={value === o.id}
           onClick={() => onChange(o.id)}
-          className={`px-3.5 py-1.5 rounded-lg text-[13px] font-bold transition ${
+          type="button"
+          className={`${wide ? 'flex-1 py-2.5 text-[15px]' : 'px-3.5 py-1.5 text-[13px]'} rounded-lg font-bold transition ${
             value === o.id ? 'bg-panel-2 text-white' : 'text-suave hover:text-white'
           }`}
         >

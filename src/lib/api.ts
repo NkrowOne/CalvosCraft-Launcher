@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import type {
+  AccountAction,
   AccountsSnapshot,
   AddedSkins,
   AddonPage,
@@ -86,6 +87,7 @@ const mockAccounts: AccountsSnapshot = {
       uuid: '00000000-0000-4000-8000-000000000001',
       kind: 'microsoft',
       has_password: false,
+      issue: null,
       skin: {
         source: 'mojang',
         url: null,
@@ -100,6 +102,7 @@ const mockAccounts: AccountsSnapshot = {
       uuid: '00000000-0000-3000-8000-000000000002',
       kind: 'calvoscraft',
       has_password: true,
+      issue: null,
       skin: {
         source: 'mojang',
         url: null,
@@ -307,9 +310,10 @@ export const api = {
     isTauri ? invoke<string[]>('remove_friend', { name }) : Promise.resolve([...(mockFriends = mockFriends.filter((f) => f !== name))]),
   getAccounts: () =>
     isTauri ? invoke<AccountsSnapshot>('get_accounts') : Promise.resolve(mockAccounts),
-  addCalvosAccount: (username: string, password: string) =>
+  /** «replaces»: la cuenta guardada que se corrige */
+  addCalvosAccount: (username: string, password: string, action: AccountAction, replaces: string | null = null) =>
     isTauri
-      ? invoke<AccountsSnapshot>('add_calvos_account', { username, password })
+      ? invoke<AccountsSnapshot>('add_calvos_account', { username, password, action, replaces })
       : Promise.resolve(mockAccounts),
   renameCalvosAccount: (accountId: string, newUsername: string) =>
     isTauri

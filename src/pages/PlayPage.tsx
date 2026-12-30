@@ -130,8 +130,11 @@ export function PlayPage({
 
   let status = 'Listo para jugar.';
   if (error) status = 'Pulsa «Jugar» para intentarlo de nuevo.';
-  else if (!account) status = 'Configura tu cuenta para empezar.';
+  else if (!account) status = 'Inicia sesión o regístrate para empezar.';
   else if (gameRunning) status = 'El juego está en marcha.';
+  else if (account.issue === 'no_account') status = 'No hay ninguna cuenta con tu nombre en el servidor.';
+  else if (account.issue === 'name_taken') status = 'Tu nombre ya tiene una cuenta en el servidor.';
+  else if (account.issue === 'wrong_password') status = 'El servidor no ha aceptado tu contraseña.';
   else if (account.kind === 'calvoscraft' && !account.has_password) status = 'La contraseña se solicitará al pulsar «Jugar».';
   else if (firstTime) status = 'La primera instalación tarda unos minutos.';
   else if (modpack?.update_available) status = 'Actualización disponible. Se instalará al pulsar «Jugar».';
