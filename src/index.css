@@ -96,7 +96,13 @@ button:disabled {
   animation: funde 0.7s ease-out both;
 }
 
-.escena img:not(.globo) {
+/* Hasta que carga, no tapa el paisaje anterior */
+.escena.espera {
+  opacity: 0;
+  animation: none;
+}
+
+.escena img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -111,10 +117,18 @@ button:disabled {
   animation: camara 34s ease-in-out infinite alternate;
 }
 
+/* El globo cruza el cielo despacio, por detrás de las torres, y a la vez sube, baja y se mece */
 .camara > .globo {
-  inset: 20% auto auto 27%;
+  position: absolute;
+  inset: 21% auto auto 31%;
   width: 9%;
-  animation: globo 13s ease-in-out infinite alternate;
+  animation: vuelo 52s -12s ease-in-out infinite alternate;
+}
+
+.escena .globo > img {
+  height: auto;
+  transform-origin: 50% 20%;
+  animation: mece 6.5s ease-in-out infinite alternate;
 }
 
 .haces {
@@ -543,12 +557,24 @@ button:disabled {
   }
 }
 
-@keyframes globo {
+@keyframes vuelo {
   from {
-    transform: translate3d(-10%, 5%, 0) rotate(-1.2deg);
+    transform: translate3d(0, 22%, 0);
+  }
+  55% {
+    transform: translate3d(190%, -38%, 0) scale(0.94);
   }
   to {
-    transform: translate3d(12%, -6%, 0) rotate(1.2deg);
+    transform: translate3d(360%, 6%, 0) scale(0.88);
+  }
+}
+
+@keyframes mece {
+  from {
+    transform: translate3d(0, 6%, 0) rotate(-2.2deg);
+  }
+  to {
+    transform: translate3d(0, -6%, 0) rotate(2.2deg);
   }
 }
 
@@ -654,6 +680,51 @@ button:disabled {
   border: 9px solid transparent;
   border-top-color: rgba(6, 13, 31, 0.86);
   border-bottom: 0;
+}
+
+/* El marco de la opción elegida (Marker.tsx), detrás de los textos */
+.marcador {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  pointer-events: none;
+  transition: 0.32s cubic-bezier(0.25, 0.9, 0.3, 1);
+  transition-property: transform, width, height;
+}
+
+/* Sobre las imágenes, que lo taparían */
+.marcador.encima {
+  z-index: 1;
+}
+
+/* Cada apartado entra con el mismo gesto que las ventanas. La página de un extra ya lo hace entera */
+.escenario:not(.animate-aparece) > * {
+  animation: var(--animate-aparece);
+}
+
+/* Las filas de una lista llegan en orden, de arriba abajo. Las que no caben a la vista ya no esperan */
+.desfile > li > * {
+  animation: aparece 0.3s ease-out both;
+  animation-delay: calc(min(sibling-index(), 9) * 35ms);
+}
+
+/* Al desplazar la lista, cada fila crece al entrar por un borde y mengua al salir por el otro */
+@supports (animation-timeline: view()) {
+  .desfile > li {
+    animation:
+      asoma 1ms linear backwards,
+      asoma 1ms linear reverse forwards;
+    animation-timeline: view();
+    animation-range: entry, exit;
+  }
+}
+
+@keyframes asoma {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
 }
 
 .panel {

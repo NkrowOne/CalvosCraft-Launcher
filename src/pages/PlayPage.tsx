@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Play, RotateCw, ScrollText, Users } from 'lucide-react';
 import { CrashHelp } from '../components/CrashHelp';
 import { FriendsPanel } from '../components/FriendsPanel';
+import { Marker } from '../components/Marker';
 import { NewsCard } from '../components/NewsCard';
 import { Scene, type Place } from '../components/Scene';
 import { Head, Notice } from '../components/ui';
@@ -62,7 +63,7 @@ function ServerPill({ server, players }: { server: ServerStatus | null; players:
           {players.length > 0 && (
             <span className="flex items-center gap-1">
               {players.slice(0, HEADS).map((nick) => (
-                <span key={nick} title={nick}>
+                <span key={nick} title={nick} className="animate-aparece">
                   <Head nick={nick} className="w-6 h-6" />
                 </span>
               ))}
@@ -212,7 +213,8 @@ export function PlayPage({
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5 shrink-0" role="group" aria-label="Fondo de la portada">
+            <div className="relative grid grid-cols-2 gap-2.5 shrink-0" role="group" aria-label="Fondo de la portada">
+              <Marker className="capa encima rounded-xl border-2 border-oro" />
               {PLACES.map((p) => (
                 <button
                   key={p.id}
@@ -221,9 +223,7 @@ export function PlayPage({
                     setPlace(p.id);
                   }}
                   aria-pressed={p.id === place}
-                  className={`capa relative w-34 h-19 rounded-xl overflow-hidden border-2 transition ${
-                    p.id === place ? 'border-oro' : 'border-white/35 hover:border-white'
-                  }`}
+                  className="capa relative w-34 h-19 rounded-xl overflow-hidden border-2 border-white/35 hover:border-white transition"
                 >
                   <img src={landscape(p.id, moment, 'mini')} alt="" className="w-full h-full object-cover" />
                   <span className="absolute inset-x-0 bottom-0 py-0.5 px-2 text-left text-[13px] font-bold bg-noche/80">
