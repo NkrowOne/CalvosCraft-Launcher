@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Play, RotateCw, ScrollText, Users } from 'lucide-react';
+import { Loader2, Play, RotateCw, ScrollText, ShieldAlert, Users } from 'lucide-react';
 import { CrashHelp } from '../components/CrashHelp';
 import { FriendsPanel } from '../components/FriendsPanel';
 import { NewsCard } from '../components/NewsCard';
@@ -7,7 +7,7 @@ import { Scene, type Place } from '../components/Scene';
 import { Head, Notice } from '../components/ui';
 import { landscape, type Moment } from '../lib/daytime';
 import { presence } from '../lib/friends';
-import type { Crash, ModpackStatus, NavTab, PublicAccount, ServerStatus } from '../lib/types';
+import type { Crash, HostsIssue, ModpackStatus, NavTab, PublicAccount, ServerStatus } from '../lib/types';
 
 interface Props {
   account: PublicAccount | null;
@@ -25,6 +25,12 @@ interface Props {
   moment: Moment;
   error: string | null;
   crash: Crash | null;
+  hostsIssue: HostsIssue | null;
+  hostsNotice: string | null;
+  hostsError: string | null;
+  fixingHosts: boolean;
+  onRepairHosts: () => void;
+  onDismissHostsNotice: () => void;
   onLaunch: (forceRepair?: boolean) => void;
   onNavigate: (tab: NavTab) => void;
   onDismissError: () => void;
@@ -113,6 +119,12 @@ export function PlayPage({
   moment,
   error,
   crash,
+  hostsIssue,
+  hostsNotice,
+  hostsError,
+  fixingHosts,
+  onRepairHosts,
+  onDismissHostsNotice,
   onLaunch,
   onNavigate,
   onDismissError,
@@ -175,8 +187,27 @@ export function PlayPage({
         </div>
 
         <div className="flex flex-col gap-4">
+          {hostsNotice && !hostsIssue && (
+            <Notice kind="ok" onClose={onDismissHostsNotice}>
+              <p className="font-bold">{hostsNotice}</p>
+            </Notice>
+          )}
+          {hostsIssue && (
+            <Notice kind="error">
+              <p className="font-bold">El archivo hosts bloquea el acceso a Minecraft</p>
+              <p className="text-[13px] opacity-90 mt-0.5">
+                {hostsError ?? `Suele deberse a otros launchers anteriores y hace que el servidor te desconecte (${hostsIssue.domains.join(', ')}).`}
+              </p>
+              <div className="flex flex-wrap gap-2.5 mt-2.5">
+                <button onClick={onRepairHosts} disabled={fixingHosts} className="boton menor">
+                  {fixingHosts ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldAlert className="w-4 h-4" />}
+                  {fixingHosts ? 'Limpiando…' : 'Limpiar archivo hosts'}
+                </button>
+              </div>
+            </Notice>
+          )}
           {error && crash && <CrashHelp crash={crash} onLaunch={onLaunch} onNavigate={onNavigate} onClose={onDismissError} />}
-          {error && !crash && (
+          {error && !crash && !hostsIssue && (
             <Notice kind="error" onClose={onDismissError}>
               <p className="font-bold">{summary}</p>
               {detail && <p className="text-[13px] opacity-80 mt-0.5 line-clamp-2">{detail}</p>}

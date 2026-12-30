@@ -284,14 +284,55 @@ pub async fn poll_microsoft_device_code(
     Ok(DevicePoll::Done(Box::new(account)))
 }
 
+enum CachedToken {
+    Valid(Option<String>),
+    Invalid,
+    Unreachable,
+}
+
+/// Checks whether a non-expired Minecraft access token is still accepted by Mojang
+/// so revoked or clock-skewed sessions are refreshed before launching.
+async fn verify_cached_token(client: &Client, access_token: &str) -> CachedToken {
+    let resp = client
+        .get("https://api.minecraftservices.com/minecraft/profile")
+        .bearer_auth(access_token)
+        .timeout(std::time::Duration::from_secs(5))
+        .send()
+        .await;
+    match resp {
+        Ok(r) if r.status().is_success() => {
+            let name = r
+                .json::<serde_json::Value>()
+                .await
+                .ok()
+                .and_then(|p| p["name"].as_str().map(String::from));
+            CachedToken::Valid(name)
+        }
+        Ok(r) if matches!(r.status(), StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN) => {
+            CachedToken::Invalid
+        }
+        _ => CachedToken::Unreachable,
+    }
+}
+
 pub async fn refresh_microsoft_account(
     client: &Client,
     account: &Account,
 ) -> Result<Account, String> {
     let now = Utc::now().timestamp();
-    if let (Some(_tok), Some(exp)) = (&account.access_token, account.expires_at) {
+    if let (Some(tok), Some(exp)) = (&account.access_token, account.expires_at) {
         if exp > now + 300 {
-            return Ok(account.clone());
+            match verify_cached_token(client, tok).await {
+                CachedToken::Valid(fresh_name) => {
+                    let mut out = account.clone();
+                    if let Some(name) = fresh_name {
+                        out.username = name;
+                    }
+                    return Ok(out);
+                }
+                CachedToken::Unreachable => return Ok(account.clone()),
+                CachedToken::Invalid => {} // Fall through and renew via refresh_token
+            }
         }
     }
 

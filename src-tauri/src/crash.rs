@@ -103,8 +103,12 @@ pub fn explain(file: Option<&Path>, data: &LauncherData) -> Crash {
     let shader = get_active_shader();
     let cause = find_cause(&report, &log.join("\n"), !own.is_empty(), shader.is_some());
     let or_none = |s: String| if s.is_empty() { "ninguno".to_string() } else { s };
+    let hosts_status = match crate::hosts::check() {
+        Some(issue) => format!("bloquea {}", issue.domains.join(", ")),
+        None => "correcto".to_string(),
+    };
     let text = format!(
-        "CalvosCraft Launcher {} ({} {})\nCausa probable: {}\nMemoria asignada: {} MB\nModpack: {}\nShader: {}\nMods añadidos: {}\n\n--- Informe ---\n{}\n\n--- Registro ---\n{}\n",
+        "CalvosCraft Launcher {} ({} {})\nCausa probable: {}\nMemoria asignada: {} MB\nModpack: {}\nShader: {}\nMods añadidos: {}\nArchivo hosts: {}\n\n--- Informe ---\n{}\n\n--- Registro ---\n{}\n",
         env!("CARGO_PKG_VERSION"),
         std::env::consts::OS,
         std::env::consts::ARCH,
@@ -113,6 +117,7 @@ pub fn explain(file: Option<&Path>, data: &LauncherData) -> Crash {
         data.installed_modpack_version.as_deref().unwrap_or("sin instalar"),
         or_none(shader.unwrap_or_default()),
         or_none(own.join(", ")),
+        hosts_status,
         readable_part(&report, from_java).join("\n"),
         log[log.len().saturating_sub(LOG_LINES)..].join("\n"),
     );

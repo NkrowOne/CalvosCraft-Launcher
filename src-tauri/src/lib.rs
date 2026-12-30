@@ -3,6 +3,7 @@ mod auth;
 mod config;
 mod crash;
 mod game;
+mod hosts;
 mod java;
 mod minecraft;
 mod modpack;
@@ -569,6 +570,12 @@ async fn prepare_game(app: AppHandle, state: &AppState, force_modpack_repair: bo
         (acc, data.settings.clone(), data.clone())
     };
 
+    // 0. Check system hosts file for hijacked Mojang/Microsoft/CalvosCraft entries
+    if let Some(issue) = hosts::blocking_for(account.kind == AccountKind::Microsoft) {
+        let _ = app.emit("hosts-issue", &issue);
+        return Err(hosts::block_message(&issue));
+    }
+
     // 1. Refresh Microsoft token if needed
     if account.kind == AccountKind::Microsoft {
         let _ = app.emit(
@@ -661,6 +668,18 @@ fn get_game_state(state: State<'_, AppState>) -> GameState {
 #[tauri::command]
 fn get_crash(state: State<'_, AppState>) -> Option<crash::Crash> {
     state.crash.lock().unwrap().clone()
+}
+
+#[tauri::command]
+fn check_hosts() -> Option<hosts::HostsIssue> {
+    hosts::check()
+}
+
+#[tauri::command]
+async fn repair_hosts() -> Result<Option<hosts::HostsIssue>, String> {
+    tokio::task::spawn_blocking(hosts::repair)
+        .await
+        .map_err(|e| format!("No se ha podido limpiar el archivo hosts: {e}"))?
 }
 
 #[tauri::command]
@@ -840,6 +859,8 @@ pub fn run() {
             get_game_state,
             get_game_log,
             get_crash,
+            check_hosts,
+            repair_hosts,
             get_quality,
             set_quality,
             get_news,

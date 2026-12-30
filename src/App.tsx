@@ -19,6 +19,7 @@ import type {
   Crash,
   AccountForm,
   AccountsSnapshot,
+  HostsIssue,
   LaunchProgress,
   LauncherSettings,
   LauncherUpdateInfo,
@@ -76,6 +77,10 @@ export default function App() {
   const [progress, setProgress] = useState<LaunchProgress | null>(null);
   const [launchError, setLaunchError] = useState<string | null>(null);
   const [crash, setCrash] = useState<Crash | null>(null);
+  const [hostsIssue, setHostsIssue] = useState<HostsIssue | null>(null);
+  const [hostsNotice, setHostsNotice] = useState<string | null>(null);
+  const [hostsError, setHostsError] = useState<string | null>(null);
+  const [fixingHosts, setFixingHosts] = useState(false);
   const [folderFailed, setFolderFailed] = useState(false);
   const [logs, setLogs] = useState<string[]>([]);
 
@@ -87,6 +92,7 @@ export default function App() {
 
     api.getSystemInfo().then(setSysInfo).catch(() => {});
     api.getAccounts().then(setAccounts).catch(() => {});
+    api.checkHosts().then(setHostsIssue).catch(() => {});
     api
       .getSettings()
       .then((s) => {
@@ -135,6 +141,10 @@ export default function App() {
       if (ev.payload.version === updateVersion.current) setUpdateProgress(ev.payload);
     });
     const unlistenAccounts = listen<AccountsSnapshot>('accounts-changed', (ev) => setAccounts(ev.payload));
+    const unlistenHosts = listen<HostsIssue>('hosts-issue', (ev) => {
+      setHostsIssue(ev.payload);
+      setHostsNotice(null);
+    });
     const showEnd = (crashed: boolean) => {
       if (!crashed) return;
       setLaunchError('El juego se ha cerrado de forma inesperada.');
@@ -160,6 +170,7 @@ export default function App() {
       unlistenProgress.then((fn) => fn());
       unlistenUpdate.then((fn) => fn());
       unlistenAccounts.then((fn) => fn());
+      unlistenHosts.then((fn) => fn());
       unlistenExit.then((fn) => fn());
     };
   }, []);
@@ -277,6 +288,26 @@ export default function App() {
     api.applyLauncherUpdate().catch((err) => setLaunchError(String(err)));
   };
 
+  const handleRepairHosts = async () => {
+    if (fixingHosts) return;
+    setFixingHosts(true);
+    setHostsError(null);
+    setHostsNotice(null);
+    try {
+      const remaining = await api.repairHosts();
+      setHostsIssue(remaining);
+      if (!remaining) {
+        setLaunchError(null);
+        setHostsNotice('Archivo hosts limpiado. Ya puedes entrar a CalvosCraft.');
+      }
+    } catch (err) {
+      setHostsError(String(err));
+      api.checkHosts().then(setHostsIssue).catch(() => {});
+    } finally {
+      setFixingHosts(false);
+    }
+  };
+
   return (
     <div className="h-screen w-screen flex flex-col bg-noche text-texto overflow-hidden">
       <Titlebar
@@ -333,6 +364,12 @@ export default function App() {
               moment={moment}
               error={launchError}
               crash={crash}
+              hostsIssue={hostsIssue}
+              hostsNotice={hostsNotice}
+              hostsError={hostsError}
+              fixingHosts={fixingHosts}
+              onRepairHosts={handleRepairHosts}
+              onDismissHostsNotice={() => setHostsNotice(null)}
               onLaunch={handleLaunch}
               onNavigate={setTab}
               onDismissError={() => {
@@ -360,6 +397,9 @@ export default function App() {
               logs={logs}
               busy={launching || gameRunning}
               showLogs={launchError !== null}
+              hostsIssue={hostsIssue}
+              hostsError={hostsError}
+              fixingHosts={fixingHosts}
               updateCheck={updateCheck}
               updateVersion={launcherUpdate?.latest_version ?? null}
               updateReady={updateProgress?.status === 'ready'}
@@ -367,6 +407,7 @@ export default function App() {
               onChangeChannel={handleChangeChannel}
               onCheckUpdates={checkForUpdates}
               onOpenGameFolder={handleOpenGameFolder}
+              onRepairHosts={handleRepairHosts}
               onRepairModpack={() => {
                 setTab('play');
                 handleLaunch(true);

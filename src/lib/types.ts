@@ -184,6 +184,11 @@ export interface Crash {
   report: string;
 }
 
+export interface HostsIssue {
+  path: string;
+  domains: string[];
+}
+
 export type QualityLevel = 'fast' | 'balanced' | 'high';
 
 export interface Quality {
