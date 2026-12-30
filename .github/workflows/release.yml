@@ -28,6 +28,14 @@ jobs:
             gh release edit "$TAG" --prerelease --latest=false
           fi
 
+      # Hasta que se firme en el ordenador del responsable, no se ofrecen los archivos sin firmar
+      - name: Keep the version as a draft until it is signed
+        if: vars.FIRMA_CERTUM == 'true'
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release edit "$TAG" --draft
+          fi
+
       - name: Checkout repository
         uses: actions/checkout@v4
 
@@ -134,127 +142,45 @@ jobs:
           prerelease: ${{ startsWith(github.ref, 'refs/tags/v') && contains(github.ref_name, '-') }}
           args: ${{ matrix.args }}
 
-      - name: Prepare Windows artifacts (Portable ZIP & SignPath bundle)
-        if: matrix.platform == 'windows-latest'
+      - name: Upload the portable ZIP
+        if: matrix.platform == 'windows-latest' && startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
         run: |
           $OutZip = "CalvosCraft-Launcher-Windows-Portable.zip"
           Compress-Archive -Path "src-tauri/target/release/calvoscraft-launcher.exe" -DestinationPath $OutZip -Force
-
-          New-Item -ItemType Directory -Force -Path "signpath-input" | Out-Null
-          Copy-Item "src-tauri/target/release/calvoscraft-launcher.exe" "signpath-input/"
-          $NsisExe = Get-ChildItem "src-tauri/target/release/bundle/nsis/*.exe" | Select-Object -First 1
-          if ($NsisExe) {
-            Copy-Item $NsisExe.FullName "signpath-input/"
-          }
-
-          if ("${{ github.ref }}" -like "refs/tags/v*") {
-            gh release upload "${{ github.ref_name }}" $OutZip --clobber
-          }
+          gh release upload "${{ github.ref_name }}" $OutZip --clobber
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Upload unsigned Windows artifacts for signing or testing
+      # El certificado pide un código del móvil, así que se firma en el ordenador del responsable
+      - name: Prepare the Windows files for signing
+        if: matrix.platform == 'windows-latest'
+        shell: pwsh
+        run: ./installer/Preparar-Firma.ps1 -Destino para-firmar
+
+      - name: Upload the Windows files for signing or testing
         if: matrix.platform == 'windows-latest'
         uses: actions/upload-artifact@v4
         with:
-          name: windows-unsigned
-          path: signpath-input/*.exe
+          name: windows-para-firmar
+          path: para-firmar
 
-  sign-windows-azure:
-    name: Sign Windows Executables (Azure Artifact Signing)
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: windows-latest
-    env: # `secrets` no se puede consultar en el `if` de un trabajo, solo aquí
-      SIGN: ${{ secrets.AZURE_CLIENT_ID != '' }}
-    steps:
-      - name: Download unsigned Windows executables
-        if: env.SIGN == 'true'
-        uses: actions/download-artifact@v4
-        with:
-          name: windows-unsigned
-          path: unsigned
-
-      - name: Sign executables with Azure Artifact Signing
-        if: env.SIGN == 'true'
-        uses: azure/artifact-signing-action@v2
-        with:
-          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
-          endpoint: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
-          signing-account-name: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
-          certificate-profile-name: ${{ secrets.AZURE_SIGNING_PROFILE }}
-          files-folder: unsigned
-          files-folder-filter: '*.exe'
-          file-digest: SHA256
-          timestamp-rfc3161: http://timestamp.acs.microsoft.com
-          timestamp-digest: SHA256
-
-      - name: Publish Azure-signed Windows installer & portable ZIP to GitHub Release
-        if: env.SIGN == 'true'
-        shell: pwsh
-        run: |
-          $SignedSetup = Get-ChildItem "unsigned/*setup.exe" | Select-Object -First 1
-          $SignedApp = Get-ChildItem "unsigned/calvoscraft-launcher.exe" | Select-Object -First 1
-          if ($SignedSetup) {
-            gh release upload "${{ github.ref_name }}" $SignedSetup.FullName --clobber
-          }
-          if ($SignedApp) {
-            Compress-Archive -Path $SignedApp.FullName -DestinationPath "CalvosCraft-Launcher-Windows-Portable.zip" -Force
-            gh release upload "${{ github.ref_name }}" "CalvosCraft-Launcher-Windows-Portable.zip" --clobber
-          }
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-
-  sign-windows:
-    name: Sign Windows Executables (SignPath Foundation)
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: windows-latest
-    env:
-      SIGN: ${{ secrets.SIGNPATH_API_TOKEN != '' && secrets.AZURE_CLIENT_ID == '' }}
-    steps:
-      - name: Submit signing request to SignPath.io
-        if: env.SIGN == 'true'
-        uses: signpath/github-action-submit-signing-request@v1
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: ${{ secrets.SIGNPATH_PROJECT_SLUG || 'calvoscraft-launcher' }}
-          signing-policy-slug: ${{ secrets.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
-          github-artifact-name: windows-unsigned
-          wait-for-completion: true
-          output-artifact-directory: signpath-signed
-
-      - name: Publish signed Windows installer & portable ZIP to GitHub Release
-        if: env.SIGN == 'true'
-        shell: pwsh
-        run: |
-          $SignedSetup = Get-ChildItem "signpath-signed/*setup.exe" | Select-Object -First 1
-          $SignedApp = Get-ChildItem "signpath-signed/calvoscraft-launcher.exe" | Select-Object -First 1
-          if ($SignedSetup) {
-            gh release upload "${{ github.ref_name }}" $SignedSetup.FullName --clobber
-          }
-          if ($SignedApp) {
-            Compress-Archive -Path $SignedApp.FullName -DestinationPath "CalvosCraft-Launcher-Windows-Portable.zip" -Force
-            gh release upload "${{ github.ref_name }}" "CalvosCraft-Launcher-Windows-Portable.zip" --clobber
-          }
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
+      # Con un certificado que solo existe durante esta prueba, y con la misma orden que después firma la versión
+      - name: Check that they can be signed
+        if: matrix.platform == 'windows-latest' && github.event_name == 'workflow_dispatch'
+        shell: powershell # Windows PowerShell 5.1, el que trae Windows
+        run: ./installer/Probar-Firma.ps1
 
   publish:
     name: Publish the release
-    needs: [build, sign-windows-azure, sign-windows]
+    needs: build
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GH_REPO: ${{ github.repository }}
       TAG: ${{ github.ref_name }}
+      SIGN: ${{ vars.FIRMA_CERTUM == 'true' }}
     steps:
       - name: Check that every file is there
         run: |
@@ -266,7 +192,12 @@ jobs:
             fi
           done
 
+      - name: Leave the version waiting for its signature
+        if: env.SIGN == 'true'
+        run: echo "::notice::$TAG está en borrador. Para firmarla y publicarla, ejecuta installer/Firmar-Version.ps1 en Windows."
+
       - name: Publish
+        if: env.SIGN != 'true'
         run: |
           if [[ "$TAG" == *-* ]]; then
             gh release edit "$TAG" --draft=false --prerelease --latest=false
