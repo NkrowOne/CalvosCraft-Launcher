@@ -64,28 +64,23 @@ export function QualityPanel({ busy }: { busy: boolean }) {
               aria-pressed={chosen}
               disabled={busy || saving !== null || !quality?.available}
               onClick={() => choose(l.id)}
-              className={`px-3.5 py-2.5 rounded-xl border-2 text-left flex flex-col transition ${
+              className={`relative px-3.5 py-2.5 rounded-xl border-2 text-left flex flex-col transition ${
                 chosen
                   ? 'bg-panel-2 border-oro'
                   : `bg-[#071127] border-linea enabled:hover:border-azul ${saving === l.id ? '' : 'disabled:opacity-65'}`
               }`}
             >
-              <span className="flex items-center gap-2.5 text-sm font-bold">
-                {/* El hueco del círculo está en las tres: elegir una lo rellena */}
-                {saving === l.id ? (
-                  <Loader2 aria-hidden className="w-5 h-5 shrink-0 animate-spin text-oro" />
-                ) : (
-                  <span
-                    aria-hidden
-                    className={`w-5 h-5 shrink-0 rounded-full border-2 flex items-center justify-center transition ${chosen ? 'border-oro bg-oro text-noche' : 'border-azul/70'}`}
-                  >
-                    {chosen && <Check className="w-3.5 h-3.5" strokeWidth={3.5} />}
-                  </span>
-                )}
-                <span className="flex-1">{l.label}</span>
-                {chosen && saving !== l.id && <span className="text-[13px] text-oro">Elegida</span>}
+              <span className="flex items-center justify-between text-sm font-bold">
+                {l.label}
+                {saving === l.id && <Loader2 aria-hidden className="w-4 h-4 animate-spin text-oro" />}
               </span>
-              <span className={`pl-7.5 text-[13px] leading-snug mt-0.5 ${chosen ? 'text-claro' : 'text-suave'}`}>
+              {/* Nace del marco: -0.5 cubre su grosor y las esquinas siguen su curva */}
+              {chosen && (
+                <span className="absolute -top-0.5 -right-0.5 flex items-center gap-1 rounded-tr-xl rounded-bl-xl bg-oro pl-2.5 pr-3 py-1 text-xs font-extrabold leading-4 text-noche">
+                  <Check aria-hidden className="w-3.5 h-3.5" strokeWidth={3.5} /> Elegida
+                </span>
+              )}
+              <span className={`text-[13px] leading-snug mt-0.5 ${chosen ? 'text-claro' : 'text-suave'}`}>
                 {chosen && quality.changed && !busy ? 'Con cambios tuyos. Púlsala para volver a sus valores.' : l.text}
               </span>
             </button>
