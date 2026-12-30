@@ -2,7 +2,8 @@
 //! GitHub, kept beside the data of the launcher and used instead of the one inside the program. If it is damaged or
 //! does not manage to open, the previous one comes back.
 //!
-//! Each one is made for one version of the program, so a new program always starts with its own page.
+//! Each one is made for one version of the program, so a new program starts with its own page or with the one that
+//! the previous program left downloaded for it.
 
 use crate::net::{write_atomic, Hash};
 use semver::Version;
@@ -34,6 +35,13 @@ struct Package {
     sha256: String,
 }
 
+/// The page for a program that is still going to be installed.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+struct Ahead {
+    program: String,
+    page: Package,
+}
+
 #[derive(Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 struct Saved {
@@ -46,6 +54,7 @@ struct Saved {
     tries: u8,
     /// They did not work in this computer: they are not downloaded again
     rejected: Vec<String>,
+    ahead: Option<Ahead>,
 }
 
 struct Store {
@@ -63,7 +72,8 @@ impl Store {
             .unwrap_or_default();
         let mut store = Store { dir, saved, files: None };
         if store.saved.program != program {
-            store.saved = Saved { program: program.to_string(), ..Saved::default() };
+            let next = store.saved.ahead.take().filter(|a| a.program == program).map(|a| a.page);
+            store.saved = Saved { program: program.to_string(), next, ..Saved::default() };
             store.clean();
         }
         store.promote();
@@ -84,7 +94,8 @@ impl Store {
 
     /// Removes the packages that are no longer going to be used.
     fn clean(&self) {
-        let kept: Vec<PathBuf> = [&self.saved.next, &self.saved.current, &self.saved.previous]
+        let ahead = self.saved.ahead.as_ref().map(|a| &a.page);
+        let kept: Vec<PathBuf> = [self.saved.next.as_ref(), self.saved.current.as_ref(), self.saved.previous.as_ref(), ahead]
             .into_iter()
             .flatten()
             .map(|p| self.file(&p.version))
@@ -164,6 +175,14 @@ impl Store {
         Ok(())
     }
 
+    fn stage_ahead(&mut self, program: &str, version: &str, sha256: &str) -> io::Result<()> {
+        read_package(&self.file(version), sha256)?;
+        let page = Package { version: version.into(), sha256: sha256.into() };
+        self.saved.ahead = Some(Ahead { program: program.into(), page });
+        self.save();
+        Ok(())
+    }
+
     fn version(&self) -> &str {
         self.saved.current.as_ref().map_or(&self.saved.program, |p| &p.version)
     }
@@ -221,6 +240,11 @@ pub fn wants(version: &str) -> bool {
 /// Already downloaded in its place: from now on it is used the next time the launcher is opened.
 pub fn stage(version: &str, sha256: &str) -> Result<(), String> {
     store().stage(version, sha256).map_err(|e| format!("No se han podido preparar las novedades: {e}"))
+}
+
+/// The same, for the program that is about to be installed: it opens already with its last page.
+pub fn stage_ahead(program: &str, version: &str, sha256: &str) -> Result<(), String> {
+    store().stage_ahead(program, version, sha256).map_err(|e| format!("No se han podido preparar las novedades: {e}"))
 }
 
 /// Without waiting for the next time: the same window loads the new page.
@@ -421,5 +445,26 @@ mod tests {
         assert_eq!((store.version(), page(&store)), ("1.5.0", None));
         assert!(!store.file("1.4.1").exists() && !store.file("1.4.2").exists());
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_new_program_can_open_with_the_page_that_was_left_for_it() {
+        for (installed, seen) in [("1.5.0", "1.5.2"), ("1.6.0", "1.6.0")] {
+            let (dir, mut store) = with_two();
+            let (bytes, sha256) = package(&[("index.html", "1.5.2")]);
+            write_atomic(&store.file("1.5.2"), &bytes, false).unwrap();
+            store.stage_ahead("1.5.0", "1.5.2", &sha256).unwrap();
+            // While it is not installed, everything goes on as it was
+            let mut store = Store::open(dir.clone(), "1.4.0");
+            assert_eq!(store.version(), "1.4.2");
+            store.confirm();
+            let mut store = Store::open(dir.clone(), installed);
+            assert_eq!(store.version(), seen);
+            assert_eq!(store.file("1.5.2").exists(), installed == "1.5.0");
+            // If it is not seen, the one inside the program
+            store.reject();
+            assert_eq!((store.version(), page(&store)), (installed, None));
+            fs::remove_dir_all(dir).unwrap();
+        }
     }
 }

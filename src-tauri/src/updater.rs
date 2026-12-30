@@ -39,6 +39,7 @@ pub struct Update {
     url: String,
     hash: Hash,
     pub inside: bool,
+    found: Instant,
 }
 
 impl Update {
@@ -108,6 +109,7 @@ fn pick_update(rel: &GhRelease, suffix: &str) -> Option<Update> {
         url: asset.browser_download_url.clone(),
         hash: Hash::Sha256(sha256.to_string()),
         inside: false,
+        found: Instant::now(),
     })
 }
 
@@ -144,10 +146,15 @@ fn newest_page(refs: &[GhRef], program: &str) -> Option<(Version, String)> {
         .max()
 }
 
-async fn find_page(client: &Client) -> Result<Option<(GhRelease, Update)>, String> {
-    let path = format!("git/matching-refs/tags/interfaz-{}-", interface::PROGRAM);
+/// The last page for that program, if it is `wanted`.
+async fn find_page(
+    client: &Client,
+    program: &str,
+    wanted: impl Fn(&str) -> bool,
+) -> Result<Option<(GhRelease, Update)>, String> {
+    let path = format!("git/matching-refs/tags/interfaz-{program}-");
     let refs: Vec<GhRef> = ask(client, &path).await?.unwrap_or_default();
-    let Some((version, tag)) = newest_page(&refs, interface::PROGRAM).filter(|(v, _)| interface::wants(&v.to_string())) else {
+    let Some((version, tag)) = newest_page(&refs, program).filter(|(v, _)| wanted(&v.to_string())) else {
         return Ok(None);
     };
     let Some(rel) = ask::<GhRelease>(client, &format!("releases/tags/{tag}")).await? else {
@@ -166,7 +173,7 @@ pub async fn check_for_update(client: &Client) -> Result<(LauncherUpdateInfo, Op
     });
     let found = match program {
         Some(found) => Some(found),
-        None => find_page(client).await?,
+        None => find_page(client, interface::PROGRAM, interface::wants).await?,
     };
     let current = interface::version();
     let (rel, update) = found.unzip();
@@ -179,6 +186,34 @@ pub async fn check_for_update(client: &Client) -> Result<(LauncherUpdateInfo, Op
         release_notes: rel.and_then(|r| r.body).unwrap_or_default(),
     };
     Ok((info, update))
+}
+
+/// How long an answer from GitHub is good enough to install without asking again.
+const FRESH: Duration = Duration::from_secs(5 * 60);
+
+/// The offer may have been on screen for hours: if there is something newer by now, that is what is installed.
+pub async fn latest(app: &AppHandle, client: &Client, offered: Update) -> Update {
+    if offered.found.elapsed() < FRESH {
+        return offered;
+    }
+    let newer = async {
+        let (_, found) = check_for_update(client).await.ok()?;
+        let found = found.filter(|u| is_newer(&u.version, &offered.version))?;
+        download_update(app, client, &found).await.ok()?;
+        Some(found)
+    };
+    // With a bad connection, the one that is already here
+    tokio::time::timeout(Duration::from_secs(60), newer).await.ok().flatten().unwrap_or(offered)
+}
+
+/// The new program opens with its last page, instead of asking for it as another update.
+async fn download_page_ahead(client: &Client, program: &str) -> Option<()> {
+    let (_, page) = find_page(client, program, |v| is_newer(v, program)).await.ok()??;
+    download(client, &page.url, &page.staged(), Some(&page.hash), &|_| {}).await.ok()?;
+    let Hash::Sha256(sha256) = &page.hash else {
+        return None;
+    };
+    interface::stage_ahead(program, &page.version, sha256).ok()
 }
 
 /// Downloads the update, checks it against the hash given by GitHub and emits the progress.
@@ -209,6 +244,8 @@ pub async fn download_update(app: &AppHandle, client: &Client, update: &Update) 
         emit("ready", 1.0);
         return Ok(());
     }
+    // If it does not arrive, the new program will look for it
+    let _ = tokio::time::timeout(Duration::from_secs(20), download_page_ahead(client, &update.version)).await;
     // Now, so that installing it is only a change of names. If it fails, it is tried again on installing
     let ready = update.clone();
     let _ = tauri::async_runtime::spawn_blocking(move || own_program().map(|p| prepare_program(&ready, &p))).await;
