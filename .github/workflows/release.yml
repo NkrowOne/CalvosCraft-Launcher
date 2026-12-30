@@ -105,7 +105,7 @@ jobs:
           releaseBody: |
             ## Novedades de la 1.4.0
             - Cuenta de Microsoft: se corrige un fallo que impedía entrar con algunas cuentas recientes. Si el archivo «hosts» de Windows bloquea el acceso, el launcher lo detecta y puede corregirlo
-            - Ivy te recibe en las pantallas de cuenta y te explica cada paso
+            - Ivy te recibe y te acompaña en las pantallas de cuenta
             - Launcher animado: el globo cruza el cielo, los paisajes se funden al cambiar, el menú se desliza y los personajes giran
             - Actualizaciones del launcher sin parones ni ventana en blanco. Se nota a partir de la siguiente
             - Amigos: guarda tu lista y mira quién está en el servidor. También aparecen los jugadores con los que has coincidido a menos de 4 chunks. Las listas se quedan en tu ordenador
