@@ -29,7 +29,6 @@ import type {
   NavTab,
   ServerStatus,
   SystemInfo,
-  UpdateChannel,
   UpdateCheck,
   UpdaterProgress,
 } from './lib/types';
@@ -271,21 +270,6 @@ export default function App() {
     }, 250);
   };
 
-  // Se guarda antes de buscar: el programa lee el canal de los ajustes guardados
-  const handleChangeChannel = async (update_channel: UpdateChannel) => {
-    if (!settings || settings.update_channel === update_channel) return;
-    const next = { ...settings, update_channel };
-    setSettings(next);
-    window.clearTimeout(saveTimer.current);
-    try {
-      await api.saveSettings(next);
-    } catch (err) {
-      setLaunchError(String(err));
-      return;
-    }
-    checkForUpdates();
-  };
-
   const handleToggleMusic = () => {
     if (settings) handleSaveSettings({ ...settings, music_enabled: !settings.music_enabled });
   };
@@ -303,6 +287,7 @@ export default function App() {
     try {
       if (settings) await api.saveSettings(settings); // La versión nueva los lee al abrirse
       await api.applyLauncherUpdate();
+      if (launcherUpdate?.inside) return; // La página se está cargando de nuevo
     } catch (err) {
       setTab('play'); // Donde se lee el aviso
       setLaunchError(String(err));
@@ -343,16 +328,20 @@ export default function App() {
           {updateProgress.status === 'ready' ? (
             <>
               <span className="flex items-center gap-2.5">
-                <RefreshCw className="w-4.5 h-4.5 text-oro" /> Actualización del launcher disponible.
+                <RefreshCw className="w-4.5 h-4.5 text-oro" />{' '}
+                {launcherUpdate.inside
+                  ? 'Hay novedades listas. Se aplicarán la próxima vez que abras el launcher.'
+                  : 'Actualización del launcher disponible.'}
               </span>
               <button onClick={handleApplyLauncherUpdate} disabled={launching || gameRunning} className="boton oro menor">
-                Instalar y reiniciar
+                {launcherUpdate.inside ? 'Aplicar ahora' : 'Instalar y reiniciar'}
               </button>
             </>
           ) : (
             <>
               <span className="flex items-center gap-2.5">
-                <DownloadCloud className="w-4.5 h-4.5 text-cian" /> Descargando la actualización del launcher…
+                <DownloadCloud className="w-4.5 h-4.5 text-cian" />{' '}
+                {launcherUpdate.inside ? 'Descargando novedades del launcher…' : 'Descargando la actualización del launcher…'}
               </span>
               <span className="w-40 h-2.5 rounded-full bg-noche border border-linea overflow-hidden shrink-0">
                 <span className="block h-full bg-oro transition-[width]" style={{ width: `${Math.round(updateProgress.percent * 100)}%` }} />
@@ -442,7 +431,6 @@ export default function App() {
               updateVersion={launcherUpdate?.latest_version ?? null}
               updateReady={updateProgress?.status === 'ready'}
               onSave={handleSaveSettings}
-              onChangeChannel={handleChangeChannel}
               onCheckUpdates={checkForUpdates}
               onOpenGameFolder={handleOpenGameFolder}
               onRepairHosts={handleRepairHosts}
@@ -466,7 +454,7 @@ export default function App() {
         />
       )}
 
-      {installing && <Installing moment={moment} />}
+      {installing && <Installing moment={moment} inside={launcherUpdate?.inside ?? false} />}
 
       {folderFailed && sysInfo && (
         <CopyAddress

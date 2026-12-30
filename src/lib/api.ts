@@ -127,7 +127,6 @@ const mockSettings: LauncherSettings = {
   music_enabled: true,
   music_volume: 30,
   animated_background: true,
-  update_channel: 'stable',
 };
 
 const mockShaders: InstalledAddon[] = [
@@ -451,6 +450,7 @@ export const api = {
           current_version: '1.3.0',
           latest_version: '1.3.0',
           update_available: false,
+          inside: false,
           release_notes: '',
           html_url: 'https://github.com/NkrowOne/CalvosCraft-Launcher/releases',
         }),
@@ -458,5 +458,7 @@ export const api = {
   applyLauncherUpdate: () => invoke<void>('apply_launcher_update'),
   /** La ventana se abre oculta: se enseña cuando ya hay algo que ver */
   pageReady: () => (isTauri ? invoke<void>('page_ready') : Promise.resolve()),
+  /** false si no hay otra interfaz a la que volver */
+  pageFailed: () => (isTauri ? invoke<boolean>('page_failed') : Promise.resolve(false)),
   pageDrawn: () => (isTauri ? invoke<void>('page_drawn') : Promise.resolve()),
 };

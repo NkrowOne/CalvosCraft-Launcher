@@ -4,6 +4,7 @@ import type { Moment } from '../lib/daytime';
 import { IvyStage, type Gesture, type Mouth } from '../lib/ivy';
 
 export interface Speech {
+  /** Vacío: Ivy se calla y desaparece el bocadillo */
   text: string;
   /** Va detrás del texto, en dorado. Puede cambiar sin que Ivy repita la frase. */
   name?: string;
@@ -29,6 +30,10 @@ function Bubble({ speech, started, onMouth }: { speech: Speech; started: boolean
 
   useEffect(() => {
     if (!started) return;
+    if (!text) {
+      onMouth('open');
+      return;
+    }
     if (calm()) {
       setShown({ text, letters: text.length });
       return;
@@ -43,6 +48,7 @@ function Bubble({ speech, started, onMouth }: { speech: Speech; started: boolean
     return () => window.clearInterval(timer);
   }, [text, started, onMouth]);
 
+  if (!text) return null;
   return (
     <div className="bocadillo">
       <span className="block text-[13px] font-extrabold text-[#5fd3b4]">Ivy</span>

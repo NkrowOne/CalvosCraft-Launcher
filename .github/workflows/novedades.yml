@@ -1,0 +1,65 @@
+name: Novedades del launcher
+
+# Publica la interfaz de «main» (diseño, textos, imágenes y música) para que los launchers ya instalados la descarguen
+# por dentro, sin un programa nuevo. Si ha cambiado algo de «src-tauri», hay que publicar un programa: una etiqueta «v…».
+# La versión es preliminar: el launcher busca los programas nuevos en la última versión normal de este repositorio.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Versión, siempre mayor que la anterior (por ejemplo, 1.4.1)
+        required: true
+      novedades:
+        description: Qué cambia, en una o dos frases
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: novedades
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ inputs.version }}
+      NOVEDADES: ${{ inputs.novedades }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Comprobar que sirve para el programa publicado
+        run: |
+          error() { echo "::error::$1"; exit 1; }
+          [ "$GITHUB_REF" = refs/heads/main ] || error "Las novedades se publican desde «main»."
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || error "La versión $VERSION no es válida. Usa, por ejemplo, 1.4.1."
+          etiqueta=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          programa=${etiqueta#v}
+          ultima=$( (echo "$programa"; git tag --list "interfaz-$programa-*" | sed "s/^interfaz-$programa-//") | sort --version-sort | tail -1)
+          if [ "$VERSION" = "$ultima" ] || [ "$(printf '%s\n' "$ultima" "$VERSION" | sort --version-sort | tail -1)" != "$VERSION" ]; then
+            error "La versión tiene que ser mayor que la $ultima."
+          fi
+          git diff --quiet "$etiqueta" HEAD -- src-tauri || error "El programa ha cambiado desde la $programa: publica una versión nueva con la etiqueta v$VERSION."
+          echo "PROGRAMA=$programa" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run build
+
+      - run: scripts/empaquetar-novedades.sh "v$PROGRAMA" interfaz.zip
+
+      - name: Publicar
+        run: |
+          gh release create "interfaz-$PROGRAMA-$VERSION" interfaz.zip --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Novedades $VERSION" --notes "$NOVEDADES"$'\n\n'"El launcher $PROGRAMA las descarga automáticamente. Para instalarlo, utiliza la última versión."
+          echo "::notice::Publicadas las novedades $VERSION, para el launcher $PROGRAMA"

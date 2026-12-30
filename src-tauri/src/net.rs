@@ -45,6 +45,12 @@ impl Hash {
         hex::encode(hasher.finalize()).eq_ignore_ascii_case(expected)
     }
 
+    pub fn matches(&self, bytes: &[u8]) -> bool {
+        let mut hasher = self.hasher();
+        hasher.update(bytes);
+        self.accepts(hasher)
+    }
+
     pub fn matches_file(&self, path: &Path) -> bool {
         let Ok(mut file) = File::open(path) else {
             return false;

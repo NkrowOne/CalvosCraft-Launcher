@@ -62,7 +62,6 @@ export interface ServerStatus {
   sample_players: string[];
 }
 
-export type UpdateChannel = 'stable' | 'beta';
 
 export interface LauncherSettings {
   ram_mb: number;
@@ -76,7 +75,6 @@ export interface LauncherSettings {
   music_enabled: boolean;
   music_volume: number;
   animated_background: boolean;
-  update_channel: UpdateChannel;
 }
 
 export interface GameState {
@@ -145,6 +143,8 @@ export interface LauncherUpdateInfo {
   current_version: string;
   latest_version: string;
   update_available: boolean;
+  /** Solo cambia la interfaz: el programa no se cierra */
+  inside: boolean;
   release_notes: string;
   html_url: string;
 }

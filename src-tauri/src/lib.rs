@@ -4,6 +4,7 @@ mod config;
 mod crash;
 mod game;
 mod hosts;
+mod interface;
 mod java;
 mod minecraft;
 mod modpack;
@@ -90,7 +91,7 @@ fn get_system_info() -> SystemInfoDto {
         os: std::env::consts::OS.to_string(),
         arch: std::env::consts::ARCH.to_string(),
         game_dir: game_dir().to_string_lossy().to_string(),
-        launcher_version: env!("CARGO_PKG_VERSION").to_string(),
+        launcher_version: interface::version(),
     }
 }
 
@@ -769,8 +770,7 @@ pub(crate) fn read_launch_result(app: &AppHandle) {
 
 #[tauri::command]
 async fn check_launcher_update(state: State<'_, AppState>) -> Result<LauncherUpdateInfo, String> {
-    let channel = state.data.lock().unwrap().settings.update_channel;
-    let (info, update) = updater::check_for_update(&state.http, channel).await?;
+    let (info, update) = updater::check_for_update(&state.http).await?;
     *state.update.lock().unwrap() = update;
     Ok(info)
 }
@@ -795,6 +795,9 @@ static INSTALLING: AtomicBool = AtomicBool::new(false);
 #[tauri::command]
 async fn apply_launcher_update(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
     let update = found_update(&state)?;
+    if update.inside {
+        return interface::apply(&app, &update.version);
+    }
     if INSTALLING.swap(true, Ordering::SeqCst) {
         return Ok(());
     }
@@ -818,7 +821,14 @@ fn page_ready(app: AppHandle) {
 
 #[tauri::command]
 fn page_drawn(app: AppHandle) {
+    interface::confirm();
     window::drawn(&app);
+}
+
+/// The page has stopped because of an error of its own. False if there is no other to go back to.
+#[tauri::command]
+fn page_failed(app: AppHandle) -> bool {
+    interface::reject(&app)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -828,6 +838,8 @@ pub fn run() {
     }
     let initial_data = load_state();
     let updating = updater::note_started();
+    let mut context = tauri::generate_context!();
+    interface::serve(&mut context);
 
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
@@ -900,7 +912,13 @@ pub fn run() {
             apply_launcher_update,
             page_ready,
             page_drawn,
+            page_failed,
         ])
+        .on_page_load(|webview, load| {
+            if load.event() == tauri::webview::PageLoadEvent::Finished {
+                interface::watch(webview.app_handle());
+            }
+        })
         .on_window_event(|_, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 if INSTALLING.load(Ordering::SeqCst) {
@@ -908,7 +926,7 @@ pub fn run() {
                 }
             }
         })
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("Error iniciando CalvosCraft Launcher");
 }
 
