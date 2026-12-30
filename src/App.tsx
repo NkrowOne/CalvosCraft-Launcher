@@ -201,11 +201,11 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [covered]);
 
-  // Al verse el juego, el launcher se cierra solo a los 5 segundos. Si siguiera abierto, se vuelve a la portada
+  // Al verse el juego, el launcher se cierra solo a los 5 segundos, o a los 30 si la ventana del juego no aparece. Si siguiera abierto, se vuelve a la portada
   const ready = opening && progress?.stage === 'ready';
   useEffect(() => {
     if (!ready) return;
-    const timer = window.setTimeout(() => setOpening(false), 9000);
+    const timer = window.setTimeout(() => setOpening(false), 34_000);
     return () => window.clearTimeout(timer);
   }, [ready]);
 

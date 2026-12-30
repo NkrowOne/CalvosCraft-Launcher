@@ -17,6 +17,8 @@ use tauri::{AppHandle, Emitter, Manager};
 const SESSION_MAX_LIFE: Duration = Duration::from_secs(5 * 60);
 /// From then until its window can be seen, and until it is clear that the graphics card can open it.
 const WINDOW_TIME: Duration = Duration::from_secs(5);
+/// On a slow computer the window takes longer: the launcher waits for it to put it in front.
+const WINDOW_MAX_TIME: Duration = Duration::from_secs(30);
 
 #[derive(Debug, Clone, Serialize)]
 pub struct LaunchProgress {
@@ -408,7 +410,7 @@ pub async fn prepare_and_launch(
             if reopen {
                 open.reopen_at_the_end();
             }
-            close(&app);
+            close(&app, pid);
             return;
         };
         // It has not got to open: the launcher is still here to say so
@@ -428,7 +430,14 @@ pub async fn prepare_and_launch(
 
 /// Closes the launcher once the game is on screen. The window goes first, so that nothing is left behind the game
 /// while the program ends, and the program ends even if something held it back.
-fn close(app: &AppHandle) {
+fn close(app: &AppHandle, game: u32) {
+    // Otherwise Windows chooses which window comes next, and it may not be the game
+    #[cfg(windows)]
+    if crate::front::is_in_front(std::process::id()) {
+        crate::front::bring(game);
+    }
+    #[cfg(not(windows))]
+    let _ = game;
     for window in app.webview_windows().values() {
         let _ = window.hide();
     }
@@ -437,12 +446,25 @@ fn close(app: &AppHandle) {
     std::process::exit(0);
 }
 
+/// `false` if the window has not appeared yet.
+fn show_game(pid: u32) -> bool {
+    #[cfg(windows)]
+    return crate::front::bring(pid);
+    #[cfg(not(windows))]
+    {
+        let _ = pid;
+        true
+    }
+}
+
 /// The mod deletes the session as it reads it, just before the window of the game appears.
 /// `ready` is called then, so that the launcher can say goodbye.
+/// The window of the game is put in front once, when it appears: afterwards the player decides.
 /// `None` once the game is on screen, or how it ended if it did not get there.
 fn wait_until_open(child: &mut Child, ready: impl Fn()) -> Option<ExitStatus> {
     let start = Instant::now();
     let mut read = None;
+    let mut seen = false;
     loop {
         if let Ok(Some(status)) = child.try_wait() {
             return Some(status);
@@ -452,7 +474,8 @@ fn wait_until_open(child: &mut Child, ready: impl Fn()) -> Option<ExitStatus> {
             ready();
             read = Some(Instant::now());
         }
-        if read.is_some_and(|t| t.elapsed() > WINDOW_TIME) {
+        seen = seen || (read.is_some() && show_game(child.id()));
+        if read.is_some_and(|t| t.elapsed() > if seen { WINDOW_TIME } else { WINDOW_MAX_TIME }) {
             return None;
         }
         std::thread::sleep(Duration::from_millis(250));

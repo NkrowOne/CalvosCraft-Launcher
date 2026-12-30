@@ -2,6 +2,8 @@ mod addons;
 mod auth;
 mod config;
 mod crash;
+#[cfg(windows)]
+mod front;
 mod game;
 mod hosts;
 mod interface;
