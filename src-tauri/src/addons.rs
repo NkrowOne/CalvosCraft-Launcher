@@ -1,5 +1,5 @@
 use crate::config::{game_dir, safe_join, LauncherData, DEFAULT_MC_VERSION};
-use crate::net::{download, get_json, Hash};
+use crate::net::{download, get_json, write_atomic, Hash};
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -28,6 +28,9 @@ pub struct ModrinthSearchItem {
     pub icon_url: Option<String>,
     pub project_type: String,
 }
+
+/// Fabric only loads what ends in ".jar": with this after it, the mod stays in its place without being loaded.
+const DISABLED: &str = ".disabled";
 
 fn dir_for_kind(kind: &str) -> Result<PathBuf, String> {
     let sub = match kind {
@@ -91,6 +94,89 @@ pub fn set_active_shader(filename: Option<&str>) -> Result<(), String> {
         .map_err(|e| format!("No se ha podido guardar la configuración de los shaders: {e}"))
 }
 
+fn options_file() -> PathBuf {
+    game_dir().join("options.txt")
+}
+
+/// A line of the options of the game that is a list, such as `resourcePacks:["vanilla","file/a.zip"]`.
+fn option_list(options: &str, key: &str) -> Vec<String> {
+    let line = options.lines().find_map(|l| l.strip_prefix(key)?.strip_prefix(':'));
+    line.and_then(|v| serde_json::from_str(v).ok()).unwrap_or_default()
+}
+
+fn with_option_list(options: &str, key: &str, list: &[String]) -> String {
+    let line = format!("{key}:{}", serde_json::json!(list));
+    let mut lines: Vec<&str> = options.lines().collect();
+    match lines.iter().position(|l| l.strip_prefix(key).is_some_and(|rest| rest.starts_with(':'))) {
+        Some(i) => lines[i] = &line,
+        None => lines.push(&line),
+    }
+    lines.join("\n") + "\n"
+}
+
+/// The last pack of the list is the one that is seen over the others. One made for another version is only accepted by
+/// the game if it is also in the second list, and the game itself takes it out of there if it was not necessary.
+fn with_texture(options: &str, filename: &str, active: bool) -> String {
+    let id = format!("file/{filename}");
+    ["resourcePacks", "incompatibleResourcePacks"].into_iter().fold(options.to_string(), |options, key| {
+        let mut list = option_list(&options, key);
+        list.retain(|p| *p != id);
+        if active {
+            list.push(id.clone());
+        }
+        with_option_list(&options, key, &list)
+    })
+}
+
+fn active_textures() -> Vec<String> {
+    let options = fs::read_to_string(options_file()).unwrap_or_default();
+    let list = option_list(&options, "resourcePacks").into_iter();
+    list.filter_map(|p| p.strip_prefix("file/").map(Into::into)).collect()
+}
+
+fn set_texture_active(filename: &str, active: bool) -> Result<(), String> {
+    let options = fs::read_to_string(options_file())
+        .map_err(|_| "Abre el juego una vez para poder activar las texturas.".to_string())?;
+    write_atomic(&options_file(), with_texture(&options, filename, active).as_bytes(), false)
+        .map_err(|e| format!("No se ha podido guardar el cambio: {e}"))
+}
+
+fn set_mod_active(dir: &Path, filename: &str, active: bool) -> Result<(), String> {
+    let name = filename.strip_suffix(DISABLED).unwrap_or(filename);
+    let wanted = if active { name.to_string() } else { format!("{name}{DISABLED}") };
+    if wanted == filename {
+        return Ok(());
+    }
+    fs::rename(dir.join(filename), dir.join(wanted)).map_err(|e| format!("No se ha podido cambiar el mod: {e}"))
+}
+
+fn check_filename(filename: &str) -> Result<(), String> {
+    if filename.contains('/') || filename.contains('\\') || filename.contains("..") {
+        return Err("El nombre del archivo no es válido.".into());
+    }
+    Ok(())
+}
+
+fn is_managed(filename: &str, state: &LauncherData) -> bool {
+    let mut names = state.managed_modpack_files.iter().filter_map(|p| Path::new(p).file_name()?.to_str());
+    names.any(|n| n == filename)
+}
+
+/// Only one shader at a time, but as many textures and mods as the player wants.
+pub fn set_addon_active(kind: &str, filename: &str, active: bool, state: &LauncherData) -> Result<(), String> {
+    check_filename(filename)?;
+    let dir = dir_for_kind(kind)?;
+    if !dir.join(filename).is_file() {
+        return Err("El archivo ya no está en la carpeta del juego.".into());
+    }
+    match kind {
+        "shader" => set_active_shader(active.then_some(filename)),
+        "resourcepack" => set_texture_active(filename, active),
+        _ if is_managed(filename, state) => Err("Este mod forma parte de CalvosCraft y no se puede desactivar.".into()),
+        _ => set_mod_active(&dir, filename, active),
+    }
+}
+
 pub fn list_installed_addons(kind: &str, state: &LauncherData) -> Result<Vec<InstalledAddon>, String> {
     let dir = dir_for_kind(kind)?;
     let active_shader = if kind == "shader" {
@@ -98,6 +184,7 @@ pub fn list_installed_addons(kind: &str, state: &LauncherData) -> Result<Vec<Ins
     } else {
         None
     };
+    let textures = if kind == "resourcepack" { active_textures() } else { Vec::new() };
 
     let managed_set: HashSet<String> = state
         .managed_modpack_files
@@ -113,14 +200,14 @@ pub fn list_installed_addons(kind: &str, state: &LauncherData) -> Result<Vec<Ins
             continue;
         }
         let filename = entry.file_name().to_string_lossy().to_string();
-        if filename.ends_with(".txt") || filename.starts_with('.') {
+        if filename.ends_with(".txt") || filename.ends_with(".part") || filename.starts_with('.') {
             continue;
         }
         let size_bytes = entry.metadata().map(|m| m.len()).unwrap_or(0);
         let active = match kind {
             "shader" => active_shader.as_deref() == Some(&filename),
             "mod" => filename.ends_with(".jar"),
-            _ => true,
+            _ => textures.contains(&filename),
         };
         let managed = kind == "mod" && managed_set.contains(&filename);
         items.push(InstalledAddon {
@@ -151,37 +238,46 @@ pub fn import_local_addon(kind: &str, source_path: &str) -> Result<InstalledAddo
         .ok_or_else(|| "El nombre del archivo no es válido.".to_string())?
         .to_string();
 
-    let dest = dir_for_kind(kind)?.join(&filename);
-    fs::copy(src, &dest).map_err(|e| format!("No se ha podido copiar el archivo: {e}"))?;
-    let size_bytes = fs::metadata(&dest).map(|m| m.len()).unwrap_or(0);
-
-    if kind == "shader" {
-        let _ = set_active_shader(Some(&filename));
+    let wanted = if kind == "mod" { ".jar" } else { ".zip" };
+    if !filename.to_lowercase().ends_with(wanted) {
+        return Err(format!("El archivo debe terminar en {wanted}."));
     }
+
+    let dest = dir_for_kind(kind)?.join(&filename);
+    // Chosen from the folder of the game itself: copying a file over itself would leave it empty
+    let already_there = dest.canonicalize().is_ok_and(|d| src.canonicalize().is_ok_and(|s| s == d));
+    if !already_there {
+        fs::copy(src, &dest).map_err(|e| format!("No se ha podido copiar el archivo: {e}"))?;
+    }
+    let size_bytes = fs::metadata(&dest).map(|m| m.len()).unwrap_or(0);
+    let active = activate_new(kind, &filename);
 
     Ok(InstalledAddon {
         filename,
         path: dest.to_string_lossy().to_string(),
         size_bytes,
-        active: true,
+        active,
         managed_by_modpack: false,
     })
 }
 
-pub fn delete_addon(kind: &str, filename: &str, state: &LauncherData) -> Result<(), String> {
-    if filename.contains('/') || filename.contains('\\') || filename.contains("..") {
-        return Err("El nombre del archivo no es válido.".into());
-    }
-    if kind == "mod" {
-        let is_managed = state.managed_modpack_files.iter().any(|p| {
-            Path::new(p)
-                .file_name()
-                .and_then(|n| n.to_str())
-                == Some(filename)
-        });
-        if is_managed {
-            return Err("Este mod forma parte de CalvosCraft y no se puede eliminar.".into());
+/// What has just been added is what the player wants to see. `false` if the game has not created its options yet.
+fn activate_new(kind: &str, filename: &str) -> bool {
+    match kind {
+        "shader" => set_active_shader(Some(filename)).is_ok(),
+        "resourcepack" => set_texture_active(filename, true).is_ok(),
+        _ => {
+            // The same mod could be here, disabled
+            let _ = dir_for_kind(kind).and_then(|d| fs::remove_file(d.join(format!("{filename}{DISABLED}"))).map_err(|e| e.to_string()));
+            true
         }
+    }
+}
+
+pub fn delete_addon(kind: &str, filename: &str, state: &LauncherData) -> Result<(), String> {
+    check_filename(filename)?;
+    if kind == "mod" && is_managed(filename, state) {
+        return Err("Este mod forma parte de CalvosCraft y no se puede eliminar.".into());
     }
 
     let path = dir_for_kind(kind)?.join(filename);
@@ -190,6 +286,9 @@ pub fn delete_addon(kind: &str, filename: &str, state: &LauncherData) -> Result<
     }
     if kind == "shader" && get_active_shader().as_deref() == Some(filename) {
         let _ = set_active_shader(None);
+    }
+    if kind == "resourcepack" && active_textures().iter().any(|t| t == filename) {
+        let _ = set_texture_active(filename, false);
     }
     Ok(())
 }
@@ -344,16 +443,28 @@ fn required_projects(version: &Value) -> Vec<String> {
         .collect()
 }
 
-/// Modrinth recognises the files by their hash, so it also knows the ones of the modpack.
-async fn installed_projects(client: &Client) -> Result<HashSet<String>, String> {
-    let mut hashes = Vec::new();
-    for entry in fs::read_dir(dir_for_kind("mod")?).map_err(|e| e.to_string())?.flatten() {
-        if entry.path().extension().is_some_and(|e| e == "jar") {
-            let bytes = fs::read(entry.path()).map_err(|e| e.to_string())?;
-            hashes.push(hex::encode(Sha512::digest(bytes)));
-        }
+/// Reads whole files: never from the thread that draws the window.
+fn hashes_of(dir: &Path) -> Vec<(String, String)> {
+    let files = fs::read_dir(dir).into_iter().flatten().flatten().map(|f| f.path());
+    files
+        .filter_map(|path| {
+            let name = path.file_name()?.to_str()?.to_string();
+            let known = [".jar", ".zip", ".jar.disabled"].iter().any(|e| name.ends_with(e));
+            let bytes = fs::read(&path).ok().filter(|_| known)?;
+            Some((hex::encode(Sha512::digest(bytes)), name))
+        })
+        .collect()
+}
+
+/// The project of each installed file. Modrinth recognises them by their hash, so it also knows the ones of the modpack.
+pub async fn installed_projects(client: &Client, kind: &str) -> Result<HashMap<String, String>, String> {
+    let dir = dir_for_kind(kind)?;
+    let files = tokio::task::spawn_blocking(move || hashes_of(&dir)).await.map_err(|e| e.to_string())?;
+    if files.is_empty() {
+        return Ok(HashMap::new());
     }
-    let fail = |e: reqwest::Error| format!("No se han podido consultar los mods instalados: {e}");
+    let hashes: Vec<&str> = files.iter().map(|(hash, _)| hash.as_str()).collect();
+    let fail = |e: reqwest::Error| format!("No se han podido consultar los extras instalados: {e}");
     let known: HashMap<String, Value> = client
         .post(format!("{MODRINTH}/version_files"))
         .json(&serde_json::json!({"hashes": hashes, "algorithm": "sha512"}))
@@ -364,7 +475,7 @@ async fn installed_projects(client: &Client) -> Result<HashSet<String>, String> 
         .json()
         .await
         .map_err(fail)?;
-    Ok(known.values().filter_map(|v| v["project_id"].as_str().map(Into::into)).collect())
+    Ok(files.into_iter().filter_map(|(hash, name)| Some((known.get(&hash)?["project_id"].as_str()?.to_string(), name))).collect())
 }
 
 struct AddonFile {
@@ -392,19 +503,27 @@ pub async fn install_modrinth_project(
 ) -> Result<Vec<InstalledAddon>, String> {
     let dir = dir_for_kind(kind)?;
     let minecraft = state.installed_minecraft.as_deref().unwrap_or(DEFAULT_MC_VERSION);
-    let mut known = HashSet::new();
+    let mut here = HashMap::new();
     if kind == "mod" {
-        known = installed_projects(client).await?;
-        if known.contains(project_id) {
+        here = installed_projects(client, kind).await?;
+        if here.contains_key(project_id) {
             return Err("Este mod ya está instalado.".into());
         }
     }
+    let mut known = HashSet::new();
+    let mut disabled = Vec::new(); // Needed, and already here without being loaded
 
     // First everything is chosen, so that a mod is never left without what it needs
     known.insert(project_id.to_string());
     let mut pending = VecDeque::from([project_id.to_string()]);
     let mut files: Vec<AddonFile> = Vec::new();
     while let Some(project) = pending.pop_front() {
+        if let Some(filename) = here.get(&project) {
+            if filename.ends_with(DISABLED) {
+                disabled.push(filename);
+            }
+            continue;
+        }
         let url = format!("{MODRINTH}/project/{}/version", urlencoding::encode(&project));
         let versions: Vec<Value> = get_json(client, &url, "Modrinth").await?;
         if project != project_id && !for_fabric(&versions) {
@@ -423,7 +542,7 @@ pub async fn install_modrinth_project(
         }
     }
 
-    let mut installed = Vec::new();
+    let mut installed: Vec<InstalledAddon> = Vec::new();
     for file in files.into_iter().rev() {
         let dest = safe_join(&dir, &file.filename)?;
         download(client, &file.url, &dest, Some(&file.hash), &|_| {}).await?;
@@ -438,9 +557,10 @@ pub async fn install_modrinth_project(
             },
         );
     }
-    if kind == "shader" {
-        let _ = set_active_shader(Some(&installed[0].filename));
+    for filename in disabled {
+        set_mod_active(&dir, filename, true)?;
     }
+    installed[0].active = activate_new(kind, &installed[0].filename);
     Ok(installed)
 }
 
@@ -476,6 +596,32 @@ mod tests {
         let images: Vec<_> = page.images.iter().map(|i| (i.small.as_str(), i.large.as_str())).collect();
         assert_eq!(images, [("b", "b"), ("a", "A")]);
         assert!(page_from(&json!({"error": "not_found"})).is_none());
+    }
+
+    #[test]
+    fn a_texture_goes_over_the_others_and_the_rest_of_the_options_stay() {
+        let before = "lang:es_es\nresourcePacks:[\"vanilla\",\"file/a b.zip\"]\nrenderDistance:12\n";
+        let on = with_texture(before, "nueva.zip", true);
+        assert_eq!(option_list(&on, "resourcePacks"), ["vanilla", "file/a b.zip", "file/nueva.zip"]);
+        assert_eq!(option_list(&on, "incompatibleResourcePacks"), ["file/nueva.zip"]);
+        assert!(on.starts_with("lang:es_es\n") && on.contains("\nrenderDistance:12\n"));
+        assert_eq!(with_texture(&on, "nueva.zip", true), on);
+        let off = with_texture(&on, "nueva.zip", false);
+        assert_eq!(off, format!("{before}incompatibleResourcePacks:[]\n"));
+        assert_eq!(option_list("", "resourcePacks"), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_disabled_mod_keeps_its_file() {
+        let dir = std::env::temp_dir().join(format!("calvoscraft-{}", uuid::Uuid::new_v4()));
+        write_atomic(&dir.join("a.jar"), b"x", false).unwrap();
+        set_mod_active(&dir, "a.jar", false).unwrap();
+        assert!(!dir.join("a.jar").exists());
+        assert_eq!(hashes_of(&dir)[0].1, "a.jar.disabled");
+        set_mod_active(&dir, "a.jar.disabled", true).unwrap();
+        set_mod_active(&dir, "a.jar", true).unwrap();
+        assert_eq!(fs::read(dir.join("a.jar")).unwrap(), b"x");
+        fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

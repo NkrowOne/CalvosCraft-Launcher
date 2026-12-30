@@ -140,7 +140,24 @@ const mockShaders: InstalledAddon[] = [
   },
 ];
 
+const mockTextures: InstalledAddon[] = [
+  {
+    filename: 'FreshAnimations_v1.10.zip',
+    path: 'resourcepacks/FreshAnimations_v1.10.zip',
+    size_bytes: 1_900_000,
+    active: true,
+    managed_by_modpack: false,
+  },
+];
+
 const mockMods: InstalledAddon[] = [
+  {
+    filename: 'zoomify-2.14.jar.disabled',
+    path: 'mods/zoomify-2.14.jar.disabled',
+    size_bytes: 1_100_000,
+    active: false,
+    managed_by_modpack: false,
+  },
   {
     filename: 'calvoscraft-1.0.0.jar',
     path: 'mods/calvoscraft-1.0.0.jar',
@@ -384,11 +401,16 @@ export const api = {
   listAddons: (kind: 'shader' | 'resourcepack' | 'mod') =>
     isTauri
       ? invoke<InstalledAddon[]>('list_addons', { kind })
-      : Promise.resolve(kind === 'shader' ? mockShaders : kind === 'mod' ? mockMods : []),
+      : Promise.resolve(kind === 'shader' ? mockShaders : kind === 'mod' ? mockMods : mockTextures),
+  /** Los identificadores en Modrinth de lo que está instalado */
+  getInstalledProjects: (kind: 'shader' | 'resourcepack' | 'mod') =>
+    isTauri ? invoke<string[]>('get_installed_projects', { kind }) : Promise.resolve(['HVnmMxH1', '1OE8wbN0']),
   importAddon: (kind: 'shader' | 'resourcepack' | 'mod', path: string) =>
     invoke<InstalledAddon>('import_addon', { kind, path }),
   deleteAddon: (kind: 'shader' | 'resourcepack' | 'mod', filename: string) =>
     invoke<void>('delete_addon', { kind, filename }),
+  setAddonActive: (kind: 'shader' | 'resourcepack' | 'mod', filename: string, active: boolean) =>
+    isTauri ? invoke<void>('set_addon_active', { kind, filename, active }) : Promise.resolve(),
   activateShader: (filename: string | null) =>
     isTauri ? invoke<void>('activate_shader', { filename }) : Promise.resolve(),
   searchModrinth: (kind: 'shader' | 'resourcepack' | 'mod', query: string) =>
@@ -400,8 +422,10 @@ export const api = {
     invoke<AddonPage>('get_installed_addon_page', { kind, filename }),
   installModrinth: (kind: 'shader' | 'resourcepack' | 'mod', projectId: string) =>
     invoke<InstalledAddon[]>('install_modrinth', { kind, projectId }),
+  /** null si el jugador lo ha cancelado */
   launchGame: (forceModpackRepair = false) =>
-    invoke<number>('launch_game', { forceModpackRepair }),
+    invoke<number | null>('launch_game', { forceModpackRepair }),
+  cancelLaunch: () => (isTauri ? invoke<void>('cancel_launch') : Promise.resolve()),
   checkLauncherUpdate: () =>
     isTauri
       ? invoke<LauncherUpdateInfo>('check_launcher_update')

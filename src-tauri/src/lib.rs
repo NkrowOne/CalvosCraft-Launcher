@@ -28,7 +28,6 @@ use server_ping::ServerStatus;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use sysinfo::System;
 use tauri::{AppHandle, Emitter, Manager, State};
 use updater::{LauncherUpdateInfo, Update};
 
@@ -43,6 +42,8 @@ pub struct AppState {
     pub playing: Arc<AtomicBool>,
     /// The last game failed and the player has not been told yet
     pub crashed: AtomicBool,
+    /// Stops the preparation of the game
+    pub cancel: tokio::sync::Notify,
     /// Why, until the next time it is opened
     pub crash: Mutex<Option<crash::Crash>>,
 }
@@ -77,19 +78,10 @@ pub struct MicrosoftPoll {
 
 #[tauri::command]
 fn get_system_info() -> SystemInfoDto {
-    let mut sys = System::new();
-    sys.refresh_memory();
-    let total_mb = sys.total_memory() / (1024 * 1024);
-    let recommended = if total_mb >= 16000 {
-        6144
-    } else if total_mb >= 8000 {
-        4096
-    } else {
-        3072
-    };
+    let total_mb = config::total_memory_mb();
     SystemInfoDto {
         total_ram_mb: total_mb,
-        recommended_ram_mb: recommended,
+        recommended_ram_mb: config::recommended_memory(total_mb),
         os: std::env::consts::OS.to_string(),
         arch: std::env::consts::ARCH.to_string(),
         game_dir: game_dir().to_string_lossy().to_string(),
@@ -424,8 +416,23 @@ fn list_addons(state: State<'_, AppState>, kind: String) -> Result<Vec<Installed
     addons::list_installed_addons(&kind, &data)
 }
 
+/// The game writes its options when it closes, and Windows does not let it lose a mod that it is using.
+fn game_closed(state: &AppState) -> Result<(), String> {
+    if state.playing.load(Ordering::SeqCst) {
+        return Err("Cierra el juego para cambiar los extras.".into());
+    }
+    Ok(())
+}
+
+/// What is installed, as Modrinth calls it: the names of the files do not always look like the ones of the catalogue.
 #[tauri::command]
-fn import_addon(kind: String, path: String) -> Result<InstalledAddon, String> {
+async fn get_installed_projects(state: State<'_, AppState>, kind: String) -> Result<Vec<String>, String> {
+    Ok(addons::installed_projects(&state.http, &kind).await?.into_keys().collect())
+}
+
+#[tauri::command]
+fn import_addon(state: State<'_, AppState>, kind: String, path: String) -> Result<InstalledAddon, String> {
+    game_closed(&state)?;
     addons::import_local_addon(&kind, &path)
 }
 
@@ -435,12 +442,21 @@ fn delete_addon(
     kind: String,
     filename: String,
 ) -> Result<(), String> {
+    game_closed(&state)?;
     let data = state.data.lock().unwrap();
     addons::delete_addon(&kind, &filename, &data)
 }
 
 #[tauri::command]
-fn activate_shader(filename: Option<String>) -> Result<(), String> {
+fn set_addon_active(state: State<'_, AppState>, kind: String, filename: String, active: bool) -> Result<(), String> {
+    game_closed(&state)?;
+    let data = state.data.lock().unwrap();
+    addons::set_addon_active(&kind, &filename, active, &data)
+}
+
+#[tauri::command]
+fn activate_shader(state: State<'_, AppState>, filename: Option<String>) -> Result<(), String> {
+    game_closed(&state)?;
     addons::set_active_shader(filename.as_deref())
 }
 
@@ -469,16 +485,27 @@ async fn install_modrinth(
     kind: String,
     project_id: String,
 ) -> Result<Vec<InstalledAddon>, String> {
+    game_closed(&state)?;
     let snapshot = state.data.lock().unwrap().clone();
     addons::install_modrinth_project(&state.http, &kind, &project_id, &snapshot).await
 }
 
+/// `None` if the player has cancelled it.
 #[tauri::command]
-async fn launch_game(
-    app: AppHandle,
-    state: State<'_, AppState>,
-    force_modpack_repair: bool,
-) -> Result<u32, String> {
+async fn launch_game(app: AppHandle, state: State<'_, AppState>, force_modpack_repair: bool) -> Result<Option<u32>, String> {
+    // It can only stop while it waits for a download: each file is complete or is not there, and the game is not open yet
+    tokio::select! {
+        result = prepare_game(app, &state, force_modpack_repair) => result.map(Some),
+        _ = state.cancel.notified() => Ok(None),
+    }
+}
+
+#[tauri::command]
+fn cancel_launch(state: State<'_, AppState>) {
+    state.cancel.notify_waiters();
+}
+
+async fn prepare_game(app: AppHandle, state: &AppState, force_modpack_repair: bool) -> Result<u32, String> {
     let lock = GameLock::take(&state.playing)?;
     *state.crash.lock().unwrap() = None;
     let (mut account, settings, mut data_copy) = {
@@ -716,6 +743,7 @@ pub fn run() {
             update: Mutex::new(None),
             playing: Arc::new(AtomicBool::new(false)),
             crashed: AtomicBool::new(false),
+            cancel: tokio::sync::Notify::new(),
             crash: Mutex::new(None),
         })
         .setup(|app| {
@@ -748,14 +776,17 @@ pub fn run() {
             save_settings,
             check_modpack,
             list_addons,
+            get_installed_projects,
             import_addon,
             delete_addon,
+            set_addon_active,
             activate_shader,
             search_modrinth,
             get_addon_page,
             get_installed_addon_page,
             install_modrinth,
             launch_game,
+            cancel_launch,
             get_game_state,
             get_game_log,
             get_crash,

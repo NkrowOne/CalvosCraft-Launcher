@@ -30,6 +30,9 @@ const PLACES: { id: Place; title: string }[] = [
   { id: 'noria', title: 'Noria' },
 ];
 
+const PLACE_KEY = 'calvoscraft-paisaje';
+const lastPlace = () => PLACES.find((p) => p.id === localStorage.getItem(PLACE_KEY))?.id ?? 'ciudad';
+
 function ServerPill({ server }: { server: ServerStatus | null }) {
   const players = server?.sample_players || [];
   const text = !server ? 'Comprobando servidor…' : server.online ? 'Servidor disponible' : 'Servidor no disponible';
@@ -96,7 +99,7 @@ export function PlayPage({
   onNavigate,
   onDismissError,
 }: Props) {
-  const [place, setPlace] = useState<Place>('ciudad');
+  const [place, setPlace] = useState<Place>(lastPlace);
   const front = useRedraw();
   // Para que el saludo quepa entero en la ventana más pequeña
   const longName = (account?.username.length ?? 0) > 12;
@@ -168,7 +171,10 @@ export function PlayPage({
               {PLACES.map((p) => (
                 <button
                   key={p.id}
-                  onClick={() => setPlace(p.id)}
+                  onClick={() => {
+                    localStorage.setItem(PLACE_KEY, p.id);
+                    setPlace(p.id);
+                  }}
                   aria-pressed={p.id === place}
                   className={`capa relative w-34 h-19 rounded-xl overflow-hidden border-2 transition ${
                     p.id === place ? 'border-oro' : 'border-white/35 hover:border-white'

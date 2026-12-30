@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { X } from 'lucide-react';
 import { useAway } from '../lib/away';
 import { landscape, type Moment } from '../lib/daytime';
 import { TIPS, type Tip } from '../lib/tips';
@@ -53,6 +54,7 @@ interface Props {
   animated: boolean;
   moment: Moment;
   leaving: boolean;
+  onCancel: () => void;
 }
 
 /** Medidas de los paisajes, y lo que ocupa el menú lateral (.con-menu) */
@@ -98,8 +100,9 @@ function landing(): React.CSSProperties {
  * Al final queda el logotipo sobre la ciudad en píxeles, que es como empieza la pantalla de carga del juego.
  * Todo se mueve con transform y opacity: lo hace la tarjeta gráfica y no quita tiempo a la apertura.
  */
-export function Opening({ progress, opening, animated, moment, leaving }: Props) {
+export function Opening({ progress, opening, animated, moment, leaving, onCancel }: Props) {
   const away = useAway();
+  const [cancelling, setCancelling] = useState(false);
   const [started, setStarted] = useState(false);
   const [shot] = useState(startingShot);
   const [duration] = useState(lastOpeningTime);
@@ -167,6 +170,20 @@ export function Opening({ progress, opening, animated, moment, leaving }: Props)
           </div>
         </div>
       </div>
+
+      {/* Una vez que se abre el juego ya no hay nada que cancelar */}
+      {!opening && !leaving && progress.stage !== 'launch' && (
+        <button
+          onClick={() => {
+            setCancelling(true);
+            onCancel();
+          }}
+          disabled={cancelling}
+          className="boton menor absolute top-7 right-7 animate-aparece"
+        >
+          <X className="w-4 h-4" /> {cancelling ? 'Cancelando…' : 'Cancelar'}
+        </button>
+      )}
 
       <div className="avisos">
         <p role="status" className="text-lg font-bold">

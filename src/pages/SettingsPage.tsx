@@ -161,10 +161,10 @@ export function SettingsPage({
 
             <section className="panel px-6 py-5 flex-1">
               <h2 className="font-display text-xl font-extrabold">Mantenimiento</h2>
-              <p className="text-[13px] text-suave mt-1 mb-4">La reparación descarga de nuevo los mods. Las partidas y los extras se conservan.</p>
+              <p className="text-[13px] text-suave mt-1 mb-4">La reparación descarga de nuevo los mods y abre el juego. Las partidas y los extras se conservan.</p>
               <div className="flex gap-2.5">
                 <button onClick={onRepairModpack} disabled={busy} className="boton">
-                  <Wrench className="w-4.5 h-4.5" /> Reparar
+                  <Wrench className="w-4.5 h-4.5" /> Reparar y jugar
                 </button>
                 <button onClick={onOpenGameFolder} className="boton">
                   <FolderOpen className="w-4.5 h-4.5" /> Abrir carpeta
