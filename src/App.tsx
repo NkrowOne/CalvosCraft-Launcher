@@ -99,10 +99,14 @@ export default function App() {
     const refreshPing = () => api.getServerStatus().then(setServer).catch(() => {});
     refreshPing();
     const timer = window.setInterval(refreshPing, 30_000);
+    // Si se publica una versión del modpack con el launcher abierto, la portada también lo dice
+    const modpackTimer = window.setInterval(() => api.checkModpack().then(setModpack).catch(() => {}), 10 * 60_000);
+    const stopTimers = () => {
+      window.clearInterval(timer);
+      window.clearInterval(modpackTimer);
+    };
 
-    if (!isTauri) {
-      return () => window.clearInterval(timer);
-    }
+    if (!isTauri) return stopTimers;
 
     const unlistenProgress = listen<LaunchProgress>('launch-progress', (ev) => {
       setProgress(ev.payload);
@@ -137,7 +141,7 @@ export default function App() {
       .catch(() => {});
 
     return () => {
-      window.clearInterval(timer);
+      stopTimers();
       unlistenProgress.then((fn) => fn());
       unlistenUpdate.then((fn) => fn());
       unlistenAccounts.then((fn) => fn());
@@ -202,9 +206,9 @@ export default function App() {
     setProgress({ stage: 'init', message: 'Preparando CalvosCraft…', percent: 0.02 });
     try {
       if (settings) await api.saveSettings(settings);
-      await api.launchGame(forceRepair);
+      const pid = await api.launchGame(forceRepair);
       setLaunching(false);
-      if (!isTauri) setGameRunning(true);
+      if (!isTauri && pid !== null) setGameRunning(true);
       api.checkModpack().then(setModpack).catch(() => {});
     } catch (err) {
       setLaunching(false);
@@ -322,7 +326,7 @@ export default function App() {
             <SkinPage account={activeAccount} onUpdate={setAccounts} onNavigate={setTab} />
           )}
 
-          {tab === 'addons' && <AddonsPage />}
+          {tab === 'addons' && <AddonsPage gameRunning={gameRunning} />}
 
           {tab === 'settings' && settings && (
             <SettingsPage
@@ -355,6 +359,7 @@ export default function App() {
           animated={settings?.animated_background ?? true}
           moment={moment}
           leaving={!covered}
+          onCancel={() => api.cancelLaunch().catch(() => {})}
         />
       )}
 

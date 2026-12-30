@@ -20,7 +20,7 @@ const HELP: Record<CrashCause, { title: string; text: string; action?: Action }>
   disk: { title: 'No queda espacio en el disco', text: 'Libera espacio en el disco y vuelve a abrir el juego.' },
   mods: {
     title: 'Uno de los mods que has añadido no es compatible',
-    text: 'Elimina en Extras los últimos mods que añadiste y vuelve a abrir el juego.',
+    text: 'Desactiva en Extras los últimos mods que añadiste y vuelve a abrir el juego.',
     action: 'addons',
   },
   shader: {

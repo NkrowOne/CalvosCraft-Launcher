@@ -83,10 +83,20 @@ fn extract_motd(val: &serde_json::Value) -> String {
 }
 
 pub async fn ping_server(host: &str, port: u16) -> ServerStatus {
-    match timeout(Duration::from_secs(4), ping_inner(host, port)).await {
-        Ok(Ok(status)) => status,
-        _ => ServerStatus::default(),
+    // A single lost answer does not mean that the server is down
+    for wait in [0, 1500] {
+        tokio::time::sleep(Duration::from_millis(wait)).await;
+        if let Ok(Ok(status)) = timeout(Duration::from_secs(4), ping_inner(host, port)).await {
+            return status;
+        }
     }
+    ServerStatus::default()
+}
+
+/// Whoever does not want to appear in the lists arrives as "Anonymous Player". Bedrock names start with a dot.
+pub fn is_player_name(name: &str) -> bool {
+    let plain = name.strip_prefix('.').unwrap_or(name);
+    (1..=16).contains(&plain.len()) && plain.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
 
 async fn ping_inner(host: &str, port: u16) -> Result<ServerStatus, String> {
@@ -158,6 +168,7 @@ async fn ping_inner(host: &str, port: u16) -> Result<ServerStatus, String> {
         .map(|arr| {
             arr.iter()
                 .filter_map(|p| p.get("name").and_then(|n| n.as_str()).map(|s| s.to_string()))
+                .filter(|n| is_player_name(n))
                 .collect()
         })
         .unwrap_or_default();
@@ -171,4 +182,19 @@ async fn ping_inner(host: &str, port: u16) -> Result<ServerStatus, String> {
         motd,
         sample_players,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_names_of_players_are_shown() {
+        for good in ["ItsNkrow", ".Calvo_12", "a", "abcdefghijklmnop"] {
+            assert!(is_player_name(good), "{good}");
+        }
+        for bad in ["Anonymous Player", "", ".", "§aOferta", "abcdefghijklmnopq", "a-b"] {
+            assert!(!is_player_name(bad), "{bad}");
+        }
+    }
 }

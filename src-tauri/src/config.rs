@@ -262,9 +262,28 @@ fn save_state_to(path: &Path, state: &LauncherData) -> Result<(), String> {
     Ok(())
 }
 
+pub fn total_memory_mb() -> u64 {
+    let mut sys = sysinfo::System::new();
+    sys.refresh_memory();
+    sys.total_memory() / (1024 * 1024)
+}
+
+/// A computer sold with 16 GB says it has 15 or less, because the graphics card and Windows keep a part.
+pub fn recommended_memory(total_mb: u64) -> u32 {
+    match total_mb {
+        14_000.. => 6144,
+        7_000.. => 4096,
+        _ => 3072,
+    }
+}
+
 pub fn load_state() -> LauncherData {
     let path = state_file();
-    let data = load_state_from(&path);
+    let first_time = !path.exists() && !with_suffix(&path, "bak").exists();
+    let mut data = load_state_from(&path);
+    if first_time {
+        data.settings.ram_mb = recommended_memory(total_memory_mb());
+    }
     if path.exists() {
         let _ = save_state_to(&path, &data); // Version 1.0.0 left the Microsoft tokens in clear
     }
@@ -334,6 +353,13 @@ mod tests {
             data.settings.music_volume = 80;
             save_state_to(&path, &data).unwrap();
             assert_eq!(load_state_from(&path).settings.music_volume, 80);
+        }
+    }
+
+    #[test]
+    fn the_memory_follows_what_the_computer_was_sold_with() {
+        for (total, wanted) in [(3_900, 3072), (7_600, 4096), (8_192, 4096), (15_300, 6144), (15_990, 6144), (32_600, 6144)] {
+            assert_eq!(recommended_memory(total), wanted);
         }
     }
 

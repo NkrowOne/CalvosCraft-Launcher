@@ -26,20 +26,20 @@ export const downloads = (n: number) =>
       ? `${Math.round(n / 1000)} mil`
       : `${n}`;
 
-const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
-
 /** El nombre del archivo sin extensión, versión ni guiones. */
 const readable = (filename: string) =>
   filename
-    .replace(/\.(zip|jar)$/i, '')
+    .replace(/\.(zip|jar)(\.disabled)?$/i, '')
     .replace(/[-_ ]?[rv]?\d[\w.+-]*$/i, '')
     .replace(/[-_]+/g, ' ')
     .trim() || filename;
 
-export function AddonsPage() {
+/** `gameRunning`: el juego guarda sus opciones al cerrarse y se perdería lo que se cambie aquí */
+export function AddonsPage({ gameRunning }: { gameRunning: boolean }) {
   const [kind, setKind] = useState<AddonKind>('shader');
   const [view, setView] = useState<'catalog' | 'installed'>('catalog');
   const [installed, setInstalled] = useState<InstalledAddon[]>([]);
+  const [projects, setProjects] = useState<string[]>([]);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<ModrinthSearchItem[]>([]);
   const [searching, setSearching] = useState(false);
@@ -50,13 +50,20 @@ export function AddonsPage() {
   /** La página abierta: mientras llega, ya se ve el nombre */
   const [page, setPage] = useState<{ title: string; data: AddonPage | null } | null>(null);
   const latest = useRef(0);
+  const shown = useRef(kind); // Lo que llegue de otra pestaña ya no interesa
   const latestPage = useRef(0);
 
   const tab = TABS.find((t) => t.id === kind)!;
-  const isInstalled = (item: { slug: string; title: string }) =>
-    installed.some((i) => [item.slug, item.title].some((n) => plain(n).length > 3 && plain(i.filename).includes(plain(n))));
 
-  const reload = (target: AddonKind) => api.listAddons(target).then(setInstalled);
+  const reload = async (target: AddonKind) => {
+    // Sin conexión no se sabe cuáles son del catálogo, pero tampoco hay catálogo
+    api
+      .getInstalledProjects(target)
+      .then((ids) => target === shown.current && setProjects(ids))
+      .catch(() => {});
+    const items = await api.listAddons(target);
+    if (target === shown.current) setInstalled(items);
+  };
 
   const search = async (target: AddonKind, text: string) => {
     const turn = ++latest.current;
@@ -76,9 +83,11 @@ export function AddonsPage() {
   };
 
   useEffect(() => {
+    shown.current = kind;
     setQuery('');
     setResults([]);
     setInstalled([]);
+    setProjects([]);
     setNotice(null);
     search(kind, '');
     reload(kind).catch((err) => setError(String(err)));
@@ -98,9 +107,12 @@ export function AddonsPage() {
   const handleInstall = async (item: { project_id: string; title: string }) => {
     setInstallingId(item.project_id);
     await run(async () => {
-      const extra = (await api.installModrinth(kind, item.project_id)).length - 1;
+      const added = await api.installModrinth(kind, item.project_id);
+      setProjects((ids) => [...ids, item.project_id]);
+      const extra = added.length - 1;
+      if (!added[0].active) return `${item.title} se ha instalado. Abre el juego una vez y actívalo después en «Instalados».`;
       const how =
-        kind === 'shader'
+        kind !== 'mod'
           ? ' y activado'
           : extra === 1
             ? ' junto con otro mod necesario'
@@ -162,14 +174,14 @@ export function AddonsPage() {
   );
 
   /** Lo que se puede hacer con un extra del catálogo, en la lista y en su página */
-  const installButton = (item: { project_id: string; slug: string; title: string }) => {
+  const installButton = (item: { project_id: string; title: string }) => {
     const busy = installingId === item.project_id;
-    return isInstalled(item) ? (
+    return projects.includes(item.project_id) ? (
       <span className="flex items-center gap-1.5 text-sm font-bold text-verde pr-2 shrink-0">
         <Check className="w-5 h-5" /> Instalado
       </span>
     ) : (
-      <button onClick={() => handleInstall(item)} disabled={installingId !== null} className="boton shrink-0">
+      <button onClick={() => handleInstall(item)} disabled={gameRunning || installingId !== null} className="boton shrink-0">
         {busy ? <Loader2 className="w-4.5 h-4.5 animate-spin" /> : <Download className="w-4.5 h-4.5" />}
         {busy ? 'Instalando' : 'Instalar'}
       </button>
@@ -180,7 +192,7 @@ export function AddonsPage() {
     <div className="relative h-full">
       <div inert={page !== null} className="escenario h-full flex flex-col p-7 gap-5">
         <PageHeader title="Extras" text={tab.text}>
-          <button onClick={handleImport} className="boton">
+          <button onClick={handleImport} disabled={gameRunning} className="boton">
             <FolderPlus className="w-5 h-5" /> Añadir archivo
           </button>
         </PageHeader>
@@ -213,6 +225,7 @@ export function AddonsPage() {
           />
         </div>
 
+        {gameRunning && <p className="text-sm font-bold text-claro shrink-0">El juego está abierto. Ciérralo para cambiar los extras.</p>}
         {!page && messages}
 
         <section className="panel flex-1 min-h-0 flex flex-col overflow-hidden">
@@ -305,7 +318,7 @@ export function AddonsPage() {
                     className="fila group"
                   >
                     <span className="w-11 h-11 rounded-xl bg-panel-2 flex items-center justify-center shrink-0">
-                      <tab.icon className={`w-5 h-5 ${kind === 'shader' && !item.active ? 'text-suave' : 'text-oro'}`} />
+                      <tab.icon className={`w-5 h-5 ${item.active ? 'text-oro' : 'text-suave'}`} />
                     </span>
                     <div className="min-w-0 flex-1" title={item.filename}>
                       <p className="font-bold truncate group-hover:text-cian">{readable(item.filename)}</p>
@@ -313,24 +326,26 @@ export function AddonsPage() {
                     </div>
                     <ChevronRight className="w-5 h-5 shrink-0 text-suave group-hover:text-white" />
                   </button>
-                  {kind === 'shader' && (
-                    <button
-                      onClick={() =>
-                        run(async () => {
-                          await api.activateShader(item.active ? null : item.filename);
-                          return null;
-                        })
-                      }
-                      className={`boton ${item.active ? 'verde' : ''}`}
-                    >
-                      {item.active && <Check className="w-4.5 h-4.5" />}
-                      {item.active ? 'Activado' : 'Activar'}
-                    </button>
-                  )}
+                  <button
+                    onClick={() =>
+                      run(async () => {
+                        await api.setAddonActive(kind, item.filename, !item.active);
+                        return null;
+                      })
+                    }
+                    disabled={gameRunning}
+                    aria-pressed={item.active}
+                    title={item.active ? 'Pulsa para desactivarlo sin eliminarlo' : undefined}
+                    className={`boton w-33 ${item.active ? 'verde' : ''}`}
+                  >
+                    {item.active && <Check className="w-4.5 h-4.5" />}
+                    {item.active ? 'Activado' : 'Activar'}
+                  </button>
                   <button
                     title="Eliminar"
                     aria-label={`Eliminar ${readable(item.filename)}`}
                     onClick={() => setRemoving(item)}
+                    disabled={gameRunning}
                     className="icono peligro"
                   >
                     <Trash2 className="w-4.5 h-4.5" />

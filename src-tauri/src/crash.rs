@@ -97,7 +97,7 @@ pub fn explain(file: Option<&Path>, data: &LauncherData) -> Crash {
     let own: Vec<String> = list_installed_addons("mod", data)
         .unwrap_or_default()
         .into_iter()
-        .filter(|m| !m.managed_by_modpack)
+        .filter(|m| !m.managed_by_modpack && m.active)
         .map(|m| m.filename)
         .collect();
     let shader = get_active_shader();
