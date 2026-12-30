@@ -45,7 +45,7 @@ export function QualityPanel({ busy }: { busy: boolean }) {
   else if (quality && !quality.available) status = 'Abre el juego una vez para poder elegir la calidad.';
   else if (busy) status = active ? `Juegas con «${active}». Cierra el juego para cambiarla.` : 'Cierra el juego para cambiar la calidad.';
   else if (justChosen) status = `Guardado: «${active}» se aplicará la próxima vez que abras el juego.`;
-  else if (quality?.changed) status = `Elegiste «${active}» y después cambiaste alguna opción. Púlsala otra vez para recuperar sus valores.`;
+  else if (quality?.changed) status = `Tienes elegida «${active}», con alguna opción cambiada por ti.`;
   else if (active) status = `Tienes elegida «${active}».`;
   else if (quality) status = 'Tienes una configuración propia. Al elegir una opción, se sustituirá.';
 
@@ -83,9 +83,11 @@ export function QualityPanel({ busy }: { busy: boolean }) {
                   </span>
                 )}
                 <span className="flex-1">{l.label}</span>
-                {chosen && saving !== l.id && <span className="text-[13px] text-oro">{quality.changed ? 'Modificada' : 'Elegida'}</span>}
+                {chosen && saving !== l.id && <span className="text-[13px] text-oro">Elegida</span>}
               </span>
-              <span className={`pl-7.5 text-[13px] leading-snug mt-0.5 ${chosen ? 'text-claro' : 'text-suave'}`}>{l.text}</span>
+              <span className={`pl-7.5 text-[13px] leading-snug mt-0.5 ${chosen ? 'text-claro' : 'text-suave'}`}>
+                {chosen && quality.changed && !busy ? 'Con cambios tuyos. Púlsala para volver a sus valores.' : l.text}
+              </span>
             </button>
           );
         })}
