@@ -62,13 +62,18 @@ Para el inicio de sesión con Microsoft, el launcher necesita un identificador p
 
 Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 
-- **Committers and Reviewers**: `@NkrowOne` (Calvos Inc. maintainers).
-- **Approvers**: `@NkrowOne`.
+- **Committers and Reviewers**: Eduardo Rubio (`@NkrowOne`, Calvos Inc. maintainers).
+- **Approvers**: Eduardo Rubio (`@NkrowOne`).
 - **Build & Signing**: All official releases are built exclusively from tagged commits in this repository via GitHub Actions (`.github/workflows/release.yml`).
 
 ## Privacy Policy
 
 CalvosCraft Launcher does not collect telemetry, analytics, or personal tracking data. Account tokens and offline credentials are stored strictly locally on the user's machine. Network requests are made solely to official game/community services (`minecraft.calvos.gg`, Mojang/Microsoft Authentication, Fabric Meta, Adoptium, Modrinth, MineSkin, and GitHub Releases for updates).
+
+## Maintainer
+
+- **Developer / Maintainer**: Eduardo Rubio (`@NkrowOne`)
+- **Contact**: `nkrowone@gmail.com`
 
 ## Licencia
 
