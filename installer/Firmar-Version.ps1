@@ -37,8 +37,9 @@ if ($Publicar) {
     gh auth status --hostname github.com | Out-Null
     Comprobar 'Inicia sesión en GitHub con «gh auth login» y vuelve a intentarlo.'
     if (-not $Etiqueta) {
-        $Etiqueta = gh release list --repo $Repo --limit 100 --json 'tagName,isDraft' --jq '[.[] | select(.isDraft and (.tagName | test("^v[0-9]+[.][0-9]+[.][0-9]+(-beta[.][0-9]+)?$")))][0].tagName // empty'
+        $Versiones = gh release list --repo $Repo --limit 100 --json 'tagName,isDraft' | ConvertFrom-Json
         Comprobar 'No se han podido consultar las versiones en GitHub.'
+        $Etiqueta = $Versiones | Where-Object { $_.isDraft -and $_.tagName -match '^v\d+\.\d+\.\d+(-beta\.\d+)?$' } | Select-Object -First 1 -ExpandProperty tagName
         if (-not $Etiqueta) { throw 'No hay ninguna versión en borrador pendiente de firmar.' }
     }
     if ($Etiqueta -notmatch '^v\d+\.\d+\.\d+(-beta\.\d+)?$') { throw "$Etiqueta no es una versión del launcher." }
@@ -46,7 +47,7 @@ if ($Publicar) {
     $Borrador = gh release view $Etiqueta --repo $Repo --json isDraft --jq .isDraft
     Comprobar "No existe la versión $Etiqueta."
     if ($Borrador -ne 'true') { throw "La versión $Etiqueta ya está publicada." }
-    $Ejecucion = gh run list --repo $Repo --workflow release.yml --branch $Etiqueta --event push --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty'
+    $Ejecucion = (gh run list --repo $Repo --workflow release.yml --branch $Etiqueta --event push --status success --limit 1 --json databaseId | ConvertFrom-Json).databaseId
     Comprobar 'No se han podido consultar las compilaciones en GitHub.'
     if (-not $Ejecucion) { throw "GitHub todavía no ha terminado de compilar $Etiqueta." }
 
@@ -127,7 +128,7 @@ $ParaSubir = Join-Path $Carpeta (Split-Path $Instalador -Leaf).Replace(' ', '.')
 if ($ParaSubir -ne $Instalador) { Move-Item -LiteralPath $Instalador $ParaSubir -Force }
 gh release upload $Etiqueta $ParaSubir $Portable --repo $Repo --clobber
 Comprobar 'No se han podido subir los archivos. La versión sigue en borrador.'
-$Subidos = gh release view $Etiqueta --repo $Repo --json assets --jq '.assets[] | .name + " " + (.digest // "")'
+$Subidos = @((gh release view $Etiqueta --repo $Repo --json assets | ConvertFrom-Json).assets | ForEach-Object { "$($_.name) $($_.digest)" })
 Comprobar 'No se han podido comprobar los archivos subidos. La versión sigue en borrador.'
 foreach ($Archivo in $ParaSubir, $Portable) {
     $Esperado = "$(Split-Path $Archivo -Leaf) sha256:$((Get-FileHash -LiteralPath $Archivo -Algorithm SHA256).Hash.ToLower())"

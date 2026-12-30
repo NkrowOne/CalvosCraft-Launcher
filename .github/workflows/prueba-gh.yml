@@ -1,0 +1,30 @@
+name: Prueba de gh (temporal)
+on:
+  push:
+    branches: [claude/project-thread-1fssa7]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  gh:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # Un «gh» que consulta de verdad y solo anota lo que escribiría
+          $real = (Get-Command gh.exe).Source
+          New-Item -ItemType Directory falso | Out-Null
+          Set-Content falso/gh.cmd "@echo off`r`nif `"%1 %2`"==`"release upload`" (echo ESCRIBE %* & exit /b 0)`r`nif `"%1 %2`"==`"release edit`" (echo ESCRIBE %* & exit /b 0)`r`n`"$real`" %*" -Encoding ascii
+          $env:PATH = "$PWD\falso;$env:PATH"
+          $s = [IO.File]::ReadAllText("$PWD/installer/Firmar-Version.ps1")
+          # La beta publicada sirve de borrador y su compilación, de paquete
+          $s = $s.Replace("if (`$Borrador -ne 'true')", 'if ($false)').Replace("--name windows-para-firmar", "--name windows-para-firmar").Replace('$_.isDraft -and', '')
+          $s = $s -replace '--branch \$Etiqueta --event push', '--branch claude/project-thread-1fssa7 --event workflow_dispatch'
+          $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=Prueba de firma' -CertStoreLocation Cert:\CurrentUser\My
+          Export-Certificate -Cert $cert -FilePath prueba.cer | Out-Null
+          Import-Certificate prueba.cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+          try { & ([scriptblock]::Create($s)) -Huella $cert.Thumbprint } catch { Write-Host "FIN: $_" }
