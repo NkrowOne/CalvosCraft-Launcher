@@ -12,6 +12,9 @@ interface Props {
   moment: Moment;
   /** Para llegar con el formulario ya abierto */
   initialForm: AccountForm | null;
+  /** Para llegar con el acceso de Microsoft ya abierto y volver a jugar al terminar */
+  reconnecting: boolean;
+  onReconnected: () => void;
   onUpdate: (snap: AccountsSnapshot) => void;
   onNavigate: (tab: NavTab) => void;
 }
@@ -23,6 +26,11 @@ const ISSUES: Record<AccountIssue, string> = {
   no_account: 'No hay ninguna cuenta con este nombre en el servidor',
   name_taken: 'Este nombre ya tiene una cuenta, con otra contraseña',
 };
+
+/** La página de Microsoft con el código ya escrito, si es la que lo admite. */
+function withCode({ verification_uri, user_code }: DeviceCodeInfo) {
+  return /^https:\/\/www\.microsoft\.com\/link$/.test(verification_uri) ? `${verification_uri}?otc=${encodeURIComponent(user_code)}` : verification_uri;
+}
 
 /** El formulario con el que se resuelve lo que ha dicho el servidor. */
 export function formFor(account: PublicAccount, action?: AccountAction): AccountForm {
@@ -40,7 +48,7 @@ function AccountKindCard({ icon: Icon, color, title, text, children }: { icon: L
   );
 }
 
-export function AccountsPage({ snapshot, moment, initialForm, onUpdate, onNavigate }: Props) {
+export function AccountsPage({ snapshot, moment, initialForm, reconnecting, onReconnected, onUpdate, onNavigate }: Props) {
   const empty = snapshot.accounts.length === 0;
   const [step, setStep] = useState<Step>('list');
   const [form, setForm] = useState(initialForm);
@@ -92,6 +100,8 @@ export function AccountsPage({ snapshot, moment, initialForm, onUpdate, onNaviga
     try {
       const info = await api.startMicrosoftLogin();
       if (cancelled()) return;
+      info.verification_uri = withCode(info);
+      if (reconnecting) openUrl(info.verification_uri).catch(() => setPageFailed(true));
       setMsFlow(info);
       let wait = Math.max(3, info.interval || 5);
       const deadline = Date.now() + (info.expires_in || 900) * 1000;
@@ -101,7 +111,9 @@ export function AccountsPage({ snapshot, moment, initialForm, onUpdate, onNaviga
         const { accounts, slow_down } = await api.pollMicrosoftLogin(info.device_code);
         if (accounts) {
           onUpdate(accounts);
-          if (!cancelled()) finish(accounts, 'Cuenta de Microsoft conectada. Ya puedes jugar.');
+          if (cancelled()) return;
+          if (reconnecting) onReconnected();
+          else finish(accounts, 'Cuenta de Microsoft conectada. Ya puedes jugar.');
           return;
         }
         if (slow_down) wait += 5;
@@ -113,6 +125,10 @@ export function AccountsPage({ snapshot, moment, initialForm, onUpdate, onNaviga
       setError(String(err));
     }
   };
+
+  useEffect(() => {
+    if (reconnecting) handleMicrosoft();
+  }, []);
 
   const copyCode = async () => {
     if (!msFlow) return;

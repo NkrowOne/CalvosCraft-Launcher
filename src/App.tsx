@@ -21,6 +21,7 @@ import type {
   Crash,
   AccountForm,
   AccountsSnapshot,
+  HostsIssue,
   LaunchProgress,
   LauncherSettings,
   LauncherUpdateInfo,
@@ -78,6 +79,10 @@ export default function App() {
   const [progress, setProgress] = useState<LaunchProgress | null>(null);
   const [launchError, setLaunchError] = useState<string | null>(null);
   const [crash, setCrash] = useState<Crash | null>(null);
+  const [hostsIssue, setHostsIssue] = useState<HostsIssue | null>(null);
+  const [hostsNotice, setHostsNotice] = useState<string | null>(null);
+  const [hostsError, setHostsError] = useState<string | null>(null);
+  const [fixingHosts, setFixingHosts] = useState(false);
   const [folderFailed, setFolderFailed] = useState(false);
   const [logs, setLogs] = useState<string[]>([]);
 
@@ -87,6 +92,7 @@ export default function App() {
   useEffect(() => {
     launcherMusic.init();
 
+    api.checkHosts().then(setHostsIssue).catch(() => {});
     api.getSystemInfo().then(setSysInfo).catch(() => {});
     const gotAccounts = api.getAccounts().then(setAccounts).catch(() => {});
     const gotSettings = api
@@ -142,6 +148,10 @@ export default function App() {
       if (ev.payload.version === updateVersion.current) setUpdateProgress(ev.payload);
     });
     const unlistenAccounts = listen<AccountsSnapshot>('accounts-changed', (ev) => setAccounts(ev.payload));
+    const unlistenHosts = listen<HostsIssue>('hosts-issue', (ev) => {
+      setHostsIssue(ev.payload);
+      setHostsNotice(null);
+    });
     const showEnd = (crashed: boolean) => {
       if (!crashed) return;
       setLaunchError('El juego se ha cerrado de forma inesperada.');
@@ -167,6 +177,7 @@ export default function App() {
       unlistenProgress.then((fn) => fn());
       unlistenUpdate.then((fn) => fn());
       unlistenAccounts.then((fn) => fn());
+      unlistenHosts.then((fn) => fn());
       unlistenExit.then((fn) => fn());
     };
   }, []);
@@ -213,8 +224,12 @@ export default function App() {
   const [askingPassword, setAskingPassword] = useState<{ repair: boolean } | null>(null);
   // El formulario con el que se abre la página de cuentas. Al salir de ella se olvida
   const [accountForm, setAccountForm] = useState<AccountForm | null>(null);
+  const [reconnecting, setReconnecting] = useState(false); // Microsoft pide iniciar sesión otra vez
   useEffect(() => {
-    if (tab !== 'accounts') setAccountForm(null);
+    if (tab !== 'accounts') {
+      setAccountForm(null);
+      setReconnecting(false);
+    }
   }, [tab]);
   const preparing = useRef(false); // El estado llega tarde para un segundo clic inmediato
 
@@ -296,6 +311,26 @@ export default function App() {
     setInstalling(false); // Si se ha instalado, el programa ya se ha cerrado
   };
 
+  const handleRepairHosts = async () => {
+    if (fixingHosts) return;
+    setFixingHosts(true);
+    setHostsError(null);
+    setHostsNotice(null);
+    try {
+      const remaining = await api.repairHosts();
+      setHostsIssue(remaining);
+      if (!remaining) {
+        setLaunchError(null);
+        setHostsNotice('Archivo hosts corregido. Ya puedes entrar en CalvosCraft.');
+      }
+    } catch (err) {
+      setHostsError(String(err));
+      api.checkHosts().then(setHostsIssue).catch(() => {});
+    } finally {
+      setFixingHosts(false);
+    }
+  };
+
   return (
     <div className="h-screen w-screen flex flex-col bg-noche text-texto overflow-hidden">
       <Titlebar
@@ -352,8 +387,18 @@ export default function App() {
               moment={moment}
               error={launchError}
               crash={crash}
+              hostsIssue={hostsIssue}
+              hostsNotice={hostsNotice}
+              hostsError={hostsError}
+              fixingHosts={fixingHosts}
+              onRepairHosts={handleRepairHosts}
+              onDismissHostsNotice={() => setHostsNotice(null)}
               onLaunch={handleLaunch}
               onNavigate={setTab}
+              onReconnect={() => {
+                setReconnecting(true);
+                setTab('accounts');
+              }}
               onDismissError={() => {
                 setLaunchError(null);
                 setCrash(null);
@@ -362,7 +407,18 @@ export default function App() {
           )}
 
           {tab === 'accounts' && (
-            <AccountsPage snapshot={accounts} moment={moment} initialForm={accountForm} onUpdate={setAccounts} onNavigate={setTab} />
+            <AccountsPage
+              snapshot={accounts}
+              moment={moment}
+              initialForm={accountForm}
+              reconnecting={reconnecting}
+              onReconnected={() => {
+                setTab('play');
+                launch(false);
+              }}
+              onUpdate={setAccounts}
+              onNavigate={setTab}
+            />
           )}
 
           {tab === 'skin' && (
@@ -379,6 +435,9 @@ export default function App() {
               logs={logs}
               busy={launching || gameRunning}
               showLogs={launchError !== null}
+              hostsIssue={hostsIssue}
+              hostsError={hostsError}
+              fixingHosts={fixingHosts}
               updateCheck={updateCheck}
               updateVersion={launcherUpdate?.latest_version ?? null}
               updateReady={updateProgress?.status === 'ready'}
@@ -386,6 +445,7 @@ export default function App() {
               onChangeChannel={handleChangeChannel}
               onCheckUpdates={checkForUpdates}
               onOpenGameFolder={handleOpenGameFolder}
+              onRepairHosts={handleRepairHosts}
               onRepairModpack={() => {
                 setTab('play');
                 handleLaunch(true);

@@ -7,6 +7,7 @@ import type {
   Crash,
   DeviceCodeInfo,
   GameState,
+  HostsIssue,
   InstalledAddon,
   LauncherSettings,
   LauncherUpdateInfo,
@@ -279,6 +280,8 @@ export const api = {
     isTauri ? invoke<GameState>('get_game_state') : Promise.resolve<GameState>({ running: false, crashed: false }),
   getGameLog: () => (isTauri ? invoke<string[]>('get_game_log') : Promise.resolve<string[]>([])),
   getCrash: () => (isTauri ? invoke<Crash | null>('get_crash') : Promise.resolve(null)),
+  checkHosts: () => (isTauri ? invoke<HostsIssue | null>('check_hosts') : Promise.resolve(null)),
+  repairHosts: () => (isTauri ? invoke<HostsIssue | null>('repair_hosts') : Promise.resolve(null)),
   getQuality: () => (isTauri ? invoke<Quality>('get_quality') : Promise.resolve<Quality>({ available: true, level: 'balanced', changed: false })),
   setQuality: (level: QualityLevel) =>
     isTauri ? invoke<Quality>('set_quality', { level }) : Promise.resolve<Quality>({ available: true, level, changed: false }),

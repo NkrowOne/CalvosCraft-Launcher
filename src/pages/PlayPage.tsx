@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Play, RotateCw, ScrollText, Users } from 'lucide-react';
+import { Loader2, Play, RotateCw, ScrollText, ShieldAlert, UserRound, Users } from 'lucide-react';
 import { CrashHelp } from '../components/CrashHelp';
 import { FriendsPanel } from '../components/FriendsPanel';
 import { Marker } from '../components/Marker';
@@ -8,7 +8,7 @@ import { Scene, type Place } from '../components/Scene';
 import { Head, Notice } from '../components/ui';
 import { landscape, type Moment } from '../lib/daytime';
 import { presence } from '../lib/friends';
-import type { Crash, ModpackStatus, NavTab, PublicAccount, ServerStatus } from '../lib/types';
+import type { Crash, HostsIssue, ModpackStatus, NavTab, PublicAccount, ServerStatus } from '../lib/types';
 
 interface Props {
   account: PublicAccount | null;
@@ -26,8 +26,16 @@ interface Props {
   moment: Moment;
   error: string | null;
   crash: Crash | null;
+  hostsIssue: HostsIssue | null;
+  hostsNotice: string | null;
+  hostsError: string | null;
+  fixingHosts: boolean;
+  onRepairHosts: () => void;
+  onDismissHostsNotice: () => void;
   onLaunch: (forceRepair?: boolean) => void;
   onNavigate: (tab: NavTab) => void;
+  /** Conecta la cuenta de Microsoft otra vez y abre el juego */
+  onReconnect: () => void;
   onDismissError: () => void;
 }
 
@@ -100,6 +108,8 @@ function useRedraw() {
   return ref;
 }
 
+const LIST = new Intl.ListFormat('es');
+
 export function PlayPage({
   account,
   server,
@@ -114,8 +124,15 @@ export function PlayPage({
   moment,
   error,
   crash,
+  hostsIssue,
+  hostsNotice,
+  hostsError,
+  fixingHosts,
+  onRepairHosts,
+  onDismissHostsNotice,
   onLaunch,
   onNavigate,
+  onReconnect,
   onDismissError,
 }: Props) {
   const [place, setPlace] = useState<Place>(lastPlace);
@@ -126,11 +143,16 @@ export function PlayPage({
   const longName = (account?.username.length ?? 0) > 12;
   const firstTime = Boolean(modpack && !modpack.installed_version);
 
-  // Lo primero es el motivo; lo que sigue a los dos puntos es el detalle técnico
-  const [, summary, detail] = /^([^:]+)(?::\s*(.+))?$/s.exec(error || '') || [null, error, null];
+  // Lo primero es el motivo; lo que sigue a los dos puntos o al salto de línea, el detalle o la solución
+  const [, summary, detail] = /^([^:\n]+)(?:(?::\s*|\n)(.+))?$/s.exec(error || '') || [null, error, null];
+
+  // Reintentar no basta: hay que iniciar sesión otra vez
+  const reconnect = account?.kind === 'microsoft' && /conecta la cuenta de nuevo/i.test(error ?? '');
 
   let status = 'Listo para jugar.';
-  if (error) status = 'Pulsa «Jugar» para intentarlo de nuevo.';
+  if (reconnect) status = 'Conecta tu cuenta de Microsoft para jugar.';
+  else if (hostsIssue && account?.kind === 'microsoft') status = 'Corrige el archivo hosts para jugar.';
+  else if (error) status = 'Pulsa «Jugar» para intentarlo de nuevo.';
   else if (!account) status = 'Inicia sesión o regístrate para empezar.';
   else if (gameRunning) status = 'El juego está en marcha.';
   else if (account.issue === 'no_account') status = 'No hay ninguna cuenta con tu nombre en el servidor.';
@@ -176,12 +198,36 @@ export function PlayPage({
         </div>
 
         <div className="flex flex-col gap-4">
+          {hostsNotice && !hostsIssue && (
+            <Notice kind="ok" onClose={onDismissHostsNotice}>
+              <p className="font-bold">{hostsNotice}</p>
+            </Notice>
+          )}
+          {hostsIssue && (
+            <Notice kind="error">
+              <p className="font-bold">El archivo hosts de tu sistema impide iniciar sesión</p>
+              <p className="text-[13px] opacity-90 mt-0.5">
+                {hostsError ?? `Otro programa desvía ${LIST.format(hostsIssue.domains)}. Al corregirlo se eliminan solo esas direcciones y se guarda una copia del archivo.`}
+              </p>
+              <div className="flex flex-wrap gap-2.5 mt-2.5">
+                <button onClick={onRepairHosts} disabled={fixingHosts} className="boton menor">
+                  {fixingHosts ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldAlert className="w-4 h-4" />}
+                  {fixingHosts ? 'Corrigiendo…' : 'Corregir archivo hosts'}
+                </button>
+              </div>
+            </Notice>
+          )}
           {error && crash && <CrashHelp crash={crash} onLaunch={onLaunch} onNavigate={onNavigate} onClose={onDismissError} />}
-          {error && !crash && (
+          {error && !crash && !hostsIssue && (
             <Notice kind="error" onClose={onDismissError}>
               <p className="font-bold">{summary}</p>
               {detail && <p className="text-[13px] opacity-80 mt-0.5 line-clamp-2">{detail}</p>}
               <div className="flex gap-2.5 mt-2.5">
+                {reconnect && (
+                  <button onClick={onReconnect} className="boton menor">
+                    <UserRound className="w-4 h-4" /> Conectar y jugar
+                  </button>
+                )}
                 <button onClick={() => onLaunch(false)} className="boton menor">
                   <RotateCw className="w-4 h-4" /> Reintentar
                 </button>
