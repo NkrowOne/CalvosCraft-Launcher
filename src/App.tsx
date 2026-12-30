@@ -14,6 +14,7 @@ import { SettingsPage } from './pages/SettingsPage';
 import { api, isTauri } from './lib/api';
 import { launcherMusic } from './lib/audio';
 import { useMoment } from './lib/daytime';
+import { connected } from './lib/friends';
 import type {
   Crash,
   AccountsSnapshot,
@@ -34,6 +35,9 @@ export default function App() {
   const moment = useMoment();
   const [sysInfo, setSysInfo] = useState<SystemInfo | null>(null);
   const [server, setServer] = useState<ServerStatus | null>(null);
+  const [players, setPlayers] = useState<string[]>([]);
+  const seenPlayers = useRef(new Map<string, number>());
+  const [friends, setFriends] = useState<string[]>([]);
   const [accounts, setAccounts] = useState<AccountsSnapshot>({
     accounts: [],
     active_account_id: null,
@@ -96,7 +100,16 @@ export default function App() {
       checkForUpdates();
     }
 
-    const refreshPing = () => api.getServerStatus().then(setServer).catch(() => {});
+    api.getFriends().then(setFriends).catch(() => {});
+
+    const refreshPing = () =>
+      api
+        .getServerStatus()
+        .then((status) => {
+          setPlayers(connected(status, seenPlayers.current, Date.now()));
+          setServer(status);
+        })
+        .catch(() => {});
     refreshPing();
     const timer = window.setInterval(refreshPing, 30_000);
     // Si se publica una versión del modpack con el launcher abierto, la portada también lo dice
@@ -302,6 +315,10 @@ export default function App() {
             <PlayPage
               account={activeAccount}
               server={server}
+              players={players}
+              friends={friends}
+              onAddFriend={async (name) => setFriends(await api.addFriend(name))}
+              onRemoveFriend={async (name) => setFriends(await api.removeFriend(name))}
               modpack={modpack}
               covered={covered}
               gameRunning={gameRunning}

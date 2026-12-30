@@ -15,6 +15,7 @@ import type {
   NewsItem,
   Quality,
   QualityLevel,
+  RecentPlayer,
   SavedSkin,
   ServerStatus,
   SystemInfo,
@@ -73,6 +74,8 @@ let mockSkinLibrary: SavedSkin[] = [
     created_at: 1735370000,
   },
 ];
+
+let mockFriends = ['CalvoPro', 'Marta_99'];
 
 const mockAccounts: AccountsSnapshot = {
   active_account_id: 'acc-1',
@@ -294,6 +297,14 @@ export const api = {
           motd: 'CalvosCraft · Alojado por Nubimio.com',
           sample_players: ['ItsNkrow', 'CalvoPro', 'Ivy'],
         }),
+  getFriends: () => (isTauri ? invoke<string[]>('get_friends') : Promise.resolve([...mockFriends])),
+  /** Lo anota el juego en este ordenador */
+  getRecentPlayers: () =>
+    isTauri ? invoke<RecentPlayer[]>('get_recent_players') : Promise.resolve<RecentPlayer[]>([{ name: 'MHF_Villager', seen: Date.now() / 1000 - 3600 }]),
+  addFriend: (name: string) =>
+    isTauri ? invoke<string[]>('add_friend', { name }) : Promise.resolve([...(mockFriends = [...mockFriends, name])]),
+  removeFriend: (name: string) =>
+    isTauri ? invoke<string[]>('remove_friend', { name }) : Promise.resolve([...(mockFriends = mockFriends.filter((f) => f !== name))]),
   getAccounts: () =>
     isTauri ? invoke<AccountsSnapshot>('get_accounts') : Promise.resolve(mockAccounts),
   addCalvosAccount: (username: string, password: string) =>

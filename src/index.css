@@ -879,3 +879,15 @@ select.campo {
 ::-webkit-scrollbar-thumb:hover {
   background-color: var(--color-azul);
 }
+
+/* Panel lateral: entra desde el borde de la ventana */
+.lateral[open] {
+  animation: entra-lateral 0.24s cubic-bezier(0.2, 0.7, 0.25, 1) both;
+}
+
+@keyframes entra-lateral {
+  from {
+    transform: translateX(2.5rem);
+    opacity: 0;
+  }
+}

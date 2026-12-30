@@ -1,15 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
-import { Play, RotateCw, ScrollText } from 'lucide-react';
+import { Play, RotateCw, ScrollText, Users } from 'lucide-react';
 import { CrashHelp } from '../components/CrashHelp';
+import { FriendsPanel } from '../components/FriendsPanel';
 import { NewsCard } from '../components/NewsCard';
 import { Scene, type Place } from '../components/Scene';
 import { Head, Notice } from '../components/ui';
 import { landscape, type Moment } from '../lib/daytime';
+import { presence } from '../lib/friends';
 import type { Crash, ModpackStatus, NavTab, PublicAccount, ServerStatus } from '../lib/types';
 
 interface Props {
   account: PublicAccount | null;
   server: ServerStatus | null;
+  /** Los nombres de quienes se sabe que están conectados */
+  players: string[];
+  friends: string[];
+  onAddFriend: (name: string) => Promise<void>;
+  onRemoveFriend: (name: string) => Promise<void>;
   modpack: ModpackStatus | null;
   /** Se está preparando o abriendo el juego: la apertura cubre la portada */
   covered: boolean;
@@ -36,8 +43,7 @@ const HEADS = 4;
 const PLACE_KEY = 'calvoscraft-paisaje';
 const lastPlace = () => PLACES.find((p) => p.id === localStorage.getItem(PLACE_KEY))?.id ?? 'ciudad';
 
-function ServerPill({ server }: { server: ServerStatus | null }) {
-  const players = server?.sample_players || [];
+function ServerPill({ server, players }: { server: ServerStatus | null; players: string[] }) {
   const more = (server?.players_online ?? 0) - Math.min(players.length, HEADS);
   const text = !server ? 'Comprobando…' : server.online ? 'Online' : 'Offline';
   return (
@@ -96,6 +102,10 @@ function useRedraw() {
 export function PlayPage({
   account,
   server,
+  players,
+  friends,
+  onAddFriend,
+  onRemoveFriend,
   modpack,
   covered,
   gameRunning,
@@ -108,6 +118,8 @@ export function PlayPage({
   onDismissError,
 }: Props) {
   const [place, setPlace] = useState<Place>(lastPlace);
+  const [showFriends, setShowFriends] = useState(false);
+  const friendsHere = friends.filter((f) => presence(f, players, server) === 'online').length;
   const front = useRedraw();
   // Para que el saludo quepa entero en la ventana más pequeña
   const longName = (account?.username.length ?? 0) > 12;
@@ -128,13 +140,35 @@ export function PlayPage({
     <div className="relative h-full overflow-hidden">
       <Scene place={place} moment={moment} animated={animated} paused={gameRunning || covered} />
 
+      {showFriends && (
+        <FriendsPanel
+          friends={friends}
+          players={players}
+          server={server}
+          me={account?.username ?? null}
+          onAdd={onAddFriend}
+          onRemove={onRemoveFriend}
+          onClose={() => setShowFriends(false)}
+        />
+      )}
+
       <div ref={front} inert={covered} className={`frente relative h-full flex flex-col justify-between p-7 ${covered ? 'apartado' : ''}`}>
         <div className="flex items-start justify-between gap-5">
           {/* A la izquierda, sobre el cielo: así no tapa el rótulo de la ciudad */}
           <div className="w-[17.625rem]">
             <NewsCard />
           </div>
-          <ServerPill server={server} />
+          <div className="flex gap-2.5">
+            <ServerPill server={server} players={players} />
+            <button
+              onClick={() => setShowFriends(true)}
+              title={friendsHere ? `${friendsHere} en el servidor` : undefined}
+              className="capa inline-flex items-center gap-2.5 h-11 px-4 rounded-xl bg-noche/85 border border-linea text-sm font-bold hover:border-white transition"
+            >
+              <Users aria-hidden className="w-4.5 h-4.5 text-oro" /> Amigos
+              {friendsHere > 0 && <span className="min-w-5.5 px-1.5 rounded-full bg-verde text-center text-[13px] leading-5.5 text-noche tabular-nums">{friendsHere}</span>}
+            </button>
+          </div>
         </div>
 
         <div className="flex flex-col gap-4">
