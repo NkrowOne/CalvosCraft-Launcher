@@ -42,6 +42,8 @@ pub fn prepare(app: &AppHandle, updating: bool) {
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_secs(if updating { 10 } else { 4 }));
         reveal(&app);
+        std::thread::sleep(Duration::from_secs(1));
+        drawn(&app);
     });
 }
 
@@ -52,9 +54,19 @@ pub fn reveal(app: &AppHandle) {
     }
     if let Some(window) = main_window(app) {
         let _ = window.show();
-        let _ = window.set_focus();
+    }
+}
+
+/// The page can already be seen. After an update, the previous window covers this one until now.
+pub fn drawn(app: &AppHandle) {
+    static DRAWN: AtomicBool = AtomicBool::new(false);
+    if DRAWN.swap(true, Ordering::SeqCst) {
+        return;
     }
     updater::note_ready();
+    if let Some(window) = main_window(app) {
+        let _ = window.set_focus();
+    }
 }
 
 #[cfg(test)]

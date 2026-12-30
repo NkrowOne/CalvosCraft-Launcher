@@ -455,4 +455,5 @@ export const api = {
   applyLauncherUpdate: () => invoke<void>('apply_launcher_update'),
   /** La ventana se abre oculta: se enseña cuando ya hay algo que ver */
   pageReady: () => (isTauri ? invoke<void>('page_ready') : Promise.resolve()),
+  pageDrawn: () => (isTauri ? invoke<void>('page_drawn') : Promise.resolve()),
 };

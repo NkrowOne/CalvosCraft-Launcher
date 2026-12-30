@@ -778,10 +778,15 @@ async fn apply_launcher_update(app: AppHandle, state: State<'_, AppState>) -> Re
     if INSTALLING.swap(true, Ordering::SeqCst) {
         return Ok(());
     }
-    let place = window::main_window(&app).and_then(|w| window::place(&w));
+    let main = window::main_window(&app);
+    let place = main.as_ref().and_then(window::place);
+    // The new window opens behind this one, which goes away when the other is drawn
+    let on_top = |yes| main.as_ref().map(|w| w.set_always_on_top(yes));
+    on_top(true);
     let result = tauri::async_runtime::spawn_blocking(move || updater::apply_update_and_restart(&app, &update, place))
         .await
         .unwrap_or_else(|e| Err(format!("No se ha podido instalar la actualización: {e}")));
+    on_top(false);
     INSTALLING.store(false, Ordering::SeqCst);
     result
 }
@@ -789,6 +794,11 @@ async fn apply_launcher_update(app: AppHandle, state: State<'_, AppState>) -> Re
 #[tauri::command]
 fn page_ready(app: AppHandle) {
     window::reveal(&app);
+}
+
+#[tauri::command]
+fn page_drawn(app: AppHandle) {
+    window::drawn(&app);
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -867,6 +877,7 @@ pub fn run() {
             download_launcher_update,
             apply_launcher_update,
             page_ready,
+            page_drawn,
         ])
         .on_window_event(|_, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {

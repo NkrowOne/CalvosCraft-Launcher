@@ -16,7 +16,7 @@ import { api, isTauri } from './lib/api';
 import { launcherMusic } from './lib/audio';
 import { useMoment } from './lib/daytime';
 import { connected } from './lib/friends';
-import { drawn } from './lib/drawn';
+import { drawn, loaded } from './lib/drawn';
 import type {
   Crash,
   AccountForm,
@@ -97,7 +97,11 @@ export default function App() {
       })
       .catch(() => {});
     api.checkModpack().then(setModpack).catch(() => {});
-    drawn([gotAccounts, gotSettings]).then(() => api.pageReady()).catch(() => {});
+    loaded([gotAccounts, gotSettings])
+      .then(api.pageReady)
+      .then(drawn)
+      .then(api.pageDrawn)
+      .catch(() => {});
 
     // Auto-check and automatically download newer launcher versions in the background
     if (isTauri) {
