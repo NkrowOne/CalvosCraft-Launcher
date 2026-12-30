@@ -58,13 +58,21 @@ Para el inicio de sesión con Microsoft, el launcher necesita un identificador p
 3. Copia el **Application (client) ID** y solicita el acceso a Minecraft en [aka.ms/mce-reviewappid](https://aka.ms/mce-reviewappid). Mojang revisa a mano [todas las aplicaciones nuevas](https://help-redesign.zendesk.com/hc/en-us/articles/38994884924941-Java-Edition-Game-Service-API-Review-or-Application-Process).
 4. Cuando lo aprueben, guarda el identificador en GitHub: **Settings > Secrets and variables > Actions > Variables**, con el nombre `MICROSOFT_CLIENT_ID`. La siguiente versión que publiques ya lo llevará. No es un secreto.
 
-## Code Signing Policy
+## Firma en Windows
 
-Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+Las versiones estables se firman con un certificado «Open Source Code Signing» de [Certum](https://www.certum.eu) cuando la variable `FIRMA_CERTUM` del repositorio vale `true` (**Settings > Secrets and variables > Actions > Variables**). Las betas no se firman.
 
-- **Committers and Reviewers**: `@NkrowOne` (Calvos Inc. maintainers).
-- **Approvers**: `@NkrowOne`.
-- **Build & Signing**: All official releases are built exclusively from tagged commits in this repository via GitHub Actions (`.github/workflows/release.yml`).
+1. Publica la etiqueta como siempre. GitHub compila los archivos y deja la versión en borrador.
+2. En Windows, abre **SimplySign Desktop** y conéctate con el código de la aplicación del móvil.
+3. Abre **PowerShell** y ejecuta:
+
+```powershell
+irm https://raw.githubusercontent.com/NkrowOne/CalvosCraft-Launcher/main/installer/Firmar-Version.ps1 | iex
+```
+
+La orden firma el programa, el desinstalador y el instalador, sustituye los archivos del borrador, comprueba su huella y publica la versión. Necesita [GitHub CLI](https://cli.github.com) con la sesión iniciada (`gh auth login`). La clave no sale de Certum: ni el repositorio ni la orden guardan contraseñas o códigos.
+
+El actualizador del launcher comprueba la huella SHA-256 que calcula GitHub al subir cada archivo, así que no necesita otra firma. Al compilar a mano (**Actions > Run workflow**), todo el proceso se prueba con un certificado temporal.
 
 ## Privacy Policy
 
