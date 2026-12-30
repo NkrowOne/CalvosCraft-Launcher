@@ -26,7 +26,7 @@ import model from './noria-model.json';
 export const WHEEL_BOX = { x: 620, y: 70, width: 560, height: 700 };
 const IMAGE = { width: 1680, height: 1050 };
 
-const LAP = 64; // Segundos por vuelta, como en el servidor
+const LAP = 130; // Segundos por vuelta: el doble que en el servidor, para que acompañe sin distraer
 const START = 9; // Grados: la postura de la miniatura
 const FRAME = 1000 / 30;
 const RADIUS = 16;
