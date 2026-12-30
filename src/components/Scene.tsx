@@ -31,29 +31,53 @@ interface Props {
   paused: boolean;
 }
 
-/** El fondo de la portada, por capas: cielo, nubes, ciudad, haces de luz, motas y grano de película. */
+/** El fondo de la portada. Al cambiar de paisaje, el nuevo aparece sobre el anterior, sin pasar por negro. */
 export function Scene({ place, moment, animated, paused }: Props) {
-  const away = useAway();
-  const [shown, setShown] = useState<string | null>(null);
-
   const view = `${place}-${moment}`;
+  const [views, setViews] = useState([{ view, place, moment }]);
+  if (views[views.length - 1].view !== view) setViews([...views.filter((v) => v.view !== view).slice(-1), { view, place, moment }]);
+  return views.map((v) => (
+    <Landscape
+      key={v.view}
+      place={v.place}
+      moment={v.moment}
+      animated={animated}
+      paused={paused}
+      onShown={() => setViews((all) => (all[all.length - 1].view === v.view ? all.slice(-1) : all))}
+    />
+  ));
+}
+
+/** Un paisaje, por capas: cielo, nubes, ciudad, haces de luz, motas y grano de película. */
+function Landscape({ place, moment, animated, paused, onShown }: Props & { onShown: () => void }) {
+  const away = useAway();
+  const [loaded, setLoaded] = useState(false);
+  const [shown, setShown] = useState(false);
 
   // Si se detuviera mientras aparece, la portada quedaría a oscuras
   useEffect(() => {
-    const timer = setTimeout(() => setShown(view), 2000);
+    if (!loaded) return;
+    const timer = setTimeout(() => {
+      setShown(true);
+      onShown();
+    }, 1000);
     return () => clearTimeout(timer);
-  }, [view]);
+  }, [loaded]);
 
-  const still = (paused || away) && shown === view;
-  const state = !animated ? 'fija' : still ? 'quieta' : '';
+  const still = (paused || away) && shown;
+  const state = !loaded ? 'espera' : !animated ? 'fija' : still ? 'quieta' : '';
   const layer = (name: string) => landscape(place, moment, name);
   return (
-    <div key={view} aria-hidden className={`escena ${place} ${moment} ${state}`}>
+    <div aria-hidden className={`escena ${place} ${moment} ${state}`}>
       <img src={layer('cielo')} alt="" />
       <img src={layer('nubes')} alt="" className="nubes" />
       <div className="camara">
-        {place === 'ciudad' && <img src="/img/fondos/globo.webp" alt="" className="globo" />}
-        <img src={layer('ciudad')} alt="" />
+        {place === 'ciudad' && (
+          <span className="globo">
+            <img src="/img/fondos/globo.webp" alt="" />
+          </span>
+        )}
+        <img src={layer('ciudad')} alt="" onLoad={() => setLoaded(true)} onError={() => setLoaded(true)} />
         <img src={layer('haces-1')} alt="" className="haces" />
         <img src={layer('haces-2')} alt="" className="haces otros" />
       </div>

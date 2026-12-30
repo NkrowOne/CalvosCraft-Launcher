@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { openUrl } from '@tauri-apps/plugin-opener';
-import { Check, ChevronDown, Copy, ExternalLink, FolderOpen, Loader2, RefreshCw, Wrench } from 'lucide-react';
+import { Check, ChevronDown, Copy, ExternalLink, FolderOpen, Loader2, RefreshCw, ShieldAlert, Wrench } from 'lucide-react';
 import { NubimioLogo } from '../components/NubimioLogo';
 import { QualityPanel } from '../components/QualityPanel';
 import { CopyAddress, PageHeader, Switch } from '../components/ui';
-import type { LauncherSettings, ModpackStatus, SystemInfo, UpdateChannel, UpdateCheck } from '../lib/types';
+import type { HostsIssue, LauncherSettings, ModpackStatus, SystemInfo, UpdateChannel, UpdateCheck } from '../lib/types';
 
 interface Props {
   settings: LauncherSettings;
@@ -13,6 +13,9 @@ interface Props {
   logs: string[];
   busy: boolean;
   showLogs: boolean;
+  hostsIssue: HostsIssue | null;
+  hostsError: string | null;
+  fixingHosts: boolean;
   updateCheck: UpdateCheck;
   /** La versión nueva que se ha encontrado */
   updateVersion: string | null;
@@ -21,6 +24,7 @@ interface Props {
   onChangeChannel: (c: UpdateChannel) => void;
   onCheckUpdates: () => void;
   onRepairModpack: () => void;
+  onRepairHosts: () => void;
   onOpenGameFolder: () => void;
 }
 
@@ -47,6 +51,9 @@ export function SettingsPage({
   logs,
   busy,
   showLogs,
+  hostsIssue,
+  hostsError,
+  fixingHosts,
   updateCheck,
   updateVersion,
   updateReady,
@@ -54,6 +61,7 @@ export function SettingsPage({
   onChangeChannel,
   onCheckUpdates,
   onRepairModpack,
+  onRepairHosts,
   onOpenGameFolder,
 }: Props) {
   const [copied, setCopied] = useState(false);
@@ -162,14 +170,25 @@ export function SettingsPage({
             <section className="panel px-6 py-5 flex-1">
               <h2 className="font-display text-xl font-extrabold">Mantenimiento</h2>
               <p className="text-[13px] text-suave mt-1 mb-4">La reparación descarga de nuevo los mods y abre el juego. Las partidas y los extras se conservan.</p>
-              <div className="flex gap-2.5">
+              <div className="flex flex-wrap gap-2.5">
                 <button onClick={onRepairModpack} disabled={busy} className="boton">
                   <Wrench className="w-4.5 h-4.5" /> Reparar y jugar
                 </button>
                 <button onClick={onOpenGameFolder} className="boton">
                   <FolderOpen className="w-4.5 h-4.5" /> Abrir carpeta
                 </button>
+                {hostsIssue && (
+                  <button onClick={onRepairHosts} disabled={fixingHosts} className="boton oro">
+                    {fixingHosts ? <Loader2 className="w-4.5 h-4.5 animate-spin" /> : <ShieldAlert className="w-4.5 h-4.5" />}
+                    {fixingHosts ? 'Corrigiendo…' : 'Corregir archivo hosts'}
+                  </button>
+                )}
               </div>
+              {hostsIssue && (
+                <p className="text-[13px] text-[#ffb4be] mt-3">
+                  {hostsError ?? `El archivo hosts de tu sistema desvía ${hostsIssue.domains.join(', ')}, e impide iniciar sesión.`}
+                </p>
+              )}
             </section>
           </div>
 

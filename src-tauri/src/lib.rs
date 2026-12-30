@@ -3,15 +3,18 @@ mod auth;
 mod config;
 mod crash;
 mod game;
+mod hosts;
 mod java;
 mod minecraft;
 mod modpack;
 mod net;
 mod quality;
 mod server_ping;
+mod session;
 mod skins;
 mod updater;
 mod vault;
+mod window;
 
 use addons::{InstalledAddon, ModrinthSearchItem};
 use auth::{DeviceCodeInfo, DevicePoll};
@@ -569,7 +572,13 @@ async fn prepare_game(app: AppHandle, state: &AppState, force_modpack_repair: bo
         (acc, data.settings.clone(), data.clone())
     };
 
-    // 1. Refresh Microsoft token if needed
+    // 0. With the servers diverted neither the session nor the game work
+    if let Some(issue) = hosts::blocking_for(account.kind == AccountKind::Microsoft) {
+        let _ = app.emit("hosts-issue", &issue);
+        return Err(hosts::block_message(&issue));
+    }
+
+    // 1. Make sure that the server is going to accept the Microsoft session
     if account.kind == AccountKind::Microsoft {
         let _ = app.emit(
             "launch-progress",
@@ -579,7 +588,7 @@ async fn prepare_game(app: AppHandle, state: &AppState, force_modpack_repair: bo
                 percent: 0.03,
             },
         );
-        let fresh = auth::refresh_microsoft_account(&state.http, &account).await?;
+        let fresh = auth::ensure_microsoft_session(&state.http, &account).await?;
         account.renew(fresh.clone());
         let mut data = state.data.lock().unwrap();
         if let Some(a) = data.accounts.iter_mut().find(|a| a.id == account.id) {
@@ -661,6 +670,18 @@ fn get_game_state(state: State<'_, AppState>) -> GameState {
 #[tauri::command]
 fn get_crash(state: State<'_, AppState>) -> Option<crash::Crash> {
     state.crash.lock().unwrap().clone()
+}
+
+#[tauri::command]
+fn check_hosts() -> Option<hosts::HostsIssue> {
+    hosts::check()
+}
+
+#[tauri::command]
+async fn repair_hosts() -> Result<Option<hosts::HostsIssue>, String> {
+    tokio::task::spawn_blocking(hosts::repair)
+        .await
+        .map_err(|e| format!("No se ha podido corregir el archivo hosts: {e}"))?
 }
 
 #[tauri::command]
@@ -768,17 +789,45 @@ async fn download_launcher_update(app: AppHandle, state: State<'_, AppState>) ->
     updater::download_update(&app, &state.http, &found_update(&state)?).await
 }
 
+/// While it is being installed the window does not close: halfway there would be no program to open.
+static INSTALLING: AtomicBool = AtomicBool::new(false);
+
 #[tauri::command]
-fn apply_launcher_update(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
-    updater::apply_update_and_restart(&app, &found_update(&state)?)
+async fn apply_launcher_update(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    let update = found_update(&state)?;
+    if INSTALLING.swap(true, Ordering::SeqCst) {
+        return Ok(());
+    }
+    let main = window::main_window(&app);
+    let place = main.as_ref().and_then(window::place);
+    // The new window opens behind this one, which goes away when the other is drawn
+    let on_top = |yes| main.as_ref().map(|w| w.set_always_on_top(yes));
+    on_top(true);
+    let result = tauri::async_runtime::spawn_blocking(move || updater::apply_update_and_restart(&app, &update, place))
+        .await
+        .unwrap_or_else(|e| Err(format!("No se ha podido instalar la actualización: {e}")));
+    on_top(false);
+    INSTALLING.store(false, Ordering::SeqCst);
+    result
+}
+
+#[tauri::command]
+fn page_ready(app: AppHandle) {
+    window::reveal(&app);
+}
+
+#[tauri::command]
+fn page_drawn(app: AppHandle) {
+    window::drawn(&app);
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    if !game::wait_if_asked() {
+    if hosts::repair_if_asked() || !game::wait_if_asked() {
         return;
     }
     let initial_data = load_state();
+    let updating = updater::note_started();
 
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
@@ -792,7 +841,8 @@ pub fn run() {
             cancel: tokio::sync::Notify::new(),
             crash: Mutex::new(None),
         })
-        .setup(|app| {
+        .setup(move |app| {
+            window::prepare(app.handle(), updating);
             find_game(app.handle());
             read_launch_result(app.handle());
             std::thread::spawn(updater::remove_leftovers);
@@ -840,13 +890,24 @@ pub fn run() {
             get_game_state,
             get_game_log,
             get_crash,
+            check_hosts,
+            repair_hosts,
             get_quality,
             set_quality,
             get_news,
             check_launcher_update,
             download_launcher_update,
             apply_launcher_update,
+            page_ready,
+            page_drawn,
         ])
+        .on_window_event(|_, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                if INSTALLING.load(Ordering::SeqCst) {
+                    api.prevent_close();
+                }
+            }
+        })
         .run(tauri::generate_context!())
         .expect("Error iniciando CalvosCraft Launcher");
 }

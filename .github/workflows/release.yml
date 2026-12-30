@@ -29,8 +29,8 @@ jobs:
           fi
 
       # Hasta que se firme en el ordenador del responsable, no se ofrecen los archivos sin firmar
-      - name: Keep the stable version as a draft until it is signed
-        if: vars.FIRMA_CERTUM == 'true' && !contains(github.ref_name, '-')
+      - name: Keep the version as a draft until it is signed
+        if: vars.FIRMA_CERTUM == 'true'
         run: |
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release edit "$TAG" --draft
@@ -112,6 +112,10 @@ jobs:
           releaseName: ${{ startsWith(github.ref, 'refs/tags/v') && 'CalvosCraft Launcher v__VERSION__' || '' }}
           releaseBody: |
             ## Novedades de la 1.4.0
+            - Cuenta de Microsoft: se corrige un fallo que impedía entrar con algunas cuentas recientes. Si el archivo «hosts» de Windows bloquea el acceso, el launcher lo detecta y puede corregirlo
+            - Ivy te recibe en las pantallas de cuenta y te explica cada paso
+            - Launcher animado: el globo cruza el cielo, los paisajes se funden al cambiar, el menú se desliza y los personajes giran
+            - Actualizaciones del launcher sin parones ni ventana en blanco. Se nota a partir de la siguiente
             - Amigos: guarda tu lista y mira quién está en el servidor. También aparecen los jugadores con los que has coincidido a menos de 4 chunks. Las listas se quedan en tu ordenador
             - Cuenta de CalvosCraft: ahora puedes elegir entre «Iniciar sesión» y «Registrarse». Si el servidor no acepta la cuenta, el launcher explica el motivo y permite corregirla
             - Portada: «Online», con las caras de quienes están jugando, y el paisaje que elijas se recuerda
@@ -174,7 +178,7 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GH_REPO: ${{ github.repository }}
       TAG: ${{ github.ref_name }}
-      SIGN: ${{ vars.FIRMA_CERTUM == 'true' && !contains(github.ref_name, '-') }}
+      SIGN: ${{ vars.FIRMA_CERTUM == 'true' }}
     steps:
       - name: Check that every file is there
         run: |
@@ -186,7 +190,7 @@ jobs:
             fi
           done
 
-      - name: Leave the stable version waiting for its signature
+      - name: Leave the version waiting for its signature
         if: env.SIGN == 'true'
         run: echo "::notice::$TAG está en borrador. Para firmarla y publicarla, ejecuta installer/Firmar-Version.ps1 en Windows."
 

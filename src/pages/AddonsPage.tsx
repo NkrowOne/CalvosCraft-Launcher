@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { open } from '@tauri-apps/plugin-dialog';
 import { Check, ChevronRight, Download, FolderPlus, Image, Loader2, Puzzle, Search, Sparkles, Trash2 } from 'lucide-react';
 import { AddonDetail } from '../components/AddonDetail';
+import { Marker } from '../components/Marker';
 import { Confirm, Notice, PageHeader, Segmented } from '../components/ui';
 import { api } from '../lib/api';
 import type { AddonPage, InstalledAddon, ModrinthSearchItem } from '../lib/types';
@@ -177,7 +178,7 @@ export function AddonsPage({ gameRunning }: { gameRunning: boolean }) {
   const installButton = (item: { project_id: string; title: string }) => {
     const busy = installingId === item.project_id;
     return projects.includes(item.project_id) ? (
-      <span className="flex items-center gap-1.5 text-sm font-bold text-verde pr-2 shrink-0">
+      <span className="flex items-center gap-1.5 text-sm font-bold text-verde pr-2 shrink-0 animate-aparece">
         <Check className="w-5 h-5" /> Instalado
       </span>
     ) : (
@@ -198,7 +199,8 @@ export function AddonsPage({ gameRunning }: { gameRunning: boolean }) {
         </PageHeader>
 
         <div className="flex items-center justify-between gap-4 shrink-0">
-          <div role="tablist" aria-label="Tipo de extra" className="flex gap-2">
+          <div role="tablist" aria-label="Tipo de extra" className="relative isolate flex gap-2">
+            <Marker className="rounded-xl bg-panel-2 border-2 border-oro" />
             {TABS.map((t) => (
               <button
                 key={t.id}
@@ -206,7 +208,7 @@ export function AddonsPage({ gameRunning }: { gameRunning: boolean }) {
                 aria-selected={t.id === kind}
                 onClick={() => setKind(t.id)}
                 className={`flex items-center gap-2 h-11 px-4 rounded-xl border-2 text-sm font-bold transition ${
-                  t.id === kind ? 'bg-panel-2 border-oro text-white' : 'bg-panel/80 border-linea text-suave hover:text-white'
+                  t.id === kind ? 'border-transparent text-white' : 'bg-panel/80 border-linea text-suave hover:text-white'
                 }`}
               >
                 <t.icon className={`w-4.5 h-4.5 ${t.id === kind ? 'text-oro' : ''}`} />
@@ -254,7 +256,7 @@ export function AddonsPage({ gameRunning }: { gameRunning: boolean }) {
                   Buscar
                 </button>
               </form>
-              <ul className="flex-1 overflow-y-auto divide-y divide-[#1f3a69]">
+              <ul className="desfile flex-1 overflow-y-auto divide-y divide-[#1f3a69]">
                 {searching ? (
                   <li role="status" className="py-16 flex items-center justify-center gap-2.5 text-sm font-bold">
                     <Loader2 className="w-5 h-5 animate-spin text-oro" /> Buscando…
@@ -301,7 +303,7 @@ export function AddonsPage({ gameRunning }: { gameRunning: boolean }) {
               </ul>
             </>
           ) : (
-            <ul className="flex-1 overflow-y-auto divide-y divide-[#1f3a69]">
+            <ul key={kind} className="desfile flex-1 overflow-y-auto divide-y divide-[#1f3a69]">
               {own.length === 0 && (
                 <li className="py-16 text-center">
                   <p className="font-display text-xl font-extrabold">Sin {tab.label.toLowerCase()}</p>

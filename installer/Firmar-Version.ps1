@@ -1,8 +1,8 @@
-# Firma la versión estable del launcher con el certificado de Certum y la publica. Se ejecuta en Windows, con
+# Firma una versión del launcher, estable o beta, con el certificado de Certum y la publica. Se ejecuta en Windows, con
 # SimplySign Desktop conectado. La clave no sale de Certum y aquí no se guarda ninguna contraseña ni ningún código.
 #   irm https://raw.githubusercontent.com/NkrowOne/CalvosCraft-Launcher/main/installer/Firmar-Version.ps1 | iex
 param(
-    [string]$Etiqueta, # Por ejemplo, v1.4.0. Si no se indica, la versión estable que esté en borrador
+    [string]$Etiqueta, # Por ejemplo, v1.4.0. Si no se indica, la última versión que esté en borrador
     [string]$Carpeta,  # Solo para pruebas: archivos ya descargados. Firma sin subir ni publicar nada
     [string]$Huella    # Solo para pruebas: otro certificado
 )
@@ -37,11 +37,11 @@ if ($Publicar) {
     gh auth status --hostname github.com | Out-Null
     Comprobar 'Inicia sesión en GitHub con «gh auth login» y vuelve a intentarlo.'
     if (-not $Etiqueta) {
-        $Etiqueta = gh release list --repo $Repo --limit 100 --json 'tagName,isDraft' --jq '[.[] | select(.isDraft and (.tagName | test("^v[0-9]+[.][0-9]+[.][0-9]+$")))][0].tagName // empty'
+        $Etiqueta = gh release list --repo $Repo --limit 100 --json 'tagName,isDraft' --jq '[.[] | select(.isDraft and (.tagName | test("^v[0-9]+[.][0-9]+[.][0-9]+(-beta[.][0-9]+)?$")))][0].tagName // empty'
         Comprobar 'No se han podido consultar las versiones en GitHub.'
-        if (-not $Etiqueta) { throw 'No hay ninguna versión estable en borrador pendiente de firmar.' }
+        if (-not $Etiqueta) { throw 'No hay ninguna versión en borrador pendiente de firmar.' }
     }
-    if ($Etiqueta -notmatch '^v\d+\.\d+\.\d+$') { throw "$Etiqueta no es una versión estable." }
+    if ($Etiqueta -notmatch '^v\d+\.\d+\.\d+(-beta\.\d+)?$') { throw "$Etiqueta no es una versión del launcher." }
     # Una versión publicada no se vuelve a firmar: cambiarían los archivos que ya se están descargando
     $Borrador = gh release view $Etiqueta --repo $Repo --json isDraft --jq .isDraft
     Comprobar "No existe la versión $Etiqueta."
@@ -88,8 +88,11 @@ function Firmar([string[]]$Archivos) {
 
 # 4. Primero el programa y los complementos del instalador; después se crea el instalador con ellos dentro
 Paso 'Firmando el programa...'
+# También el compilador del instalador, que se ejecuta aquí: el Control inteligente de aplicaciones bloquea lo que no
+# conoce ni está firmado
+$Compilador = Get-ChildItem (Join-Path $Carpeta 'nsis') -Recurse -Include makensis.exe, zlib1.dll
 $Complementos = Get-ChildItem (Join-Path $Carpeta 'piezas'), (Join-Path $Carpeta 'nsis\Plugins\x86-unicode') -Recurse -Include nsis_tauri_utils.dll, System.dll, nsDialogs.dll, StartMenu.dll, LangDLL.dll
-Firmar (@($Programa) + @($Complementos | ForEach-Object { $_.FullName }))
+Firmar (@($Programa) + @(@($Compilador) + @($Complementos) | ForEach-Object { $_.FullName }))
 
 Paso 'Creando el instalador...'
 $Guion = Join-Path $Carpeta 'instalador\installer.nsi'
@@ -132,6 +135,8 @@ foreach ($Archivo in $ParaSubir, $Portable) {
 }
 if (@($Subidos -like '*setup.exe *').Count -ne 1) { throw 'Hay más de un instalador en la versión. Sigue en borrador.' }
 
-gh release edit $Etiqueta --repo $Repo --draft=false --prerelease=false --latest
+# Una beta nunca debe constar como la última: es la que reciben los jugadores del canal estable
+$Canal = if ($Etiqueta -like '*-beta.*') { '--prerelease', '--latest=false' } else { '--prerelease=false', '--latest' }
+gh release edit $Etiqueta --repo $Repo --draft=false $Canal
 Comprobar 'Los archivos están firmados, pero no se ha podido publicar la versión.'
 Write-Host "  $Etiqueta está firmada y publicada." -ForegroundColor Green

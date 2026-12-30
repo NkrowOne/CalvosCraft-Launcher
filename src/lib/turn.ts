@@ -1,3 +1,9 @@
+/** Se ha pedido en el sistema reducir las animaciones */
+export const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** El ángulo de una vuelta entera, que empieza y termina despacio. `part` va de 0 a 1. */
+export const fullTurn = (part: number) => Math.PI * (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, part))));
+
 const SPEED = 0.012; // Radianes por píxel
 const MAX_TILT = 0.5;
 const MIN_DRAG = 5; // Menos es un clic
@@ -26,7 +32,7 @@ export function turnOnDrag(element: HTMLElement, { onTurn, onEnd }: Turn): () =>
   };
 
   const goBack = () => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return finish();
+    if (calm()) return finish();
     y = Math.atan2(Math.sin(y), Math.cos(y)); // Tras varias vueltas, por el camino corto
     let last = performance.now();
     const step = (now: number) => {

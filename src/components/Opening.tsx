@@ -63,7 +63,7 @@ const MENU_SHIFT = 54;
 
 /** Dónde está ahora la cámara de la portada: la apertura parte de ese mismo encuadre y no se nota el cambio. */
 function startingShot(): React.CSSProperties {
-  const front = document.querySelector('.camara > img:not(.globo)')?.getBoundingClientRect();
+  const front = document.querySelector('.camara > img')?.getBoundingClientRect();
   if (!front) return {};
   const top = 40; // La barra de título
   const [width, height] = [window.innerWidth, window.innerHeight - top];

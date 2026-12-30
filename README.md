@@ -60,7 +60,7 @@ Para el inicio de sesión con Microsoft, el launcher necesita un identificador p
 
 ## Firma en Windows
 
-Las versiones estables se firman con un certificado «Open Source Code Signing» de [Certum](https://www.certum.eu) cuando la variable `FIRMA_CERTUM` del repositorio vale `true` (**Settings > Secrets and variables > Actions > Variables**). Las betas no se firman.
+Las versiones, también las betas, se firman con un certificado «Open Source Code Signing» de [Certum](https://www.certum.eu) cuando la variable `FIRMA_CERTUM` del repositorio vale `true` (**Settings > Secrets and variables > Actions > Variables**).
 
 1. Publica la etiqueta como siempre. GitHub compila los archivos y deja la versión en borrador.
 2. En Windows, abre **SimplySign Desktop** y conéctate con el código de la aplicación del móvil.
@@ -74,9 +74,16 @@ La orden firma el programa, el desinstalador y el instalador, sustituye los arch
 
 El actualizador del launcher comprueba la huella SHA-256 que calcula GitHub al subir cada archivo, así que no necesita otra firma. Al compilar a mano (**Actions > Run workflow**), todo el proceso se prueba con un certificado temporal.
 
+Responsable del código, de las versiones y de la firma: Eduardo Rubio (`@NkrowOne`). Todas las versiones se compilan con GitHub Actions a partir de una etiqueta de este repositorio (`.github/workflows/release.yml`).
+
 ## Privacy Policy
 
 CalvosCraft Launcher does not collect telemetry, analytics, or personal tracking data. Account tokens and offline credentials are stored strictly locally on the user's machine. Network requests are made solely to official game/community services (`minecraft.calvos.gg`, Mojang/Microsoft Authentication, Fabric Meta, Adoptium, Modrinth, MineSkin, and GitHub Releases for updates).
+
+## Maintainer
+
+- **Developer / Maintainer**: Eduardo Rubio (`@NkrowOne`)
+- **Contact**: `nkrowone@gmail.com`
 
 ## Licencia
 

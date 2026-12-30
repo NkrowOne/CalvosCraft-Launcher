@@ -1,7 +1,8 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { AlertCircle, CheckCircle2, X } from 'lucide-react';
+import { Marker } from './Marker';
 
-export function PageHeader({ title, text, children }: { title: string; text?: string; children?: ReactNode }) {
+export function PageHeader({ title, text, children }: { title: ReactNode; text?: string; children?: ReactNode }) {
   return (
     <header className="flex items-end justify-between gap-6 shrink-0">
       <div className="min-w-0">
@@ -64,7 +65,8 @@ export function Segmented<T extends string>({
   wide?: boolean;
 }) {
   return (
-    <div role="group" aria-label={label} className={`${wide ? 'flex' : 'inline-flex'} p-1 gap-1 rounded-xl bg-[#071127] border border-linea`}>
+    <div role="group" aria-label={label} className={`${wide ? 'flex' : 'inline-flex'} relative isolate p-1 gap-1 rounded-xl bg-[#071127] border border-linea`}>
+      <Marker className="rounded-lg bg-panel-2" />
       {options.map((o) => (
         <button
           key={o.id}
@@ -72,7 +74,7 @@ export function Segmented<T extends string>({
           onClick={() => onChange(o.id)}
           type="button"
           className={`${wide ? 'flex-1 py-2.5 text-[15px]' : 'px-3.5 py-1.5 text-[13px]'} rounded-lg font-bold transition ${
-            value === o.id ? 'bg-panel-2 text-white' : 'text-suave hover:text-white'
+            value === o.id ? 'text-white' : 'text-suave hover:text-white'
           }`}
         >
           {o.label}
