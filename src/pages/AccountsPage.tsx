@@ -197,7 +197,7 @@ export function AccountsPage({ snapshot, moment, initialForm, onUpdate, onNaviga
           ? { text: 'La página no se ha abierto. Copia la dirección y pégala en tu navegador.', gesture: 'point' }
           : opened
             ? { text: 'Termina en el navegador. En cuanto Microsoft me avise, seguimos.', gesture: 'nod' }
-            : { text: 'Aquí tienes tu código.\nPulsa «Abrir página» y pégalo allí.', gesture: 'point' };
+            : { text: 'Aquí tienes tu código.\nPulsa «Abrir página» y sigue los pasos.', gesture: 'point' };
 
   const alerts = (
     <>
