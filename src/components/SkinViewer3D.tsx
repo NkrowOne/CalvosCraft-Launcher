@@ -37,7 +37,10 @@ export function SkinViewer3D({ skinUrl, model }: Props) {
     });
     viewer.animation = new IdleAnimation();
     viewerRef.current = viewer;
-    const resize = new ResizeObserver(() => viewer.setSize(box.clientWidth, box.clientHeight));
+    const resize = new ResizeObserver(() => {
+      viewer.setSize(box.clientWidth, box.clientHeight);
+      viewer.render(); // Al cambiar de tamaño se borra, y se vería un parpadeo
+    });
     resize.observe(box);
 
     return () => {
@@ -53,14 +56,19 @@ export function SkinViewer3D({ skinUrl, model }: Props) {
     const viewer = viewerRef.current;
     if (!viewer || !skinUrl) return; // Aún no se sabe cuál es: la de reserva podría llegar después y quedarse
     let current = true;
-    const load = (url: string, model: 'slim' | 'default') => Promise.resolve(viewer.loadSkin(url, { model }));
-    load(skinUrl, model === 'slim' ? 'slim' : 'default')
-      .then(() => {
-        if (current) clock.current = FACING_MS; // Se enseña enseguida por todos los lados
-      })
-      .catch(() => {
-        if (current) load('https://mc-heads.net/skin/MHF_Steve', 'default').catch(() => {});
-      });
+    // La anterior sigue a la vista hasta que la nueva está lista
+    const load = async (url: string, model: 'slim' | 'default') => {
+      const image = new Image();
+      image.crossOrigin = 'anonymous';
+      image.src = url;
+      await image.decode();
+      if (!current) return;
+      viewer.loadSkin(image, { model });
+      clock.current = FACING_MS; // Se enseña enseguida por todos los lados
+    };
+    load(skinUrl, model === 'slim' ? 'slim' : 'default').catch(() => {
+      if (current) load('https://mc-heads.net/skin/MHF_Steve', 'default').catch(() => {});
+    });
     return () => {
       current = false;
     };

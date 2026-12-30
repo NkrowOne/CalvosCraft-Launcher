@@ -67,8 +67,12 @@ button:disabled {
   outline-offset: 2px;
 }
 
-/* El mismo aire que los menús del juego: la ciudad desenfocada detrás, con el grano de la portada */
-.escenario {
+/*
+ * El mismo aire que los menús del juego: la ciudad desenfocada detrás, con el grano de la portada. En la portada se ve
+ * solo hasta que aparece el paisaje: al volver a ella, la ciudad se enfoca en vez de salir de un fondo negro.
+ */
+.escenario,
+.portada {
   --ciudad: url("/img/fondos/fondo.webp");
   background:
     url("/img/fondos/grano.png"),
@@ -78,7 +82,7 @@ button:disabled {
     var(--color-noche);
 }
 
-[data-momento="noche"] .escenario {
+[data-momento="noche"] :is(.escenario, .portada) {
   --ciudad: url("/img/fondos/fondo-noche.webp");
 }
 

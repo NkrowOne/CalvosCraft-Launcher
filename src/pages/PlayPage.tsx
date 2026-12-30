@@ -141,7 +141,7 @@ export function PlayPage({
   else if (modpack?.update_available) status = 'Actualización disponible. Se instalará al pulsar «Jugar».';
 
   return (
-    <div className="relative h-full overflow-hidden">
+    <div className="portada relative h-full overflow-hidden">
       <Scene place={place} moment={moment} animated={animated} paused={gameRunning || covered} />
 
       {showFriends && (
