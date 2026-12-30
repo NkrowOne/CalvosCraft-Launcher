@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { openUrl } from '@tauri-apps/plugin-opener';
-import { ArrowLeft, Check, Copy, ExternalLink, KeyRound, Loader2, Pencil, Play, Plus, ShieldCheck, Trash2, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, Check, Copy, ExternalLink, Loader2, Pencil, Play, Plus, Trash2 } from 'lucide-react';
 import { CalvosForm } from '../components/CalvosForm';
+import { Ivy, type Speech } from '../components/Ivy';
+import { MicrosoftLogo } from '../components/MicrosoftLogo';
 import { Confirm, CopyAddress, Head, Notice, PageHeader } from '../components/ui';
 import { api } from '../lib/api';
 import type { Moment } from '../lib/daytime';
@@ -37,13 +39,25 @@ export function formFor(account: PublicAccount, action?: AccountAction): Account
   return { action: action ?? (account.issue === 'name_taken' ? 'register' : 'login'), username: account.username, replaces: account.id };
 }
 
-function AccountKindCard({ icon: Icon, color, title, text, children }: { icon: LucideIcon; color: string; title: string; text: string; children: ReactNode }) {
+/** Lo que dice Ivy al elegir: al pasar por una cuenta, explica para quién es. */
+const CHOOSE: Record<PublicAccount['kind'] | 'none' | 'another' | 'failed', Speech> = {
+  none: { text: '¡Hola! Soy Ivy.\n¿Con qué cuenta vas a jugar?', gesture: 'wave' },
+  another: { text: '¡Hola!\n¿Qué cuenta quieres añadir?', gesture: 'wave' },
+  failed: { text: 'Vaya, no ha salido bien.\n¿Probamos otra vez?', gesture: 'point' },
+  microsoft: { text: '¿Tienes Minecraft Java?\nPues es esta: conservas tu nombre y tu skin.' },
+  calvoscraft: { text: '¿No tienes Minecraft Java?\nTe basta con un nombre y una contraseña.' },
+};
+
+function AccountKindCard({ logo, text, onInterest, children }: { logo: ReactNode; text: string; onInterest: () => void; children: ReactNode }) {
   return (
-    <section className="panel p-7 flex flex-col gap-3">
-      <Icon className={`w-11 h-11 ${color}`} />
-      <h2 className="font-display text-2xl font-extrabold mt-1">{title}</h2>
-      <p className="text-[15px] text-suave leading-relaxed flex-1">{text}</p>
-      <div className="flex flex-wrap gap-2.5 mt-3">{children}</div>
+    <section
+      onPointerEnter={onInterest}
+      onFocus={onInterest}
+      className="tipo-cuenta"
+    >
+      <h2 className="h-13 flex items-center">{logo}</h2>
+      <p className="text-[15px] text-suave leading-relaxed text-balance">{text}</p>
+      <div className="flex flex-wrap gap-2.5 mt-auto pt-1">{children}</div>
     </section>
   );
 }
@@ -59,6 +73,7 @@ export function AccountsPage({ snapshot, moment, initialForm, reconnecting, onRe
 
   const [msFlow, setMsFlow] = useState<DeviceCodeInfo | null>(null);
   const [copied, setCopied] = useState(false);
+  const [opened, setOpened] = useState(false);
   const [pageFailed, setPageFailed] = useState(false);
   // Cambia al salir de la pantalla de Microsoft: lo que conteste después ya no la mueve
   const flowRef = useRef(0);
@@ -68,6 +83,10 @@ export function AccountsPage({ snapshot, moment, initialForm, reconnecting, onRe
   const [confirmRename, setConfirmRename] = useState(false);
   const [removing, setRemoving] = useState<PublicAccount | null>(null);
 
+  const [interest, setInterest] = useState<PublicAccount['kind'] | null>(null);
+  const [formSpeech, setFormSpeech] = useState<Speech>({ text: '' });
+  const say = useCallback((speech: Speech) => setFormSpeech(speech), []);
+
   const stopPolling = () => {
     flowRef.current += 1;
   };
@@ -76,6 +95,9 @@ export function AccountsPage({ snapshot, moment, initialForm, reconnecting, onRe
   const go = (next: Step) => {
     stopPolling();
     setMsFlow(null);
+    setOpened(false);
+    setPageFailed(false);
+    setInterest(null);
     setError(null);
     setNotice(null);
     setForm(null);
@@ -171,6 +193,28 @@ export function AccountsPage({ snapshot, moment, initialForm, reconnecting, onRe
     </button>
   );
 
+  const title = form ? (
+    <img src="/img/logo.webp" alt="Cuenta de CalvosCraft" className="h-10" />
+  ) : view === 'microsoft' ? (
+    <span className="flex items-center gap-3.5">
+      <MicrosoftLogo className="w-8 h-8" /> Cuenta de Microsoft
+    </span>
+  ) : (
+    'Tipo de cuenta'
+  );
+
+  const speech: Speech = form
+    ? formSpeech
+    : view !== 'microsoft'
+      ? CHOOSE[interest ?? (error ? 'failed' : empty ? 'none' : 'another')]
+      : !msFlow
+        ? { text: 'Un momento, que le pido el código a Microsoft.', gesture: 'nod' }
+        : pageFailed
+          ? { text: 'La página no se ha abierto. Copia la dirección y pégala en tu navegador.', gesture: 'point' }
+          : opened
+            ? { text: 'Termina en el navegador. En cuanto Microsoft me avise, seguimos.', gesture: 'nod' }
+            : { text: 'Aquí tienes tu código.\nPulsa «Abrir página» y sigue los pasos.', gesture: 'point' };
+
   const alerts = (
     <>
       {error && (
@@ -188,92 +232,100 @@ export function AccountsPage({ snapshot, moment, initialForm, reconnecting, onRe
 
   return (
     <div className="escenario h-full overflow-y-auto">
-      <div className="min-h-full max-w-4xl mx-auto p-7 flex flex-col gap-5">
-        {view === 'choose' && (
+      <div className={`min-h-full mx-auto p-7 flex flex-col gap-5 ${view === 'list' ? 'max-w-4xl' : 'max-w-5xl'}`}>
+        {view !== 'list' && (
           <>
-            <PageHeader title="Tipo de cuenta">{back}</PageHeader>
-            {alerts}
-            <div className="grid grid-cols-2 gap-5">
-              <AccountKindCard icon={ShieldCheck} color="text-verde" title="Cuenta de Microsoft" text="Para quienes tienen Minecraft Java. Conserva el nombre y la skin.">
-                <button onClick={handleMicrosoft} className="boton">
-                  Conectar
-                </button>
-              </AccountKindCard>
-              <AccountKindCard
-                icon={KeyRound}
-                color="text-oro"
-                title="Cuenta de CalvosCraft"
-                text="Para quienes no tienen Minecraft Java. Solo necesitas un nombre y una contraseña."
-              >
-                <button onClick={() => openForm('login')} className="boton">
-                  Iniciar sesión
-                </button>
-                <button onClick={() => openForm('register')} className="boton">
-                  Registrarse
-                </button>
-              </AccountKindCard>
-            </div>
-          </>
-        )}
+            <PageHeader title={title}>{back}</PageHeader>
+            {!form && alerts}
+            <div className="panel con-ivy">
+              <Ivy moment={moment} speech={speech} />
 
-        {view === 'microsoft' && (
-          <>
-            <PageHeader title="Cuenta de Microsoft">{back}</PageHeader>
-            {alerts}
-            <div className="panel p-7 max-w-xl">
-              {msFlow && pageFailed && (
-                <CopyAddress
-                  title="No se ha podido abrir la página"
-                  text="Copia la dirección, pégala en tu navegador e introduce el código."
-                  address={msFlow.verification_uri}
-                  onClose={() => setPageFailed(false)}
-                />
-              )}
-              {msFlow ? (
-                <ol className="flex flex-col gap-6">
-                  <li>
-                    <p className="font-bold">1. Copia el código</p>
-                    <button
-                      onClick={copyCode}
-                      title="Copiar código"
-                      className="mt-2.5 w-full flex items-center justify-between gap-4 px-5 py-3.5 rounded-xl bg-[#071127] border-2 border-linea hover:border-oro transition"
+              <div key={form ? 'form' : view} className="min-w-0 p-7 baja:p-5 flex flex-col gap-5 animate-aparece">
+                {view === 'choose' && (
+                  <>
+                    <AccountKindCard
+                      logo={
+                        <>
+                          <MicrosoftLogo className="w-10 h-10 mr-3.5" />
+                          <span className="font-display text-2xl font-extrabold">Cuenta de Microsoft</span>
+                        </>
+                      }
+                      text="Si adquiriste Minecraft Java, usa tu cuenta. Conservas el nombre y la skin."
+                      onInterest={() => setInterest('microsoft')}
                     >
-                      <span className="font-mono text-3xl font-extrabold tracking-[0.18em] text-oro">{msFlow.user_code}</span>
-                      <span className="flex items-center gap-2 text-sm font-bold">
-                        {copied ? <Check className="w-5 h-5 text-verde" /> : <Copy className="w-5 h-5" />}
-                        {copied ? 'Copiado' : 'Copiar'}
-                      </span>
-                    </button>
-                  </li>
-                  <li>
-                    <p className="font-bold">2. Introdúcelo en la página de Microsoft</p>
-                    <button
-                      onClick={() => {
-                        copyCode();
-                        openUrl(msFlow.verification_uri).catch(() => setPageFailed(true));
-                      }}
-                      className="boton oro mt-2.5"
+                      <button onClick={handleMicrosoft} className="boton">
+                        Iniciar sesión con Microsoft
+                      </button>
+                    </AccountKindCard>
+                    <AccountKindCard
+                      logo={<img src="/img/logo.webp" alt="Cuenta de CalvosCraft" className="h-13" />}
+                      text="Si no tienes Minecraft Java, basta con un nombre y una contraseña."
+                      onInterest={() => setInterest('calvoscraft')}
                     >
-                      <ExternalLink className="w-4.5 h-4.5" /> Abrir página
-                    </button>
-                  </li>
-                  <li className="flex items-center gap-2.5 text-sm text-suave" role="status">
-                    <Loader2 className="w-4.5 h-4.5 animate-spin" /> Esperando la confirmación de Microsoft…
-                  </li>
-                </ol>
-              ) : (
-                <p className="flex items-center gap-2.5 text-sm" role="status">
-                  <Loader2 className="w-5 h-5 animate-spin text-oro" /> Solicitando el código a Microsoft…
-                </p>
-              )}
-            </div>
-          </>
-        )}
+                      <button onClick={() => openForm('login')} className="boton">
+                        Iniciar sesión
+                      </button>
+                      <button onClick={() => openForm('register')} className="boton">
+                        Registrarse
+                      </button>
+                    </AccountKindCard>
+                  </>
+                )}
 
-        {form && (
-          <>
-            <PageHeader title="Cuenta de CalvosCraft">{back}</PageHeader>
-            <CalvosForm start={form} moment={moment} onDone={finish} />
+                {view === 'microsoft' && (
+                  <>
+                    {pageFailed && msFlow && (
+                      <CopyAddress
+                        title="No se ha podido abrir la página"
+                        text="Copia la dirección, pégala en tu navegador e introduce el código."
+                        address={msFlow.verification_uri}
+                        onClose={() => setPageFailed(false)}
+                      />
+                    )}
+                    {msFlow ? (
+                      <ol className="flex-1 flex flex-col gap-7">
+                        <li>
+                          <p className="font-bold">1. Copia el código</p>
+                          <button
+                            onClick={copyCode}
+                            title="Copiar código"
+                            className="mt-2.5 w-full flex items-center justify-between gap-4 px-5 py-3.5 rounded-xl bg-[#071127] border-2 border-linea hover:border-oro transition"
+                          >
+                            <span className="font-mono text-3xl font-extrabold tracking-[0.18em] text-oro">{msFlow.user_code}</span>
+                            <span className="flex items-center gap-2 text-sm font-bold">
+                              {copied ? <Check className="w-5 h-5 text-verde" /> : <Copy className="w-5 h-5" />}
+                              {copied ? 'Copiado' : 'Copiar'}
+                            </span>
+                          </button>
+                        </li>
+                        <li>
+                          <p className="font-bold">2. Introdúcelo en la página de Microsoft</p>
+                          <button
+                            onClick={() => {
+                              copyCode();
+                              setOpened(true);
+                              openUrl(msFlow.verification_uri).catch(() => setPageFailed(true));
+                            }}
+                            className="boton oro mt-2.5"
+                          >
+                            <ExternalLink className="w-4.5 h-4.5" /> Abrir página
+                          </button>
+                        </li>
+                        <li className="mt-auto pt-5 border-t border-linea flex items-center gap-2.5 text-sm text-suave" role="status">
+                          <Loader2 className="w-4.5 h-4.5 animate-spin" /> Esperando la confirmación de Microsoft…
+                        </li>
+                      </ol>
+                    ) : (
+                      <p className="flex items-center gap-2.5 text-sm" role="status">
+                        <Loader2 className="w-5 h-5 animate-spin text-oro" /> Solicitando el código a Microsoft…
+                      </p>
+                    )}
+                  </>
+                )}
+
+                {form && <CalvosForm start={form} onSay={say} onDone={finish} />}
+              </div>
+            </div>
           </>
         )}
 
