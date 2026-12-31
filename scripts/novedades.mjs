@@ -57,6 +57,8 @@ const updates = read(process.argv[2]).actualizaciones.map(({ id, apartados }) =>
   return { id, ...head, link: null, sections: sections.filter((s) => s.items.length) };
 });
 
+// La ventana no la usa, pero Ivy no anuncia la actualización en Discord sin el número de su encabezado
+if (!updates[0].version) console.warn(`Falta «version» en «${updates[0].id}», en novedades-portada.json`);
 if (problems.length) {
   console.error(problems.join('\n'));
   process.exit(1);
