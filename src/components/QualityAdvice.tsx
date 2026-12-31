@@ -4,9 +4,9 @@ import { api } from '../lib/api';
 import type { Quality, QualityLevel } from '../lib/types';
 
 const REASON: Record<NonNullable<Quality['modest']>, string> = {
-  memory: 'Tienes 8 GB de memoria o menos.',
-  integrated: 'Tu tarjeta gráfica es integrada.',
-  card: 'Tu gráfica tiene 2 GB o menos.',
+  memory: 'Tu ordenador tiene 8 GB de memoria o menos.',
+  integrated: 'Tu ordenador usa una tarjeta gráfica integrada.',
+  card: 'Tu tarjeta gráfica tiene 2 GB de memoria o menos.',
 };
 
 interface Advice {
@@ -54,42 +54,30 @@ export function useQualityAdvice(busy: boolean): Advice | null {
   };
 }
 
-/**
- * La primera vez, antes de jugar: con cuál empezará y el cambio a un clic. Encima del saludo, con el ancho de la tarjeta de
- * novedades, cabe justo bajo el rótulo de la ciudad. En una ventana pequeña lo taparía, y va junto a «Jugar» (`beside`).
- */
-export function FirstQuality({ advice, beside = false }: { advice: Advice; beside?: boolean }) {
+/** La primera vez, antes de jugar: con cuál empezará y el cambio a un clic. Su icono comparte eje con el saludo y «Jugar». */
+export function FirstQuality({ advice }: { advice: Advice }) {
   return (
     <section
       aria-label="Calidad gráfica"
-      title={advice.reason}
-      className={`capa animate-aparece items-center gap-3 bg-noche/85 border border-linea whitespace-nowrap ${
-        beside
-          ? 'hidden max-[1100px]:flex baja:flex h-17 pl-4 pr-2 rounded-2xl'
-          : 'flex max-[1100px]:hidden baja:hidden self-start w-[17.625rem] -mb-3 py-2 pl-4 pr-2 rounded-xl'
-      }`}
+      className="capa animate-aparece flex items-start gap-3.5 max-w-[34rem] mb-2 baja:mb-1 px-4 py-3.5 rounded-xl bg-noche/85 border border-linea"
     >
-      <div className="flex-1 min-w-0 text-[13px] leading-[1.4]">
-        <h2 className="flex items-center gap-2 font-bold">
-          {!beside && <Gauge aria-hidden className="w-4 h-4 shrink-0 text-oro" />}
-          Empezarás con «Rendimiento»
-        </h2>
-        {advice.error ? (
-          <p role="alert" className="text-rojo whitespace-normal line-clamp-2">
-            {advice.error}
-          </p>
-        ) : (
-          <>
-            {!beside && <p className="text-claro">{advice.reason}</p>}
-            <button onClick={() => advice.choose('balanced')} className="font-bold text-oro hover:underline underline-offset-3">
-              Cambiar a «Equilibrado»
-            </button>
-          </>
-        )}
+      <span className="grid place-items-center w-9 h-9 shrink-0 rounded-lg bg-panel-2 text-oro">
+        <Gauge aria-hidden className="w-5 h-5" />
+      </span>
+      <div className="min-w-0">
+        <h2 className="text-sm font-bold">Empezarás con la calidad «Rendimiento»</h2>
+        <p role={advice.error ? 'alert' : undefined} className={`text-[13px] leading-snug mt-0.5 ${advice.error ? 'text-rojo' : 'text-claro'}`}>
+          {advice.error ?? `${advice.reason} Con esta calidad, el juego va más fluido. Puedes cambiarla en Ajustes.`}
+        </p>
+        <div className="flex flex-wrap gap-2.5 mt-2.5">
+          <button onClick={advice.close} className="boton oro menor">
+            Entendido
+          </button>
+          <button onClick={() => advice.choose('balanced')} className="boton menor">
+            Usar «Equilibrado»
+          </button>
+        </div>
       </div>
-      <button onClick={advice.close} aria-label="Cerrar aviso" className="shrink-0 self-start p-1 text-suave hover:text-white">
-        <X className="w-4 h-4" />
-      </button>
     </section>
   );
 }
@@ -101,7 +89,7 @@ export function QualityTip({ advice }: { advice: Advice }) {
     <section
       aria-label="Calidad gráfica"
       title={advice.reason}
-      className="capa animate-aparece flex items-center gap-3 max-[1100px]:gap-2 min-w-0 h-17 pl-3.5 pr-2 whitespace-nowrap rounded-2xl bg-noche/85 border border-linea"
+      className="capa animate-aparece flex items-center gap-3 max-[1100px]:gap-2 min-w-0 h-17 pl-3.5 pr-2 max-[1100px]:pl-3 max-[1100px]:pr-1 whitespace-nowrap rounded-2xl bg-noche/85 border border-linea"
     >
       {set ? (
         <Check aria-hidden className="w-5 h-5 shrink-0 text-verde" />
