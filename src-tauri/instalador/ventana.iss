@@ -30,6 +30,7 @@ function GetDC(H: HWND): LongWord; external 'GetDC@user32.dll stdcall';
 function ReleaseDC(H: HWND; DC: LongWord): Integer; external 'ReleaseDC@user32.dll stdcall';
 function GetDeviceCaps(DC: LongWord; Cual: Integer): Integer; external 'GetDeviceCaps@gdi32.dll stdcall';
 function BitBlt(A: LongWord; X, Y, Ancho, Alto: Integer; De: LongWord; X2, Y2: Integer; Modo: DWORD): BOOL; external 'BitBlt@gdi32.dll stdcall';
+function TransparentBlt(A: LongWord; X, Y, Ancho, Alto: Integer; De: LongWord; X2, Y2, Ancho2, Alto2: Integer; Vacio: DWORD): BOOL; external 'TransparentBlt@msimg32.dll stdcall';
 function GetWindowLong(H: HWND; Cual: Integer): Integer; external 'GetWindowLongW@user32.dll stdcall';
 function SetWindowLong(H: HWND; Cual, Valor: Integer): Integer; external 'SetWindowLongW@user32.dll stdcall';
 function DwmSetWindowAttribute(H: HWND; Cual: DWORD; var Valor: Integer; Largo: DWORD): Integer; external 'DwmSetWindowAttribute@dwmapi.dll stdcall delayload';
@@ -38,7 +39,7 @@ var
   Medidas: TArrayOfString;
   Escala, Juego: Integer;      { Tamaño de la ventana y juego de cuadros, en tanto por ciento }
   Fondo: TBitmapImage;
-  Tiras: array[0..2] of TBitmap;
+  Tiras: array[0..2] of TBitmapImage;
   Zonas: array[0..2] of TMedida;
   Pistas, Cubos: array[0..18] of TBitmapImage;
   Cifras: array[0..2] of TBitmapImage;
@@ -94,19 +95,27 @@ begin
   Result.LoadFromFile(ExpandConstant('{tmp}\') + Grupo + '-' + Nombre + '.png');
 end;
 
-function PiezaEn(Nombre, Imagen: String): TBitmapImage;
+{ Un PNG en un control que aún no se ve }
+function Imagen(Grupo, Nombre: String): TBitmapImage;
 var
-  M: TMedida;
   G: TPngImage;
 begin
-  M := Medida(Nombre);
+  G := Png(Grupo, Nombre);
   Result := TBitmapImage.Create(WizardForm);
+  Result.BackColor := clNone;
+  Result.PngImage := G;
+  Result.Visible := False;
+  G.Free;
+end;
+
+function PiezaEn(Nombre, Archivo: String): TBitmapImage;
+var
+  M: TMedida;
+begin
+  M := Medida(Nombre);
+  Result := Imagen('piezas-' + IntToStr(Escala), Archivo);
   Result.Parent := WizardForm;
   Result.SetBounds(P(M.X), P(M.Y), P(M.Ancho), P(M.Alto));
-  G := Png('piezas-' + IntToStr(Escala), Imagen);
-  Result.PngImage := G;
-  G.Free;
-  Result.Visible := False;
 end;
 
 function Pieza(Nombre: String): TBitmapImage;
@@ -125,33 +134,28 @@ end;
 procedure PonCelda(Tira, Celda: Integer);
 begin
   with Zonas[Tira] do
-    BitBlt(Fondo.Bitmap.Canvas.Handle, X, Y, Ancho, Alto, Tiras[Tira].Canvas.Handle, Celda * Ancho, 0, $CC0020);
+    BitBlt(Fondo.Bitmap.Canvas.Handle, X, Y, Ancho, Alto, Tiras[Tira].Bitmap.Canvas.Handle, Celda * Ancho, 0, $CC0020);
 end;
 
 procedure PonCuadro(N: Integer);
 var
-  G: TPngImage;
+  G: TBitmapImage;
   M: TMedida;
   Nombre: String;
 begin
   Nombre := Format('o%.2d', [N]);
   M := Medida(IntToStr(Juego) + '-' + Nombre);
-  G := Png(IntToStr(Juego), Nombre);
-  Fondo.Bitmap.Canvas.Draw(M.X, M.Y, G);
+  G := Imagen(IntToStr(Juego), Nombre);
+  { El negro absoluto marca lo que no cambia respecto al cuadro anterior }
+  TransparentBlt(Fondo.Bitmap.Canvas.Handle, M.X, M.Y, G.Bitmap.Width, G.Bitmap.Height,
+    G.Bitmap.Canvas.Handle, 0, 0, G.Bitmap.Width, G.Bitmap.Height, 0);
   G.Free;
 end;
 
 procedure CargaTira(N: Integer; Nombre: String);
-var
-  G: TPngImage;
 begin
   Zonas[N] := Medida(IntToStr(Juego) + '-' + Nombre);
-  G := Png(IntToStr(Juego), Nombre);
-  Tiras[N] := TBitmap.Create;
-  Tiras[N].Width := Zonas[N].Ancho * Vuelta;
-  Tiras[N].Height := Zonas[N].Alto;
-  Tiras[N].Canvas.Draw(0, 0, G);
-  G.Free;
+  Tiras[N] := Imagen(IntToStr(Juego), Nombre);
 end;
 
 { ---- Las pantallas ---- }
@@ -180,7 +184,7 @@ end;
 
 procedure PonRuta;
 begin
-  RutaCarpeta.Caption := MinimizePathName(WizardForm.DirEdit.Text, RutaCarpeta.Font, P(178));
+  RutaCarpeta.Caption := MinimizePathName(WizardForm.DirEdit.Text, RutaCarpeta.Font, P(206));
 end;
 
 procedure PonEstado(Nuevo: Integer);
@@ -345,7 +349,6 @@ begin
     Paso := (Paso + 1) mod Vuelta;
     if Estado = Inicio then PonCelda(0, Paso) else PonCelda(2, Paso);
     PonCelda(1, Paso);
-    Fondo.Bitmap.Canvas.Pen.Width := 1;
     Fondo.Invalidate;
   end;
 end;
@@ -416,7 +419,6 @@ end;
 procedure InitializeWizard;
 var
   I: Integer;
-  G: TPngImage;
 begin
   { Si alguien quitó el acceso directo, al reinstalar no vuelve a aparecer }
   Acceso := (CarpetaAnterior = '') and not FileExists(AddBackslash(WizardForm.DirEdit.Text) + '{#Archivo}')
@@ -443,15 +445,11 @@ begin
   Aparta(WizardForm.NextButton);
   Aparta(WizardForm.CancelButton);
 
-  Fondo := TBitmapImage.Create(WizardForm);
+  Fondo := Imagen(IntToStr(Juego), 'fondo');
   Fondo.Parent := WizardForm;
   Fondo.SetBounds(0, 0, P(960), P(600));
-  Fondo.Bitmap.Width := 960 * Juego div 100;
-  Fondo.Bitmap.Height := 600 * Juego div 100;
   Fondo.Stretch := Escala <> Juego;
-  G := Png(IntToStr(Juego), 'fondo');
-  Fondo.Bitmap.Canvas.Draw(0, 0, G);
-  G.Free;
+  Fondo.Visible := True;
   CargaTira(0, 'c');
   CargaTira(1, 'g');
   CargaTira(2, 'n');
@@ -508,12 +506,12 @@ begin
 
   RutaCarpeta := TLabel.Create(WizardForm);
   RutaCarpeta.Parent := WizardForm;
-  RutaCarpeta.Transparent := True;
+  RutaCarpeta.Color := $3B1B0C;
   RutaCarpeta.Font.Name := 'Segoe UI';
-  RutaCarpeta.Font.Color := $E2C6B7;
-  RutaCarpeta.Font.Height := -P(14);
-  RutaCarpeta.Left := P(112);
-  RutaCarpeta.Top := P(510);
+  RutaCarpeta.Font.Color := $F3E3D3;
+  RutaCarpeta.Font.Height := -P(13);
+  RutaCarpeta.Left := P(78);
+  RutaCarpeta.Top := P(508);
   PonRuta;
   PonEstado(Inicio);
 end;
