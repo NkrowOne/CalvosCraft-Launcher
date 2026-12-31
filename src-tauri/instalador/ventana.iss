@@ -15,7 +15,7 @@ const
   Pausa = 85;        { Milisegundos entre cuadros del bucle }
   Duracion = 4200;   { Lo mínimo que tarda la construcción, en milisegundos }
 
-function SetTimer(H: HWND; Id, Cada: UINT; Proc: NativeInt): UINT; external 'SetTimer@user32.dll stdcall';
+function SetTimer(H: HWND; Id, Cada: UINT; Proc: LongWord): UINT; external 'SetTimer@user32.dll stdcall';
 function KillTimer(H: HWND; Id: UINT): BOOL; external 'KillTimer@user32.dll stdcall';
 function GetTickCount: DWORD; external 'GetTickCount@kernel32.dll stdcall';
 function GetCursorPos(var P: TPunto): BOOL; external 'GetCursorPos@user32.dll stdcall';
@@ -26,10 +26,10 @@ function ReleaseCapture: BOOL; external 'ReleaseCapture@user32.dll stdcall';
 function IsIconic(H: HWND): BOOL; external 'IsIconic@user32.dll stdcall';
 function ShowWindow(H: HWND; Modo: Integer): BOOL; external 'ShowWindow@user32.dll stdcall';
 function GetSystemMetrics(Cual: Integer): Integer; external 'GetSystemMetrics@user32.dll stdcall';
-function GetDC(H: HWND): THandle; external 'GetDC@user32.dll stdcall';
-function ReleaseDC(H: HWND; DC: THandle): Integer; external 'ReleaseDC@user32.dll stdcall';
-function GetDeviceCaps(DC: THandle; Cual: Integer): Integer; external 'GetDeviceCaps@gdi32.dll stdcall';
-function BitBlt(A: THandle; X, Y, Ancho, Alto: Integer; De: THandle; X2, Y2: Integer; Modo: DWORD): BOOL; external 'BitBlt@gdi32.dll stdcall';
+function GetDC(H: HWND): LongWord; external 'GetDC@user32.dll stdcall';
+function ReleaseDC(H: HWND; DC: LongWord): Integer; external 'ReleaseDC@user32.dll stdcall';
+function GetDeviceCaps(DC: LongWord; Cual: Integer): Integer; external 'GetDeviceCaps@gdi32.dll stdcall';
+function BitBlt(A: LongWord; X, Y, Ancho, Alto: Integer; De: LongWord; X2, Y2: Integer; Modo: DWORD): BOOL; external 'BitBlt@gdi32.dll stdcall';
 function GetWindowLong(H: HWND; Cual: Integer): Integer; external 'GetWindowLongW@user32.dll stdcall';
 function SetWindowLong(H: HWND; Cual, Valor: Integer): Integer; external 'SetWindowLongW@user32.dll stdcall';
 function DwmSetWindowAttribute(H: HWND; Cual: DWORD; var Valor: Integer; Largo: DWORD): Integer; external 'DwmSetWindowAttribute@dwmapi.dll stdcall delayload';
@@ -392,7 +392,7 @@ end;
 { El mayor tamaño que pide la pantalla y cabe en ella }
 function EligeEscala: Integer;
 var
-  DC: THandle;
+  DC: LongWord;
   Puntos: Integer;
 begin
   Puntos := StrToIntDef(ExpandConstant('{param:ESCALA|0}'), 0);
