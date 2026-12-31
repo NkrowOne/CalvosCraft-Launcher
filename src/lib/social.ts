@@ -4,7 +4,7 @@ import type { Social, SocialAction } from './types';
 
 const EVERY_MS = 30_000;
 const RECENT_MS = 5_000;
-const OLD: Social = { account_id: null, standing: 'old', people: [], found: [], message: null };
+const NOTHING: Social = { account_id: null, standing: 'away', people: [], found: [], message: null };
 
 /** La lista de amigos de la cuenta activa. Se pregunta al servidor cada 30 segundos, solo con la ventana a la vista. */
 export function useSocial(accountId: string | null) {
@@ -14,14 +14,14 @@ export function useSocial(accountId: string | null) {
 
   const keep = useCallback((next: Social) => {
     // Si el servidor deja de responder, sigue a la vista la última lista de esa cuenta
-    setSocial((prev) => (next.standing === 'away' && prev?.people.length && prev.account_id === next.account_id ? { ...prev, standing: 'away', message: null } : next));
+    setSocial((prev) => (next.standing === 'away' && prev?.people.length && prev.account_id === next.account_id ? { ...prev, standing: 'away', message: next.message } : next));
   }, []);
 
   const refresh = useCallback(async () => {
     const mine = ++turn.current;
     asked.current = Date.now();
     const next = await api.getSocial().catch(() => null);
-    if (mine === turn.current) keep(next ?? OLD);
+    if (mine === turn.current) keep(next ?? NOTHING);
   }, [keep]);
 
   useEffect(() => {

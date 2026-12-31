@@ -290,7 +290,7 @@ export function SocialPanel({ social, onChange, onOpen, saved, onForget, players
       </div>
 
       <footer className="px-5 py-4 border-t border-linea text-[13px] text-suave leading-snug">
-        {social.standing === 'away' ? 'El servidor no responde. ' : ''}
+        {social.standing === 'away' ? `${social.message ?? 'El servidor no responde.'} ` : ''}
         Es la misma lista que ves en el juego. El permiso para construir en tus parcelas se concede aparte.
       </footer>
     </SidePanel>

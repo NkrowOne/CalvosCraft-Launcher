@@ -45,7 +45,7 @@ pub enum Standing {
     /// The account has not entered since the server has it
     NoKey,
     Ready,
-    /// Without an answer
+    /// The list cannot be seen now. `message` says why, if there has been an answer
     Away,
 }
 
@@ -56,7 +56,7 @@ pub struct Social {
     pub standing: Standing,
     pub people: Vec<Person>,
     pub found: Vec<Person>,
-    /// What the server says about the change
+    /// What the server says about the change, or why the list cannot be seen
     pub message: Option<String>,
 }
 
@@ -220,7 +220,7 @@ async fn send(host: &str, port: u16, question: &str) -> Option<String> {
     Some(server_ping::extract_motd(status.json.get("description")?))
 }
 
-/// The error is what the player reads. `key` is emptied if the server no longer accepts it.
+/// The error is what the player reads: only a change can fail. `key` is emptied if the server no longer accepts it.
 pub async fn ask(host: &str, port: u16, account_id: Option<String>, key: &mut Option<String>, action: Action, who: &str) -> Result<Social, String> {
     let who = if action == Action::View { "-" } else { who.trim() };
     if !action.accepts(who) {
@@ -235,6 +235,7 @@ pub async fn ask(host: &str, port: u16, account_id: Option<String>, key: &mut Op
             Some(text) => without(if read_answer(&text, 0) == Err(Refusal::Old) { Standing::Old } else { Standing::NoKey }),
         });
     };
+    let refused = |why: &str| if action == Action::View { Ok(Social { message: Some(why.into()), ..without(Standing::Away) }) } else { Err(why.to_string()) };
     for again in [true, false] {
         let time = now() + AHEAD.load(Ordering::Relaxed);
         let Some(text) = send(host, port, &own.question(time, action, who)).await else {
@@ -249,10 +250,10 @@ pub async fn ask(host: &str, port: u16, account_id: Option<String>, key: &mut Op
             }
             Err(Refusal::Clock(ahead)) if again => AHEAD.store(ahead, Ordering::Relaxed),
             Err(Refusal::Clock(_)) => break,
-            Err(Refusal::Other(why)) => return Err(why),
+            Err(Refusal::Other(why)) => return refused(&why),
         }
     }
-    Err("La hora de este ordenador no es correcta. Ajústala y vuelve a intentarlo.".into())
+    refused("La hora de este ordenador no es correcta. Ajústala y vuelve a intentarlo.")
 }
 
 #[cfg(test)]
@@ -403,7 +404,8 @@ mod tests {
         assert_eq!(ask("127.0.0.1", port, Some("a".into()), &mut k, Action::View, "").await.unwrap().standing, Standing::Ready);
         let time: i64 = asked.lock().unwrap()[1].split('/').nth(3).unwrap().parse().unwrap();
         assert!((time - late).abs() < 10_000);
-        assert!(ask("127.0.0.1", port, Some("a".into()), &mut k, Action::View, "").await.unwrap_err().contains("hora"));
+        let s = ask("127.0.0.1", port, Some("a".into()), &mut k, Action::View, "").await.unwrap();
+        assert!(s.standing == Standing::Away && s.message.unwrap().contains("hora"));
         AHEAD.store(0, Ordering::Relaxed);
     }
 }
