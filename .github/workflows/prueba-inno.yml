@@ -36,13 +36,13 @@ jobs:
           # Solo la ventana
           function Foto($n) { $r = Sitio; $i = New-Object Drawing.Bitmap ($r.c - $r.a), ($r.d - $r.b); [Drawing.Graphics]::FromImage($i).CopyFromScreen($r.a, $r.b, 0, 0, $i.Size); $i.Save("$f\$n.png") }
           function Entera($n) { $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("$f\$n.png") }
-          function Raton($x, $y, $clic) { $r = Sitio; $e = ($r.c - $r.a) / 960; $null = [U]::SetCursorPos($r.a + $x * $e, $r.b + $y * $e); Start-Sleep -Milliseconds 250; if ($clic) { [U]::mouse_event(2, 0, 0, 0, $z); Start-Sleep -Milliseconds 60; [U]::mouse_event(4, 0, 0, 0, $z); Start-Sleep -Milliseconds 250 } }
+          function Raton($x, $y, $clic) { $r = Sitio; $e = ($r.c - $r.a) / 960; $null = [U]::SetCursorPos($r.a + $x * $e, $r.b + $y * $e); Start-Sleep -Milliseconds 250; if ($clic) { [U]::mouse_event(2, 0, 0, 0, $z); Start-Sleep -Milliseconds 130; [U]::mouse_event(4, 0, 0, 0, $z); Start-Sleep -Milliseconds 250 } }
           function Tecla($t) { [Windows.Forms.SendKeys]::SendWait($t) }
           function Abre($n, $e) { Get-Process calvoscraft-launcher -ErrorAction SilentlyContinue | Stop-Process -Force; $script:q = Start-Process $inno "/ESCALA=$e", "/LOG=$f\registro-$n.txt" -PassThru; Start-Sleep 4; $null = $w.AppActivate('Instalar CalvosCraft Launcher'); Start-Sleep 1; $r = Sitio; "$n ventana $($r.c - $r.a)x$($r.d - $r.b) en $($r.a),$($r.b)" }
           function Fin($n) { Start-Sleep 4; "$n termina: $($q.HasExited) launcher: $(@(Get-Process calvoscraft-launcher -ErrorAction SilentlyContinue).Count) dibujo: $(@(Select-String -Path "$f\registro-$n.txt" -Pattern 'Falla el dibujo').Count) fallos" }
           Pantalla 1920 1080; (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 1
           # Todas las pantallas, moviendo la ventana y cambiando el acceso directo
-          Abre 'a' 100; Raton 700 580; Foto 'a1'; Raton 60 474 $true; Foto 'a2'; Raton 60 474 $true; Raton 200 372; Foto 'a3'
+          Abre 'a' 100; Raton 700 580; Foto 'a1'; Raton 60 474 $true; Foto 'a2'; Raton 60 474 $true; Raton 200 372; Foto 'a3'; [U]::mouse_event(2, 0, 0, 0, $z); Start-Sleep -Milliseconds 300; Foto 'a4'; Raton 700 580; [U]::mouse_event(4, 0, 0, 0, $z); Start-Sleep -Milliseconds 200; Foto 'a5'
           Raton 500 16; [U]::mouse_event(2, 0, 0, 0, $z); Start-Sleep -Milliseconds 120; foreach ($k in 1..10) { [U]::mouse_event(1, 12, 6, 0, $z); Start-Sleep -Milliseconds 20 }; [U]::mouse_event(4, 0, 0, 0, $z); Start-Sleep -Milliseconds 300; $r = Sitio; "movida a $($r.a),$($r.b)"
           Raton 200 372 $true; Raton 700 580; foreach ($k in 1..14) { Foto ('b{0:d2}' -f $k); Start-Sleep -Milliseconds 220 }; Start-Sleep 4; Foto 'c1'; Raton 200 372; Foto 'c2'; Raton 200 372 $true; Fin 'a'; Entera 'd1'
           # Con el teclado y en varios tamaños

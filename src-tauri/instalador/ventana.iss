@@ -50,6 +50,8 @@ var
   Porcentaje, Titulo, Minimizar, Cerrar, TextoInicio, TextoObra, TextoFinal: TBitmapImage;
   Instalar, Abrir, Cambiar, Salir, AccesoSi, AccesoNo, RotuloCarpeta: TBitmapImage;
   Encima: array[0..5] of TBitmapImage;
+  Caras: array[0..5] of TPngImage;      { De los dos botones grandes: en reposo, con el ratón encima y hundido }
+  Hundido: array[0..1] of Boolean;
   RutaCarpeta: TLabel;
   Estado, Cuadro, Paso, Puesto, Fallos: Integer;
   Reloj, Llamada: LongWord;
@@ -337,6 +339,25 @@ begin
     Encendida.Visible := Si;
 end;
 
+{ Al pulsar un botón grande, baja }
+procedure Hunde(N: Integer; Boton: TBitmapImage; Si: Boolean);
+begin
+  Si := Si and Encima[N].Visible;
+  if Hundido[N] = Si then
+    Exit;
+  Hundido[N] := Si;
+  if Si then
+  begin
+    Boton.PngImage := Caras[N * 3 + 2];
+    Encima[N].PngImage := Caras[N * 3 + 2];
+  end
+  else
+  begin
+    Boton.PngImage := Caras[N * 3];
+    Encima[N].PngImage := Caras[N * 3 + 1];
+  end;
+end;
+
 procedure MiraRaton;
 var
   R: TPunto;
@@ -352,6 +373,8 @@ begin
   Resalta(Encima[3], Salir, Activa and Dentro(Salir, R.X, R.Y));
   Resalta(Encima[4], Minimizar, Activa and Dentro(Minimizar, R.X, R.Y));
   Resalta(Encima[5], Cerrar, Activa and Dentro(Cerrar, R.X, R.Y));
+  Hunde(0, Instalar, Abajo);
+  Hunde(1, Abrir, Abajo);
   { La ventana se mueve desde la franja de arriba }
   Titular := Activa and (R.X >= 0) and (R.X < WizardForm.ClientWidth) and (R.Y >= 0) and (R.Y < P(40))
     and not Dentro(Minimizar, R.X, R.Y) and not Dentro(Cerrar, R.X, R.Y);
@@ -481,6 +504,7 @@ end;
 procedure InitializeWizard;
 var
   I: Integer;
+  Cara: String;
 begin
   { Si alguien quitó el acceso directo, al reinstalar no vuelve a aparecer }
   Acceso := (CarpetaAnterior = '') and not FileExists(AddBackslash(WizardForm.DirEdit.Text) + '{#Archivo}')
@@ -557,6 +581,13 @@ begin
   Encima[3] := Pieza('salir-h');
   Encima[4] := Pieza('min-h');
   Encima[5] := Pieza('cerrar-h');
+  for I := 0 to 1 do
+  begin
+    if I = 0 then Cara := 'instalar' else Cara := 'abrir';
+    Caras[I * 3] := Png('piezas-' + IntToStr(Escala), Cara);
+    Caras[I * 3 + 1] := Png('piezas-' + IntToStr(Escala), Cara + '-h');
+    Caras[I * 3 + 2] := Png('piezas-' + IntToStr(Escala), Cara + '-x');
+  end;
   Boton(Instalar, @AlInstalar);
   Boton(Encima[0], @AlInstalar);
   Boton(Abrir, @AlAbrir);
