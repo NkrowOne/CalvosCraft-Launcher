@@ -64,33 +64,8 @@ WebView=No se ha podido instalar WebView2, un componente de Windows. Comprueba l
 
 [Files]
 Source: "{#Programa}"; DestDir: "{app}"; DestName: "{#Archivo}"; Flags: ignoreversion
-; Las imágenes de la ventana (docs en imagenes/LEEME.md): no se instalan
-Source: "imagenes\medidas.txt"; Flags: dontcopy
-#sub Grupo
-  #define Ruta "imagenes\" + Carpeta + "\*.png"
-  #define Lista FindFirst(Ruta, 0)
-  #define Hay Lista
-  #sub Imagen
-    #define Este FindGetFileName(Lista)
-Source: "imagenes\{#Carpeta}\{#Este}"; DestName: "{#Carpeta}-{#Este}"; Flags: dontcopy
-  #endsub
-  #for {Hay = Lista; Hay; Hay = FindNext(Lista)} Imagen
-  #expr FindClose(Lista)
-#endsub
-#define Carpeta "100"
-#expr Grupo
-#define Carpeta "150"
-#expr Grupo
-#define Carpeta "piezas-100"
-#expr Grupo
-#define Carpeta "piezas-125"
-#expr Grupo
-#define Carpeta "piezas-150"
-#expr Grupo
-#define Carpeta "piezas-175"
-#expr Grupo
-#define Carpeta "piezas-200"
-#expr Grupo
+; Las imágenes de la ventana, que no se instalan
+Source: "imagenes\*"; Flags: dontcopy
 
 [Icons]
 Name: "{autoprograms}\{#Nombre}"; Filename: "{app}\{#Archivo}"; AppUserModelID: "gg.calvos.launcher"
