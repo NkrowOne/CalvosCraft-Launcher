@@ -1,0 +1,37 @@
+name: Novedades al publicar el juego
+
+# Los launchers leen public/novedades.json de «main». Cuando el servidor de juego arranca con una actualización nueva, este flujo
+# la pone ahí, con el título y las imágenes ya preparados. No publica ninguna versión del launcher.
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: novedades-al-publicar
+
+jobs:
+  novedades:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: ventana
+        run: node scripts/publicar-novedades.mjs
+
+      - if: steps.ventana.outputs.titulo
+        env:
+          TITULO: ${{ steps.ventana.outputs.titulo }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/novedades.json scripts/novedades-portada.json
+          git commit -m "Novedades: $TITULO"
+          git pull --rebase
+          git push

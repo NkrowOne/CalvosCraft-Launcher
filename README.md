@@ -14,7 +14,7 @@ Launcher oficial de escritorio para **CalvosCraft** (`minecraft.calvos.gg`), con
   - **CalvosCraft**: nombre y contraseña para quienes no tienen Minecraft Java, con dos recorridos: «Iniciar sesión» y «Registrarse». El launcher guarda los datos y el servidor los comprueba al entrar; no hay ninguna otra consulta, para que nadie pueda averiguar cuentas ajenas ni probar contraseñas. Si el servidor no acepta la cuenta, el launcher explica el motivo y permite corregirla.
   - Las contraseñas y las sesiones se guardan cifradas en el ordenador, con una clave propia de cada equipo.
 - **Skins**: colección con vista en 3D. Se añaden varios archivos a la vez y se cambia de una a otra con un clic. Los demás jugadores las ven en el servidor.
-- **Portada**: novedades del servidor, que se leen de `public/novedades.json` en `main`, sin publicar una versión nueva.
+- **Portada**: novedades del servidor, que se leen de `public/novedades.json` en `main`, sin publicar una versión nueva. Al publicar el juego se actualizan solas (`novedades-al-publicar.yml`): el título, el resumen y las imágenes se dejan antes en `scripts/novedades-portada.json` y `public/img/novedades`. Ivy, el bot de Discord, usa los mismos; si existe `discord/<id>/1.webp`, `2.webp`…, publica esas imágenes.
 - **Si el juego falla**: causa probable, cómo resolverlo e informe para pedir ayuda.
 - **Calidad gráfica**: tres niveles en Ajustes, sin tener que cambiar las opciones una a una. «Alta calidad» descarga y activa los shaders BSL.
 - **Extras**: shaders, texturas y mods de Modrinth, o desde un archivo. Los mods se instalan junto con los que necesitan. Cada uno se puede activar o desactivar sin eliminarlo.
