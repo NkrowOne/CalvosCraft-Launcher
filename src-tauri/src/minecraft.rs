@@ -327,6 +327,9 @@ pub async fn prepare_and_launch(
         ("classpath", &classpath),
     ];
 
+    #[cfg(windows)]
+    crate::gpu::ask_for_the_powerful_card(java_bin);
+
     let mut cmd = Command::new(java_bin);
     cmd.current_dir(game_dir());
     cmd.arg(format!("-Xmx{}M", settings.ram_mb));

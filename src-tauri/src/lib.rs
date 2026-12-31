@@ -5,6 +5,8 @@ mod crash;
 #[cfg(windows)]
 mod front;
 mod game;
+#[cfg(windows)]
+mod gpu;
 mod hosts;
 mod interface;
 mod java;
