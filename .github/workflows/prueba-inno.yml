@@ -45,7 +45,7 @@ jobs:
           $inno = 'C:\p\inno\CalvosCraft.Launcher_1.6.0_x64-setup.exe'
           function Estado($t) {
             Write-Host "=== $t"
-            if (Test-Path $dir) { Get-ChildItem $dir | ForEach-Object { "  $($_.Name) $($_.Length)" } } else { '  sin carpeta' }
+            if (Test-Path $dir) { '  carpeta:'; Get-ChildItem $dir | ForEach-Object { "  $($_.Name) $($_.Length)" } } else { '  sin carpeta' }
             if (Test-Path $exe) { "  version $((Get-Item $exe).VersionInfo.FileVersion)" }
             Get-ChildItem HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall | Get-ItemProperty | Where-Object DisplayName -like 'CalvosCraft*' | ForEach-Object { "  aplicacion: $($_.DisplayName) | $($_.DisplayVersion) | $($_.Publisher) | $($_.UninstallString)" }
             foreach ($l in "$([Environment]::GetFolderPath('Desktop'))\CalvosCraft Launcher.lnk", "$([Environment]::GetFolderPath('Programs'))\CalvosCraft Launcher.lnk") { "  $(Test-Path $l) $l" }
@@ -78,9 +78,14 @@ jobs:
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           New-Item -ItemType Directory C:\p\fotos -Force | Out-Null
           function Foto($n) { $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("C:\p\fotos\$n.png") }
+          (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 1
           Start-Process C:\p\inno\CalvosCraft.Launcher_1.6.0_x64-setup.exe '/LANG=es'; Start-Sleep 5
           $w = New-Object -ComObject WScript.Shell
-          foreach ($n in '1-bienvenida', '2-carpeta', '3-accesos', '4-final') { $null = $w.AppActivate('Instalar CalvosCraft Launcher'); Start-Sleep -Milliseconds 500; Foto $n; if ($n -ne '4-final') { [Windows.Forms.SendKeys]::SendWait('{ENTER}') }; Start-Sleep $(if ($n -eq '3-accesos') { 6 } else { 1 }) }
+          foreach ($n in '1-bienvenida', '2-carpeta', '3-accesos') { $null = $w.AppActivate('Instalar CalvosCraft Launcher'); Start-Sleep -Milliseconds 700; Foto $n; [Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep -Milliseconds 900 }
+          foreach ($k in 1..6) { Foto "4-progreso-$k"; Start-Sleep -Milliseconds 300 }
+          Start-Sleep 5; $null = $w.AppActivate('Instalar CalvosCraft Launcher'); Start-Sleep 1; Foto '5-final'; [Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 9; Foto '6-abierto'
+          Get-Process calvoscraft-launcher -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Process "$env:LOCALAPPDATA\CalvosCraft Launcher\unins000.exe"; Start-Sleep 4; Foto '7-desinstalar'
           exit 0
       - uses: actions/upload-artifact@v4
         if: always()

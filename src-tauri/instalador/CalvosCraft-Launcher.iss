@@ -33,6 +33,7 @@ DisableProgramGroupPage=yes
 DisableDirPage=no
 DisableWelcomePage=no
 DisableReadyPage=yes
+DirExistsWarning=no
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 CloseApplications=force
@@ -44,8 +45,8 @@ OutputBaseFilename=CalvosCraft.Launcher_{#Version}_x64-setup
 SetupIconFile=..\icons\icon.ico
 WizardStyle=modern dark
 WizardBackColor=#0D1628
-WizardImageFile=..\icons\nsis-sidebar.bmp
-WizardSmallImageFile=..\icons\128x128.png
+WizardImageFile=lateral.png
+WizardSmallImageFile=icono.png
 ShowLanguageDialog=no
 LanguageDetectionMethod=uilanguage
 
@@ -57,7 +58,8 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 es.SetupAppTitle=Instalar {#Nombre}
 es.SetupWindowTitle=Instalar %1
 es.WelcomeLabel1=Te damos la bienvenida a CalvosCraft
-es.WelcomeLabel2=Vas a instalar el launcher oficial del servidor. Tardará menos de un minuto.%n%nEl juego y los mods se descargarán la primera vez que pulses «Jugar».%n%nPulsa «Siguiente» para continuar.
+es.WelcomeLabel2=Vas a instalar el launcher oficial del servidor. Tardará menos de un minuto.%n%nEl juego y los mods se descargarán la primera vez que pulses «Jugar».
+es.ClickNext=Pulsa «Siguiente» para continuar.
 es.WizardSelectDir=Carpeta de instalación
 es.SelectDirDesc=Puedes dejar la carpeta que aparece.
 es.SelectDirLabel3=El launcher se instalará en esta carpeta.
@@ -101,6 +103,7 @@ Filename: "{app}\{#Archivo}"; Description: "{cm:Abrir}"; Flags: nowait postinsta
 ; Los que deja el launcher al actualizarse solo
 Type: files; Name: "{app}\{#Archivo}.old"
 Type: files; Name: "{app}\{#Archivo}.new"
+Type: dirifempty; Name: "{app}"
 
 [Code]
 const
@@ -144,6 +147,18 @@ begin
   except
     Result := CustomMessage('WebView');
   end;
+end;
+
+procedure InitializeWizard;
+begin
+  WizardForm.DiskSpaceLabel.Visible := False;
+end;
+
+{ La de los accesos directos es la última página antes de instalar }
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if CurPageID = wpSelectTasks then
+    WizardForm.NextButton.Caption := SetupMessage(msgButtonInstall);
 end;
 
 { El instalador anterior dejaba su propia entrada en «Aplicaciones instaladas»: sin esto, el launcher saldría dos veces }
