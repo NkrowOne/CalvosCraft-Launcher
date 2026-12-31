@@ -51,7 +51,8 @@ var
   Instalar, Abrir, Cambiar, Salir, AccesoSi, AccesoNo, RotuloCarpeta: TBitmapImage;
   Encima: array[0..5] of TBitmapImage;
   RutaCarpeta: TLabel;
-  Estado, Cuadro, Paso, Puesto, Reloj: Integer;
+  Estado, Cuadro, Paso, Puesto, Fallos: Integer;
+  Reloj, Llamada: LongWord;
   Avance, Meta: Extended;
   Ultimo, UltimoBucle: DWORD;
   Acceso, Acabado, Pulsado, Avisado, Ocupado, SinDibujo: Boolean;
@@ -233,6 +234,23 @@ begin
   Salir.Visible := Estado = Final;
 end;
 
+procedure AlReloj(H: HWND; Mensaje: UINT; Id: UINT; Hora: DWORD); forward;
+
+{ Pulsa un botón de Inno Setup desde la cola de mensajes, como haría el ratón. Llamar a su OnClick desde aquí
+  dejaría toda la instalación corriendo dentro de esta función, y el reloj fallaría a veces. }
+procedure Pulsa(Boton: TNewButton);
+begin
+  PostMessage(WizardForm.Handle, $111, 0, Boton.Handle);
+end;
+
+procedure ArrancaReloj;
+begin
+  Ultimo := GetTickCount;
+  if Llamada = 0 then
+    Llamada := CreateCallback(@AlReloj);
+  Reloj := SetTimer(0, 0, 20, Llamada);
+end;
+
 procedure AlInstalar(Sender: TObject);
 begin
   if Estado <> Inicio then
@@ -243,14 +261,14 @@ begin
   Avance := 0;
   Cuadro := 0;
   PonEstado(Obra);
-  WizardForm.NextButton.OnClick(WizardForm.NextButton);
+  Pulsa(WizardForm.NextButton);
 end;
 
 procedure Termina(Abre: Boolean);
 begin
   if WizardForm.RunList.Items.Count > 0 then
     WizardForm.RunList.Checked[0] := Abre;
-  WizardForm.NextButton.OnClick(WizardForm.NextButton);
+  Pulsa(WizardForm.NextButton);
 end;
 
 procedure AlAbrir(Sender: TObject);
@@ -263,7 +281,7 @@ begin
   if Estado = Final then
     Termina(False)
   else
-    WizardForm.Close;
+    Pulsa(WizardForm.CancelButton);
 end;
 
 procedure AlMinimizar(Sender: TObject);
@@ -283,6 +301,7 @@ var
   Ruta: String;
 begin
   Ruta := WizardForm.DirEdit.Text;
+  KillTimer(0, Reloj);
   if BrowseForFolder(CustomMessage('Carpeta'), Ruta, True) then
   begin
     { En una carpeta con otras cosas, el launcher va en la suya }
@@ -291,6 +310,7 @@ begin
     WizardForm.DirEdit.Text := Ruta;
     PonRuta;
   end;
+  ArrancaReloj;
 end;
 
 { ---- El reloj: ratón, animación y progreso ---- }
@@ -382,15 +402,16 @@ begin
     Exit;
   if WizardForm.NextButton.Enabled then
   begin
+    Avisado := True;
     if WizardForm.PreparingYesRadio.Visible then
       WizardForm.PreparingYesRadio.Checked := True;
-    WizardForm.NextButton.OnClick(WizardForm.NextButton);
+    Pulsa(WizardForm.NextButton);
   end
   else if WizardForm.PreparingErrorBitmapImage.Visible then
   begin
     Avisado := True;
     MsgBox(WizardForm.PreparingLabel.Caption, mbError, MB_OK);
-    WizardForm.Close;
+    Pulsa(WizardForm.CancelButton);
   end;
 end;
 
@@ -409,8 +430,9 @@ begin
         Anima(Ahora);
       except
         { Si falla el dibujo, la instalación termina igual }
-        SinDibujo := True;
-        Log('Falla el dibujo: ' + GetExceptionMessage);
+        Fallos := Fallos + 1;
+        SinDibujo := Fallos > 20;
+        Log(Format('Falla el dibujo en el estado %d, cuadro %d: %s', [Estado, Cuadro, GetExceptionMessage]));
       end
     else if (Estado = Obra) and Acabado then
       PonEstado(Final);
@@ -566,8 +588,7 @@ begin
       DwmSetWindowAttribute(WizardForm.Handle, 33, Esquinas, 4);
     except
     end;
-    Ultimo := GetTickCount;
-    Reloj := SetTimer(0, 0, 20, CreateCallback(@AlReloj));
+    ArrancaReloj;
   end;
   { Al pulsar Intro }
   if (Estado = Inicio) and (CurPageID <> wpWelcome) then

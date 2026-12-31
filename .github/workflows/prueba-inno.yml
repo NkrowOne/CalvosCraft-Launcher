@@ -52,12 +52,19 @@ jobs:
             if ($e -eq 150) { Get-Process calvoscraft-launcher -ErrorAction SilentlyContinue | Stop-Process -Force }
             Test-Path "$([Environment]::GetFolderPath('Desktop'))\CalvosCraft Launcher.lnk"
           }
+          foreach ($i in 1..4) {
+            $e = 100; Raton 700 580; $q = Start-Process C:\p\inno\CalvosCraft.Launcher_1.6.0_x64-setup.exe '/ESCALA=100', "/LOG=C:\p\fotos\registro-r$i.txt" -PassThru; Start-Sleep 4
+            $null = $w.AppActivate('Instalar CalvosCraft Launcher'); Start-Sleep 1; if ($i % 2) { Raton 200 372 $true } else { [Windows.Forms.SendKeys]::SendWait('{ENTER}') }
+            Raton 700 580; Start-Sleep 7; Foto "100-r$i"; if ($i % 2) { Raton 200 474 $true } else { [Windows.Forms.SendKeys]::SendWait('{ENTER}') }
+            Start-Sleep 3; "repeticion $i termina: $($q.HasExited) launcher: $(@(Get-Process calvoscraft-launcher -ErrorAction SilentlyContinue).Count)"
+          }
+          Get-Process calvoscraft-launcher -ErrorAction SilentlyContinue | Stop-Process -Force
           # Otra carpeta: la primera del diálogo, el escritorio
-          $e = 125; $x0 = [int](($s.Width - 1200) / 2); $q = Start-Process C:\p\inno\CalvosCraft.Launcher_1.6.0_x64-setup.exe '/ESCALA=125' -PassThru; Start-Sleep 5
+          $e = 125; $x0 = [int](($s.Width - 1200) / 2); $q = Start-Process C:\p\inno\CalvosCraft.Launcher_1.6.0_x64-setup.exe '/ESCALA=125', '/LOG=C:\p\fotos\registro-125.txt' -PassThru; Start-Sleep 5
           $null = $w.AppActivate('Instalar CalvosCraft Launcher'); Start-Sleep 1; $r = $s.Height; $y0 = [int](($r - 750) / 2)
-          Raton 340 512 $true; Start-Sleep 2; Foto '125-5a'; [Windows.Forms.SendKeys]::SendWait('{HOME}'); Start-Sleep 1; [Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 2; Foto '125-5b'
+          Raton 340 512 $true; Start-Sleep 2; Foto '125-5a'; [Windows.Forms.SendKeys]::SendWait('{HOME}'); [Windows.Forms.SendKeys]::SendWait('C:\p{ENTER}'); Start-Sleep 2; Foto '125-5b'
           Raton 200 372 $true; Start-Sleep 8; Foto '125-5c'; Raton 200 474 $true; Start-Sleep 2; "termina: $($q.HasExited)"; "launcher: $(@(Get-Process calvoscraft-launcher -ErrorAction SilentlyContinue).Count)"
-          Get-ChildItem "$([Environment]::GetFolderPath('Desktop'))" -Recurse | ForEach-Object FullName
+          Get-ChildItem C:\p -Filter calvoscraft-launcher.exe -Recurse | ForEach-Object FullName
           exit 0
       - uses: actions/upload-artifact@v4
         if: always()
