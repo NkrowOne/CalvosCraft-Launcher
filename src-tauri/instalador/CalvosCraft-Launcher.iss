@@ -3,6 +3,8 @@
 
 #define Nombre "CalvosCraft Launcher"
 #define Archivo "calvoscraft-launcher.exe"
+#define Comunidad "https://calvos.gg"
+#define Servidor "https://minecraft.calvos.gg"
 #ifndef Salida
   #define Salida "."
 #endif
@@ -13,8 +15,9 @@ AppName={#Nombre}
 AppVersion={#Version}
 AppVerName={#Nombre}
 AppPublisher=Calvos Inc.
-AppPublisherURL=https://calvos.gg
+AppPublisherURL={#Comunidad}
 AppSupportURL=https://discord.gg/calvos
+AppUpdatesURL={#Servidor}
 AppCopyright=© Calvos Inc.
 VersionInfoVersion={#Version}
 VersionInfoCompany=Calvos Inc.
