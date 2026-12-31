@@ -32,7 +32,7 @@ jobs:
           $inno = 'C:\p\inno\CalvosCraft.Launcher_1.6.0_x64-setup.exe'; $z = [UIntPtr]::Zero
           $w = New-Object -ComObject WScript.Shell
           function Pantalla($a, $b) { try { Set-DisplayResolution -Width $a -Height $b -Force -ErrorAction Stop } catch { "$_" }; Start-Sleep 3; $s = [Windows.Forms.Screen]::PrimaryScreen.Bounds; "pantalla $($s.Width)x$($s.Height)" }
-          function Sitio { $r = New-Object U+R; $null = [U]::GetWindowRect([U]::FindWindow('TWizardForm', $null), [ref]$r); $r }
+          function Sitio { $r = New-Object U+R; $null = [U]::GetWindowRect([U]::FindWindow('TWizardForm', [NullString]::Value), [ref]$r); $r }
           # Solo la ventana
           function Foto($n) { $r = Sitio; $i = New-Object Drawing.Bitmap ($r.c - $r.a), ($r.d - $r.b); [Drawing.Graphics]::FromImage($i).CopyFromScreen($r.a, $r.b, 0, 0, $i.Size); $i.Save("$f\$n.png") }
           function Entera($n) { $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("$f\$n.png") }
