@@ -39,7 +39,7 @@ jobs:
           function Entera($n) { $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("$f\$n.png") }
           function Raton($x, $y, $clic) { $r = Sitio; $e = ($r.c - $r.a) / 960; $null = [U]::SetCursorPos($r.a + $x * $e, $r.b + $y * $e); Start-Sleep -Milliseconds 250; if ($clic) { [U]::mouse_event(2, 0, 0, 0, $z); Start-Sleep -Milliseconds 130; [U]::mouse_event(4, 0, 0, 0, $z); Start-Sleep -Milliseconds 250 } }
           function Tecla($t) { [Windows.Forms.SendKeys]::SendWait($t) }
-          function Abre($n, $e) { Get-Process calvoscraft-launcher, CalvosCraft.Launcher* -ErrorAction SilentlyContinue | Stop-Process -Force; $script:q = Start-Process $inno "/ESCALA=$e", "/MEDIR=1", "/LOG=$f\registro-$n.txt" -PassThru; Start-Sleep 4; $null = $w.AppActivate('Instalar CalvosCraft Launcher'); Start-Sleep 1; $r = Sitio; "$n ventana $($r.c - $r.a)x$($r.d - $r.b) en $($r.a),$($r.b)" }
+          function Abre($n, $e, $mas = '/NORESTART') { Get-Process calvoscraft-launcher, CalvosCraft.Launcher* -ErrorAction SilentlyContinue | Stop-Process -Force; $script:q = Start-Process $inno "/ESCALA=$e", "/MEDIR=1", $mas, "/LOG=$f\registro-$n.txt" -PassThru; Start-Sleep 4; $null = $w.AppActivate('Instalar CalvosCraft Launcher'); Start-Sleep 1; $r = Sitio; "$n ventana $($r.c - $r.a)x$($r.d - $r.b) en $($r.a),$($r.b)" }
           function Fin($n) { Start-Sleep 4; "$n termina: $($q.HasExited) launcher: $(@(Get-Process calvoscraft-launcher -ErrorAction SilentlyContinue).Count) dibujo: $(@(Select-String -Path "$f\registro-$n.txt" -Pattern 'Falla el dibujo').Count) fallos" }
           Pantalla 1920 1080; (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 1
           # Todas las pantallas, moviendo la ventana y cambiando el acceso directo
@@ -61,9 +61,10 @@ jobs:
           Abre 'escape' 100; Tecla '{ESC}'; Fin 'escape'
           # Vídeo
           $null = Wait-Job $av -Timeout 90; $env:Path += ';C:\ProgramData\chocolatey\bin'
-          Raton 0 0; $null = [U]::SetCursorPos(1500, 900); Abre 'video' 100; $r = Sitio
-          $v = Start-Process ffmpeg "-y -loglevel error -f lavfi -i ddagrab=framerate=60:draw_mouse=1:offset_x=$($r.a):offset_y=$($r.b):video_size=960x600,hwdownload,format=bgra -t 17 -c:v libx264 -preset ultrafast -crf 14 $f\video.mp4" -PassThru -WindowStyle Hidden -RedirectStandardError "$f\ffmpeg.txt"; Start-Sleep 4; if ($v.HasExited) { "ddagrab no funciona"; Get-Content "$f\ffmpeg.txt" -First 5; $v = Start-Process ffmpeg "-y -loglevel error -f gdigrab -framerate 60 -t 17 -offset_x $($r.a) -offset_y $($r.b) -video_size 960x600 -i desktop -c:v libx264 -preset ultrafast -crf 14 $f\video.mp4" -PassThru -WindowStyle Hidden; Start-Sleep 4 }
-          Raton 420 420; Raton 300 390; Raton 200 356; Start-Sleep -Milliseconds 400; Raton 200 356 $true; Start-Sleep -Milliseconds 300; Raton 420 540; Start-Sleep 9; Raton 300 400; Raton 200 356; Start-Sleep 2; $v.WaitForExit(20000) | Out-Null; Raton 204 460 $true; Fin 'video'
+          # A cámara lenta (ocho veces) y a 15 imágenes por segundo: al acelerarlo quedan 60 reales aunque grabar cueste
+          $null = [U]::SetCursorPos(1500, 900); Abre 'video' 100 '/LENTO=8'; $r = Sitio
+          $v = Start-Process ffmpeg "-y -loglevel error -f gdigrab -framerate 15 -t 96 -offset_x $($r.a) -offset_y $($r.b) -video_size 960x600 -i desktop -vf setpts=PTS/8 -r 60 -c:v libx264 -preset veryfast -crf 14 $f\video.mp4" -PassThru -WindowStyle Hidden; Start-Sleep 10
+          Raton 420 420; Raton 300 390; Raton 200 356; Start-Sleep 5; Raton 200 356 $true; Start-Sleep 3; Raton 420 540; Start-Sleep 58; Raton 300 400; Raton 200 356; Start-Sleep 5; $v.WaitForExit(60000) | Out-Null; Raton 204 460 $true; Start-Sleep 3; Fin 'video'
           # Tamaño doble, si la pantalla lo admite
           Pantalla 2560 1600; Abre 'doble' 200; Foto 'g1'; Raton 200 356 $true; Start-Sleep 7; Foto 'g2'; Raton 204 460 $true; Fin 'doble'
           exit 0

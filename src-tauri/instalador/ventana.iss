@@ -7,7 +7,6 @@
 type
   TPunto = record X, Y: Integer; end;
   TMedida = record X, Y, Ancho, Alto, DeX, DeY: Integer; end;
-  TClave = record A, B, C, D, E: LongWord; end;
   TArranque = record Version, Aviso: LongWord; SinHilo, SinCodecs: Integer; end;
 
 const
@@ -54,7 +53,6 @@ function CreateFont(Alto, Ancho, Giro, Giro2, Peso: Integer; Cursiva, Raya, Tach
 function SetBkMode(DC: LongWord; Modo: Integer): Integer; external 'SetBkMode@gdi32.dll stdcall';
 function SetTextColor(DC: LongWord; Color: DWORD): DWORD; external 'SetTextColor@gdi32.dll stdcall';
 function TextOut(DC: LongWord; X, Y: Integer; Texto: String; Largo: Integer): BOOL; external 'TextOutW@gdi32.dll stdcall';
-function PSGetPropertyKeyFromName(Nombre: String; var Clave: TClave): Integer; external 'PSGetPropertyKeyFromName@propsys.dll stdcall delayload';
 function GdiplusStartup(var Ficha: LongWord; var Entrada: TArranque; Salida: LongWord): Integer; external 'GdiplusStartup@gdiplus.dll stdcall';
 function GdipCreateBitmapFromFile(Ruta: String; var B: LongWord): Integer; external 'GdipCreateBitmapFromFile@gdiplus.dll stdcall';
 function GdipCreateHBITMAPFromBitmap(B: LongWord; var H: LongWord; Detras: DWORD): Integer; external 'GdipCreateHBITMAPFromBitmap@gdiplus.dll stdcall';
@@ -84,9 +82,9 @@ var
   Letra: LongWord;
   Regla: TLabel;
   Ruta: String;
-  Estado, Cambio, Bajado, Volando, Fallos, Tarda, Espera: Integer;
+  Estado, Cambio, Bajado, Volando, Fallos, Tarda, Espera, Copiado, Lento: Integer;
   Reloj, Llamada: LongWord;
-  Avance, Meta, FaseCorona, FaseNoria, Ritmo, Reposo: Extended;
+  Avance, Meta, FaseCorona, FaseNoria, Giros, Marcha, Reposo: Extended;
   Ultimo: DWORD;
   Copiando, Yendose: Boolean;             { Inno Setup está trabajando y necesita el tiempo }
   Acceso, Acabado, Pulsado, Avisado, Ocupado, SinDibujo, Clasico, Repinta: Boolean;
@@ -496,21 +494,15 @@ end;
 
 procedure ArrancaReloj;
 begin
-  Ultimo := Milisegundos;
+  Ultimo := Milisegundos div Lento;
   if Llamada = 0 then
     Llamada := CreateCallback(@AlReloj);
   Reloj := SetTimer(0, 0, 10, Llamada);
 end;
 
 procedure EmpiezaObra;
-var
-  Vueltas: Extended;
 begin
   Avance := 0;
-  { La corona acelera un poco y completa vueltas justas para salir volando desde su primera imagen }
-  FaseCorona := FaseCorona - Int(FaseCorona);
-  Vueltas := Round(FaseCorona + 2.4) - FaseCorona;
-  Ritmo := Vueltas / (0.8 * Duracion);
   PonEstado(Obra);
 end;
 
@@ -645,14 +637,23 @@ end;
 
 { ---- El reloj ---- }
 
-{ Avanza lo que toca y dice si ha terminado la construcción }
+{ Mientras Inno Setup trabaja, Windows detiene la ventana hasta medio segundo seguido (al crear los accesos directos,
+  por ejemplo). Por eso, hasta que termina, la escena va despacio y la barra llega solo al 8 %: la ciudad se construye
+  después, sin nada que la frene. Si la copia se alarga, la construcción empieza igualmente. }
 procedure AvanzaObra(Ms: Integer);
 var
   I: Integer;
-  Tope, Antigua: Extended;
-  Quedan, Salta: Boolean;
+  Tope, Falta: Extended;
+  Quedan: Boolean;
 begin
-  if Acabado then Tope := 80 else Tope := Meta * 0.8;
+  if Copiando then
+    Copiado := Copiado + Ms;
+  if Acabado then
+    Tope := 80
+  else if Copiado < 2500 then
+    Tope := Meta * 0.08
+  else
+    Tope := 8 + Meta * 0.7;
   if Volando < 0 then
   begin
     if Avance < Tope then
@@ -673,26 +674,38 @@ begin
       Cae[I] := 0;
     Quedan := Quedan or (Cae[I] <> -2);
   end;
-  if Volando < 0 then
-  begin
-    Antigua := Int(FaseCorona);
-    FaseCorona := FaseCorona + Ms * Ritmo;
-    Salta := (Int(FaseCorona) > Antigua) or (FaseCorona - Int(FaseCorona) < 0.05);
-    if Acabado and not Quedan and Salta and (Avance >= 79.9) then
-      Volando := 0;
-  end
-  else
+  if Volando >= 0 then
   begin
     Volando := Volando + Ms;
     Avance := 80 + 20.0 * Volando / DuraVuelo;
     if Avance > 100 then
       Avance := 100;
+  end
+  else if not Acabado then
+    FaseCorona := FaseCorona + Ms * Marcha / VueltaCorona
+  else
+  begin
+    { La corona acelera y completa vueltas justas, para salir volando desde su primera imagen }
+    Falta := (80 - Avance) * Duracion / 100;
+    if Giros = 0 then
+      Giros := Round(FaseCorona + Falta * 0.00065);
+    if Falta > Ms then
+      FaseCorona := FaseCorona + (Giros - FaseCorona) * Ms / Falta * Marcha
+    else
+      FaseCorona := Giros;
+    if not Quedan and (FaseCorona = Giros) then
+      Volando := 0;
   end;
 end;
 
 procedure Anima(Ms: Integer; Pantalla: LongWord);
 begin
-  Reposo := Reposo + Ms;
+  { Los cambios de velocidad son suaves }
+  if Copiando and (Copiado < 2500) then
+    Marcha := Marcha + (0.2 - Marcha) * Ms / 90
+  else
+    Marcha := Marcha + (1 - Marcha) * Ms / 180;
+  Reposo := Reposo + Ms * Marcha;
   FaseNoria := FaseNoria + Ms * 1.0 / VueltaNoria;
   case Estado of
     Inicio:
@@ -748,7 +761,7 @@ var
   Ahora, Pantalla: DWORD;
   Ms: Integer;
 begin
-  Ahora := Milisegundos;
+  Ahora := Milisegundos div Lento;
   Ms := Ahora - Ultimo;
   Ultimo := Ahora;
   if Medir then
@@ -792,7 +805,7 @@ begin
   end
   else if (Estado = Obra) and Acabado then
     PonEstado(Final);
-  Tarda := Milisegundos - Ahora;
+  Tarda := Milisegundos div Lento - Ahora;
   if Medir then
     SumaDibujo[Estado] := SumaDibujo[Estado] + Tarda;
   if Espera > 0 then
@@ -814,7 +827,7 @@ begin
   if Ocupado or (IsIconic(WizardForm.Handle) <> 0) then
     Exit;
   { Mientras se copian archivos, el dibujo ocupa como mucho la mitad del tiempo }
-  if Copiando and (Integer(Milisegundos - Ultimo) < 2 * Tarda) then
+  if Copiando and (Integer(Milisegundos div Lento - Ultimo) < 2 * Tarda) then
     Exit;
   Ocupado := True;
   try
@@ -864,7 +877,7 @@ var
   I: Integer;
 begin
   for I := De to A do
-    Sale[I] := Primera + (I - De) * Cada;
+    Sale[I] := 8 + 0.87 * (Primera + (I - De) * Cada);
 end;
 
 procedure CargaDibujos;
@@ -971,7 +984,6 @@ end;
 procedure InitializeWizard;
 var
   I: Integer;
-  Clave: TClave;
   A: LongWord;
 begin
   { Si alguien quitó el acceso directo, al reinstalar no vuelve a aparecer }
@@ -980,7 +992,12 @@ begin
   Clasico := WizardSilent;
   if Clasico then
     Exit;
+  { Para las pruebas: anotar los tiempos en el registro y grabar a cámara lenta }
   Medir := ExpandConstant('{param:MEDIR|0}') = '1';
+  Lento := StrToIntDef(ExpandConstant('{param:LENTO|1}'), 1);
+  if Lento < 1 then
+    Lento := 1;
+  Marcha := 1;
   Bajado := -1;
   Volando := -1;
   Escala := EligeEscala;
@@ -1044,18 +1061,6 @@ begin
   A := Lienzo(P(960), P(600));
   Anima(0, A);
   DibujaPanel(A);
-  { El primer acceso directo tarda medio segundo en crearse y detendría la animación: así ya está hecho }
-  try
-    Log('Calienta 1');
-    CreateShellLink(ExpandConstant('{tmp}\{#Nombre}.lnk'), '', ExpandConstant('{srcexe}'), '', '', '', 0, SW_SHOWNORMAL);
-    Log('Calienta 2');
-    PSGetPropertyKeyFromName('System.AppUserModel.ID', Clave);
-    Log('Calienta 3');
-    CreateShellLink(ExpandConstant('{tmp}\dos.lnk'), '', ExpandConstant('{sys}\notepad.exe'), '', '', '', 0, SW_SHOWNORMAL);
-    Log('Calienta 4');
-  except
-    Log(GetExceptionMessage);
-  end;
 end;
 
 procedure CurPageChanged(CurPageID: Integer);
