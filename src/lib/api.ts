@@ -284,6 +284,7 @@ export const api = {
   getQuality: () => (isTauri ? invoke<Quality>('get_quality') : Promise.resolve<Quality>({ available: true, level: 'balanced', changed: false })),
   setQuality: (level: QualityLevel) =>
     isTauri ? invoke<Quality>('set_quality', { level }) : Promise.resolve<Quality>({ available: true, level, changed: false }),
+  closeQualityAdvice: () => (isTauri ? invoke<void>('close_quality_advice') : Promise.resolve()),
   /** Sin conexión, las que trae esta versión del launcher */
   getNews: (): Promise<NewsItem[]> => {
     const bundled = () => fetch('/novedades.json').then((r) => r.json());

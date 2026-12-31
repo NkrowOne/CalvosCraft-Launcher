@@ -215,7 +215,8 @@
         "title": "CalvosCraft Launcher",
         "items": [
           "Las novedades tienen una ventana nueva, ordenada por actualizaciones. Una exclamación te avisa cuando hay algo sin leer.",
-          "Si tu ordenador tiene dos tarjetas gráficas, el juego usa la de alto rendimiento."
+          "Si tu ordenador tiene dos tarjetas gráficas, el juego usa la de alto rendimiento.",
+          "En los ordenadores modestos, el launcher recomienda la calidad «Rendimiento». Quien juega por primera vez empieza con ella y puede cambiarla."
         ]
       }
     ]

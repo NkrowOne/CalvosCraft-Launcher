@@ -33,6 +33,7 @@ const ICONS: Record<string, LucideIcon> = {
   name_tag: Tag,
   nether_star: Trophy,
   oak_door: DoorOpen,
+  oak_hanging_sign: Store,
   painting: Palette,
   player_head: UserRound,
   purple_shulker_box: Archive,

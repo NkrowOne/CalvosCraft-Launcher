@@ -32,7 +32,7 @@ export function Sidebar({ tab, onSelect, account, onOpenGameFolder, hidden }: Pr
       }`}
     >
       <Marker className="rounded-xl bg-panel-2" />
-      <img src="/img/calvos.webp" alt="Calvos" draggable={false} className="w-16 baja:w-12 mx-auto mb-1.5 baja:mb-0.5 shrink-0" />
+      <img src="/img/calvos.webp" width={251} height={256} alt="Calvos" draggable={false} className="w-16 baja:w-12 h-auto mx-auto mb-1.5 baja:mb-0.5 shrink-0" />
       <nav className="flex flex-col gap-1.5" aria-label="Secciones">
         {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
           const active = tab === id;

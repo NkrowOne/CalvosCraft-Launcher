@@ -192,6 +192,10 @@ pub struct LauncherData {
     pub friends: Vec<String>,
     /// The last graphics level chosen here. The options themselves are in the game
     pub quality: Option<Level>,
+    /// It was not chosen by the player, but by the launcher, because the computer is a modest one
+    pub quality_by_launcher: bool,
+    /// The player has read the advice about it, or has chosen a level
+    pub quality_advice_read: bool,
     /// The music was already turned down from the 80 of version 1.0.0
     pub music_turned_down: bool,
 }

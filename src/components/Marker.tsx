@@ -32,7 +32,13 @@ export function Marker({ className }: { className: string }) {
     });
     resize.observe(group);
     resize.observe(chosen);
-    return () => resize.disconnect();
+    // Una imagen que tarda en llegar mueve las opciones sin cambiarles el tamaño, y de eso el observador no avisa
+    const moved = () => place(false);
+    group.addEventListener('load', moved, true);
+    return () => {
+      resize.disconnect();
+      group.removeEventListener('load', moved, true);
+    };
   });
 
   return <i ref={ref} aria-hidden className={`marcador ${className}`} />;
