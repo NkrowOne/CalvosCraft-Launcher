@@ -4,7 +4,7 @@ import { CrashHelp } from '../components/CrashHelp';
 import { FriendsPanel } from '../components/FriendsPanel';
 import { Marker } from '../components/Marker';
 import { NewsCard } from '../components/NewsCard';
-import { QualityAdvice } from '../components/QualityAdvice';
+import { FirstQuality, QualityTip, useQualityAdvice } from '../components/QualityAdvice';
 import { Scene, type Place } from '../components/Scene';
 import { Head, Notice } from '../components/ui';
 import { landscape, type Moment } from '../lib/daytime';
@@ -140,6 +140,8 @@ export function PlayPage({
   const [showFriends, setShowFriends] = useState(false);
   const friendsHere = friends.filter((f) => presence(f, players, server) === 'online').length;
   const front = useRedraw();
+  const quality = useQualityAdvice(gameRunning || covered);
+  const advice = account && !error && !hostsIssue && !hostsNotice ? quality : null;
   // Para que el saludo quepa entero en la ventana más pequeña
   const longName = (account?.username.length ?? 0) > 12;
   const firstTime = Boolean(modpack && !modpack.installed_version);
@@ -239,6 +241,8 @@ export function PlayPage({
             </Notice>
           )}
 
+          {advice?.kind === 'start' && <FirstQuality advice={advice} />}
+
           <div className="flex items-end justify-between gap-8 max-[1100px]:gap-4">
             <div className="saludo capa min-w-0 flex-1 max-w-[34rem]">
               <h1
@@ -254,7 +258,7 @@ export function PlayPage({
                     <Play className="w-7 h-7 fill-current" />
                     {gameRunning && !covered ? 'Jugando' : 'Jugar'}
                   </button>
-                  {!error && !hostsIssue && <QualityAdvice busy={gameRunning || covered} />}
+                  {advice && (advice.kind === 'start' ? <FirstQuality advice={advice} beside /> : <QualityTip advice={advice} />)}
                 </div>
               ) : (
                 <button onClick={() => onNavigate('accounts')} className="boton oro jugar">
