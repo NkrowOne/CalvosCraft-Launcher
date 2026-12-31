@@ -23,7 +23,7 @@ function ScreenToClient(H: HWND; var P: TPunto): BOOL; external 'ScreenToClient@
 function GetAsyncKeyState(Tecla: Integer): SmallInt; external 'GetAsyncKeyState@user32.dll stdcall';
 function GetForegroundWindow: HWND; external 'GetForegroundWindow@user32.dll stdcall';
 function ReleaseCapture: BOOL; external 'ReleaseCapture@user32.dll stdcall';
-function IsIconic(H: HWND): BOOL; external 'IsIconic@user32.dll stdcall';
+function IsIconic(H: HWND): Integer; external 'IsIconic@user32.dll stdcall';
 function ShowWindow(H: HWND; Modo: Integer): BOOL; external 'ShowWindow@user32.dll stdcall';
 function GetSystemMetrics(Cual: Integer): Integer; external 'GetSystemMetrics@user32.dll stdcall';
 function GetDC(H: HWND): LongWord; external 'GetDC@user32.dll stdcall';
@@ -376,7 +376,7 @@ procedure AlReloj(H: HWND; Mensaje: UINT; Id: UINT; Hora: DWORD);
 var
   Ahora: DWORD;
 begin
-  if Ocupado or IsIconic(WizardForm.Handle) then
+  if Ocupado or (IsIconic(WizardForm.Handle) <> 0) then
     Exit;
   Ocupado := True;
   try
