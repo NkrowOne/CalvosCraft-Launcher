@@ -21,12 +21,13 @@ const stop = (why) => {
   process.exit(0);
 };
 
-const { novedades: id } = await get(ESTADO).catch((e) => stop(`El servidor no contesta (${e.message}).`));
+const id = (await get(ESTADO).catch((e) => stop(`El servidor no contesta (${e.message}).`)))?.novedades;
 if (!id) stop('El servidor no dice qué novedades lleva.');
 if (read(VENTANA)[0].id === id) stop(`La ventana ya enseña «${id}».`);
 
-const game = await get(JUEGO);
-if (game.actualizaciones[0].id !== id) stop(`El servidor lleva «${id}», pero en main ya está «${game.actualizaciones[0].id}».`);
+const game = await get(JUEGO).catch((e) => stop(`No se han podido leer las novedades del juego (${e.message}).`));
+const newest = game?.actualizaciones?.[0]?.id;
+if (newest !== id) stop(`El servidor lleva «${id}», pero en main ya está «${newest}».`);
 const cover = read(PORTADA);
 const entry = cover.actualizaciones[id];
 if (!entry) stop(`::warning::Falta «${id}» en scripts/novedades-portada.json: la ventana de novedades sigue con la actualización anterior.`);
