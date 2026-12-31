@@ -239,9 +239,7 @@ export function PlayPage({
             </Notice>
           )}
 
-          {account && !error && !hostsIssue && !hostsNotice && <QualityAdvice busy={gameRunning || covered} />}
-
-          <div className="flex items-end justify-between gap-8">
+          <div className="flex items-end justify-between gap-8 max-[1100px]:gap-4">
             <div className="saludo capa min-w-0 flex-1 max-w-[34rem]">
               <h1
                 className={`font-display font-extrabold leading-tight tracking-tight truncate ${longName ? 'text-[2rem]' : 'text-[2.6rem]'}`}
@@ -251,10 +249,13 @@ export function PlayPage({
               <p className="mt-1 mb-5 text-base text-claro">{status}</p>
 
               {account ? (
-                <button onClick={() => onLaunch(false)} disabled={gameRunning || covered} className="boton verde jugar">
-                  <Play className="w-7 h-7 fill-current" />
-                  {gameRunning && !covered ? 'Jugando' : 'Jugar'}
-                </button>
+                <div className="flex items-center gap-4">
+                  <button onClick={() => onLaunch(false)} disabled={gameRunning || covered} className="boton verde jugar shrink-0">
+                    <Play className="w-7 h-7 fill-current" />
+                    {gameRunning && !covered ? 'Jugando' : 'Jugar'}
+                  </button>
+                  {!error && !hostsIssue && <QualityAdvice busy={gameRunning || covered} />}
+                </div>
               ) : (
                 <button onClick={() => onNavigate('accounts')} className="boton oro jugar">
                   Empezar
