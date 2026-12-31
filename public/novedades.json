@@ -1,69 +1,5 @@
 [
   {
-    "id": "tiradas-tragaperras",
-    "date": "2026-12-31",
-    "title": "Comercios renovados",
-    "text": "Rótulos, fachadas e interiores nuevos en la ciudad, avisos que no tapan la partida y un juego más fluido.",
-    "image": "comercios.webp",
-    "link": null,
-    "sections": [
-      {
-        "icon": "oak_hanging_sign",
-        "title": "Los comercios",
-        "image": "fachadas.webp",
-        "items": [
-          "Los comercios de la ciudad estrenan rótulos, fachadas e interiores, cada uno con el estilo de su oficio.",
-          "En la sala de fiestas ya se baila."
-        ]
-      },
-      {
-        "icon": "tnt",
-        "title": "Juegos del Calvo",
-        "image": "rotulo.webp",
-        "items": [
-          "Las cuentas atrás y los resultados aparecen en un rótulo en la parte inferior, sin tapar la partida.",
-          "Al apuntarte a un juego verás las caras de los participantes en la tarjeta. Pulsa `F6` para ver la lista completa.",
-          "Escribe `/juegos` para unirte a la partida que esté abierta o ver la que ya ha empezado."
-        ]
-      },
-      {
-        "icon": "compass",
-        "title": "Avisos",
-        "image": "avisos.webp",
-        "items": [
-          "Al descubrir un lugar verás un aviso dorado en la esquina superior derecha, en lugar del título en mitad de la pantalla.",
-          "Si coinciden varias peticiones, cada una muestra su tecla: `F6`, `F9` o `F10`. Puedes cambiarlas en Opciones > Controles.",
-          "Los logros de Minecraft aparecen en una tarjeta más pequeña, con las monedas que ganas."
-        ]
-      },
-      {
-        "icon": "gold_ingot",
-        "title": "Sala de la Suerte",
-        "image": "rueda.webp",
-        "items": [
-          "Las tragaperras muestran las monedas que entran y las que ganas, y cada premio con su dibujo.",
-          "La Calvomática puede darte dos tiradas gratis para las tragaperras.",
-          "La rueda de la suerte tiene un reparto de casillas nuevo."
-        ]
-      },
-      {
-        "icon": "spyglass",
-        "title": "Gráficos",
-        "items": [
-          "La ciudad va más fluida, sobre todo en ordenadores modestos y sin sombreadores.",
-          "También mejora con sombreadores en la plaza, en la Sala de la Suerte y en los escenarios de los juegos."
-        ]
-      },
-      {
-        "icon": "launcher",
-        "title": "CalvosCraft Launcher",
-        "items": [
-          "En los ordenadores modestos, el launcher recomienda la calidad «Rendimiento». Quien juega por primera vez empieza con ella y puede cambiarla."
-        ]
-      }
-    ]
-  },
-  {
     "id": "baul-por-pasos",
     "date": "2026-12-31",
     "title": "Armas, tiendas y esbirros",
@@ -279,7 +215,8 @@
         "title": "CalvosCraft Launcher",
         "items": [
           "Las novedades tienen una ventana nueva, ordenada por actualizaciones. Una exclamación te avisa cuando hay algo sin leer.",
-          "Si tu ordenador tiene dos tarjetas gráficas, el juego usa la de alto rendimiento."
+          "Si tu ordenador tiene dos tarjetas gráficas, el juego usa la de alto rendimiento.",
+          "En los ordenadores modestos, el launcher recomienda la calidad «Rendimiento». Quien juega por primera vez empieza con ella y puede cambiarla."
         ]
       }
     ]
