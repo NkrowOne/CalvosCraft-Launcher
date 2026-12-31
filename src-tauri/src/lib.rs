@@ -5,6 +5,8 @@ mod crash;
 #[cfg(windows)]
 mod front;
 mod game;
+#[cfg(windows)]
+mod gpu;
 mod hosts;
 mod interface;
 mod java;
@@ -711,6 +713,9 @@ struct News {
     title: String,
     text: String,
     link: Option<String>,
+    /// The image and the sections: only the page understands them, and it can be newer than the program
+    #[serde(flatten)]
+    rest: serde_json::Map<String, serde_json::Value>,
 }
 
 /// The news are read from the repository, so that they can change without a new version of the launcher.
@@ -935,6 +940,14 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_news_reach_the_page_whole() {
+        let file: serde_json::Value = serde_json::from_str(include_str!("../../public/novedades.json")).unwrap();
+        let news: Vec<News> = serde_json::from_value(file.clone()).unwrap();
+        assert!(!news.is_empty());
+        assert_eq!(serde_json::to_value(news).unwrap(), file);
+    }
 
     #[test]
     fn recent_players_come_from_the_file_of_the_mod() {

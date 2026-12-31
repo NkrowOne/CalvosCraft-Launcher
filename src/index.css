@@ -1126,3 +1126,39 @@ select.campo {
     opacity: 0;
   }
 }
+
+/* La exclamación de las novedades sin leer: da un pequeño salto cada pocos segundos */
+.sin-leer {
+  position: absolute;
+  top: -11px;
+  right: -11px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 3px solid var(--color-noche);
+  border-radius: 50%;
+  background: #e0243a;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+  animation: salta 5s ease-in-out infinite;
+}
+
+@keyframes salta {
+  0%,
+  84%,
+  100% {
+    transform: none;
+  }
+  88% {
+    transform: translateY(-7px) rotate(-8deg);
+  }
+  92% {
+    transform: none;
+  }
+  95% {
+    transform: translateY(-3px) rotate(6deg);
+  }
+}
