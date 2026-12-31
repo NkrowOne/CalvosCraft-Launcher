@@ -8,8 +8,8 @@ VIAddVersionKey "CompanyName" "Calvos Inc."
 !define MUI_TEXTCOLOR "F1F5FD"
 !define MUI_INSTFILESPAGE_COLORS "F1F5FD 0D1628"
 
-!define MUI_FINISHPAGE_LINK "Entra en nuestro Discord"
-!define MUI_FINISHPAGE_LINK_LOCATION "https://calvos.gg/invite/p2eg-x"
+!define MUI_FINISHPAGE_LINK "discord.gg/calvos"
+!define MUI_FINISHPAGE_LINK_LOCATION "https://discord.gg/calvos"
 !define MUI_FINISHPAGE_LINK_COLOR "FFC933"
 
 ; Windows pinta siempre en negro el texto de las casillas y sobre el azul no se lee. Por eso, en la
