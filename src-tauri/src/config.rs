@@ -149,6 +149,13 @@ pub struct LauncherSettings {
     pub animated_background: bool,
 }
 
+/// What Java is told about the memory of the game. Nearly everything the game keeps lives for a long time: it goes to its
+/// final place at the second cleaning, and not at the fifteenth, and each cleaning is smaller. Pauses longer than a frame
+/// go down to almost half. The rest avoids the long cleanings that Java started on its own when the city was loaded.
+const JVM_ARGS: &str = "-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=40 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:G1NewSizePercent=15 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 -XX:MaxTenuringThreshold=2 -XX:-G1UseAdaptiveIHOP -XX:InitiatingHeapOccupancyPercent=55 -XX:ReservedCodeCacheSize=400M -XX:+PerfDisableSharedMem";
+/// The ones up to version 1.6.0, which are saved in every computer.
+const OLD_JVM_ARGS: &str = "-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20";
+
 impl Default for LauncherSettings {
     fn default() -> Self {
         Self {
@@ -159,7 +166,7 @@ impl Default for LauncherSettings {
             auto_connect: true,
             reopen_after_game: true,
             java_path_override: None,
-            jvm_args: "-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20".to_string(),
+            jvm_args: JVM_ARGS.to_string(),
             music_enabled: true,
             music_volume: 30,
             animated_background: true,
@@ -201,6 +208,14 @@ pub struct LauncherData {
 }
 
 impl LauncherData {
+    /// Nobody can edit them in the launcher: if they are the old ones, nobody chose them.
+    fn renew_jvm_args(mut self) -> Self {
+        if self.settings.jvm_args == OLD_JVM_ARGS {
+            self.settings.jvm_args = JVM_ARGS.to_string();
+        }
+        self
+    }
+
     /// Version 1.0.0 saved its 80 even if nobody had chosen it. Only once: whoever wants 80 can set it again.
     fn turn_music_down(mut self) -> Self {
         if !self.music_turned_down && self.settings.music_volume == 80 {
@@ -264,7 +279,7 @@ fn load_state_from(path: &Path) -> LauncherData {
             continue;
         };
         match serde_json::from_str::<LauncherData>(&raw) {
-            Ok(data) => return data.turn_music_down(),
+            Ok(data) => return data.turn_music_down().renew_jvm_args(),
             Err(_) => {
                 let _ = fs::rename(candidate, with_suffix(candidate, "danado"));
             }
@@ -371,6 +386,15 @@ mod tests {
             data.settings.music_volume = 80;
             save_state_to(&path, &data).unwrap();
             assert_eq!(load_state_from(&path).settings.music_volume, 80);
+        }
+    }
+
+    #[test]
+    fn the_old_java_options_are_renewed_and_your_own_are_not() {
+        let path = file();
+        for (saved, loaded) in [(OLD_JVM_ARGS, JVM_ARGS), ("", ""), ("-XX:+UseZGC", "-XX:+UseZGC")] {
+            write_atomic(&path, format!(r#"{{"settings": {{"jvm_args": "{saved}"}}}}"#).as_bytes(), false).unwrap();
+            assert_eq!(load_state_from(&path).settings.jvm_args, loaded);
         }
     }
 
