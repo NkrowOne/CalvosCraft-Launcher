@@ -1,8 +1,9 @@
 {
   "actualizaciones": {
     "aspectos-armas": {
+      "version": "2.0",
       "title": "Nuevo casino",
-      "text": "Juega en el casino, estrena armas y juguetes, visita el pueblo blanco y encuentra tesoros en el mundo salvaje.",
+      "text": "Juega en el casino, baila en la Sala de Fiestas, estrena armas y juguetes y encuentra tesoros en el mundo salvaje.",
       "image": "casino.webp",
       "images": {
         "Casino": "casino-sala.webp",
@@ -14,7 +15,7 @@
         "Bazar": "juguetes.webp",
         "La ciudad crece": "pueblo-blanco.webp",
         "Tu base": "base-atacada.webp",
-        "Sala de fiestas": "sala-de-fiestas.webp"
+        "Sala de Fiestas": "sala-de-fiestas.webp"
       }
     },
     "tiradas-tragaperras": {
