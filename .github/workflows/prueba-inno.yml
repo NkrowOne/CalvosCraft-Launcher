@@ -64,12 +64,6 @@ jobs:
             Ejecuta $inno '/VERYSILENT /SUPPRESSMSGBOXES'; Estado "Inno 1.6.0 sobre NSIS $v"
             Quitar; Estado 'desinstalado'
           }
-          Ejecuta 'C:\p\inno\CalvosCraft.Launcher_1.5.0_x64-setup.exe' '/VERYSILENT /SUPPRESSMSGBOXES'; Estado 'Inno 1.5.0'
-          Start-Process $exe
-          foreach ($i in 1..30) { Start-Sleep 3; if ((Get-Item $exe -ErrorAction SilentlyContinue).VersionInfo.FileVersion -like '1.6*') { break } }
-          Start-Sleep 8; Estado "actualizacion automatica desde Inno 1.5.0 tras $($i * 3) s"
-          "  en marcha: $([bool](Get-Process calvoscraft-launcher -ErrorAction SilentlyContinue))"
-          Quitar; Estado 'desinstalado'
           Get-MpThreatDetection | Format-List ThreatID, Resources
           exit 0
       - name: Capturas
