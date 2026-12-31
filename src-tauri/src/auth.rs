@@ -72,6 +72,7 @@ pub fn create_calvos_account(username: String, password: String, action: Account
         access_token: None,
         refresh_token: None,
         expires_at: None,
+        friends_key: None,
         skin: SkinInfo::default(),
     })
 }
@@ -144,7 +145,9 @@ pub fn keep_account(data: &mut LauncherData, new: Account, replaces: Option<&str
     let id = match same_name.or(corrected) {
         Some(i) => {
             let account = &mut data.accounts[i];
-            *account = Account { id: account.id.clone(), skin: account.skin.clone(), ..new };
+            // The key belongs to a player, and with another name it is another one
+            let friends_key = account.friends_key.take().filter(|_| account.username == new.username);
+            *account = Account { id: account.id.clone(), skin: account.skin.clone(), friends_key, ..new };
             account.id.clone()
         }
         None => {
@@ -555,6 +558,7 @@ async fn exchange_ms_token_for_minecraft(
         access_token: Some(mc_access_token),
         refresh_token,
         expires_at: Some(Utc::now().timestamp() + mc_expires_in),
+        friends_key: None,
         skin,
     })
 }

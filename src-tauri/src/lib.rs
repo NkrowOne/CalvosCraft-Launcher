@@ -18,6 +18,7 @@ mod quality;
 mod server_ping;
 mod session;
 mod skins;
+mod social;
 mod updater;
 mod vault;
 mod window;
@@ -168,6 +169,42 @@ fn remove_friend(state: State<'_, AppState>, name: String) -> Result<Vec<String>
     Ok(data.friends.clone())
 }
 
+/// The list of the active account, in the server. The one above is only for servers that do not have it yet.
+async fn ask_friends(state: &AppState, action: social::Action, who: &str) -> Result<social::Social, String> {
+    let account = {
+        let mut data = state.data.lock().unwrap();
+        if social::take_key(&game_dir(), &mut data.accounts) {
+            save_state(&data)?;
+        }
+        let active = data.active_account_id.clone();
+        data.accounts.iter().find(|a| Some(&a.id) == active.as_ref()).cloned()
+    };
+    let id = account.as_ref().map(|a| a.id.clone());
+    let had = account.and_then(|a| a.friends_key);
+    let mut key = had.clone();
+    let answer = social::ask(SERVER_HOST, SERVER_PORT, id.clone(), &mut key, action, who).await;
+    if key != had {
+        let mut data = state.data.lock().unwrap();
+        // Unless the game has left a new one in the meantime
+        if let Some(a) = data.accounts.iter_mut().find(|a| Some(&a.id) == id.as_ref() && a.friends_key == had) {
+            a.friends_key = key;
+            save_state(&data)?;
+        }
+    }
+    answer
+}
+
+#[tauri::command]
+async fn get_social(state: State<'_, AppState>) -> Result<social::Social, String> {
+    ask_friends(&state, social::Action::View, "").await
+}
+
+/// `who`: the identifier that the server has given or, to search and to send a request, the name.
+#[tauri::command]
+async fn change_social(state: State<'_, AppState>, action: social::Action, who: String) -> Result<social::Social, String> {
+    ask_friends(&state, action, &who).await
+}
+
 #[tauri::command]
 fn get_accounts(state: State<'_, AppState>) -> AccountsSnapshot {
     let data = state.data.lock().unwrap();
@@ -215,6 +252,7 @@ async fn rename_calvos_account(
     acc.uuid = auth::offline_uuid(&new_username);
     acc.action = Some(AccountAction::Register); // For the server it is a new player
     acc.issue = None;
+    acc.friends_key = None;
     save_state(&data)?;
     Ok(AccountsSnapshot::from(&*data))
 }
@@ -891,6 +929,8 @@ pub fn run() {
             get_recent_players,
             add_friend,
             remove_friend,
+            get_social,
+            change_social,
             get_accounts,
             add_calvos_account,
             rename_calvos_account,

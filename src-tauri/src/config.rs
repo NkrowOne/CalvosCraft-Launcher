@@ -93,6 +93,9 @@ pub struct Account {
     /// Token expiration unix timestamp (seconds)
     #[serde(default)]
     pub expires_at: Option<i64>,
+    /// To see and change the list of friends without entering the server (see `social`)
+    #[serde(default, with = "vault::token")]
+    pub friends_key: Option<String>,
     #[serde(default)]
     pub skin: SkinInfo,
 }
@@ -188,7 +191,7 @@ pub struct LauncherData {
     pub installed_fabric: Option<String>,
     pub managed_modpack_files: Vec<String>,
     pub skin_library: Vec<SavedSkin>,
-    /// Names of players. Only on this computer: nobody else knows about the list
+    /// Names of players, from when the list was only on this computer. The one of `social` replaces it
     pub friends: Vec<String>,
     /// The last graphics level chosen here. The options themselves are in the game
     pub quality: Option<Level>,
