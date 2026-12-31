@@ -1,5 +1,19 @@
 {
   "actualizaciones": {
+    "aspectos-armas": {
+      "title": "Nuevo casino",
+      "text": "Juega en el casino, estrena seis armas especiales y encuentra tesoros y monedas en el mundo salvaje.",
+      "image": "casino.webp",
+      "images": {
+        "Casino": "casino-sala.webp",
+        "Armas especiales": "arsenal.webp",
+        "Aspectos para tus armas": "aspectos.webp",
+        "Monedas en el mundo salvaje": "mundo-salvaje.webp",
+        "El taller de Roque": "taller.webp",
+        "Instrumentos en Musicalvos": "musicalvos.webp",
+        "Bazar": "bazar.webp"
+      }
+    },
     "tiradas-tragaperras": {
       "date": "2026-12-31",
       "title": "Comercios renovados",
