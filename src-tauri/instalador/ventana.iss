@@ -20,7 +20,7 @@ function KillTimer(H: HWND; Id: UINT): BOOL; external 'KillTimer@user32.dll stdc
 function GetTickCount: DWORD; external 'GetTickCount@kernel32.dll stdcall';
 function GetCursorPos(var P: TPunto): BOOL; external 'GetCursorPos@user32.dll stdcall';
 function ScreenToClient(H: HWND; var P: TPunto): BOOL; external 'ScreenToClient@user32.dll stdcall';
-function GetAsyncKeyState(Tecla: Integer): SmallInt; external 'GetAsyncKeyState@user32.dll stdcall';
+function GetKeyState(Tecla: Integer): SmallInt; external 'GetKeyState@user32.dll stdcall';
 function GetForegroundWindow: HWND; external 'GetForegroundWindow@user32.dll stdcall';
 function ReleaseCapture: BOOL; external 'ReleaseCapture@user32.dll stdcall';
 function IsIconic(H: HWND): Integer; external 'IsIconic@user32.dll stdcall';
@@ -335,7 +335,7 @@ begin
   GetCursorPos(R);
   ScreenToClient(WizardForm.Handle, R);
   Activa := GetForegroundWindow = WizardForm.Handle;
-  Abajo := GetAsyncKeyState(1) < 0;
+  Abajo := GetKeyState(1) < 0;
   Resalta(Encima[0], Instalar, Activa and Dentro(Instalar, R.X, R.Y));
   Resalta(Encima[1], Abrir, Activa and Dentro(Abrir, R.X, R.Y));
   Resalta(Encima[2], Cambiar, Activa and Dentro(Cambiar, R.X, R.Y));
@@ -402,7 +402,6 @@ begin
     Exit;
   if WizardForm.NextButton.Enabled then
   begin
-    Avisado := True;
     if WizardForm.PreparingYesRadio.Visible then
       WizardForm.PreparingYesRadio.Checked := True;
     Pulsa(WizardForm.NextButton);
