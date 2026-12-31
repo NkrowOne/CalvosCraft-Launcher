@@ -1138,8 +1138,8 @@ select.campo {
   height: 30px;
   border: 3px solid var(--color-noche);
   border-radius: 50%;
-  background: var(--color-oro);
-  color: #241702;
+  background: #e0243a;
+  color: #fff;
   font-size: 18px;
   font-weight: 800;
   line-height: 1;

@@ -40,7 +40,7 @@ export function NewsCard() {
           setUnread(false);
           setOpened(true);
         }}
-        className={`capa relative block w-full text-left rounded-xl bg-noche/85 border transition hover:border-white ${unread ? 'border-oro' : 'border-linea'}`}
+        className="capa relative block w-full text-left rounded-xl bg-noche/85 border border-linea transition hover:border-white"
       >
         {latest.image && (
           <span className="block overflow-hidden rounded-t-[11px]">
