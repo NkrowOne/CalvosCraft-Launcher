@@ -39,7 +39,7 @@ var
   Medidas: TArrayOfString;
   Escala, Juego: Integer;      { Tamaño de la ventana y juego de cuadros, en tanto por ciento }
   Fondo: TBitmapImage;
-  Limpia: TBitmapImage;
+  Quieta, Limpia: TBitmapImage;
   Tiras, Cielos: array[0..2] of TBitmapImage;
   Zonas: array[0..2] of TMedida;
   Hojas: array[0..5] of TBitmapImage;
@@ -152,6 +152,17 @@ begin
   end;
 end;
 
+{ La isla del principio, tal como la espera el primer cuadro de la construcción }
+procedure IslaQuieta;
+var
+  De, A: LongWord;
+begin
+  De := Quieta.Bitmap.Canvas.Handle;
+  A := Fondo.Bitmap.Canvas.Handle;
+  BitBlt(A, 0, 0, Quieta.Bitmap.Width, Quieta.Bitmap.Height, De, 0, 0, $CC0020);
+  Fondo.Invalidate;
+end;
+
 procedure LimpiaCielo;
 var
   De, A: LongWord;
@@ -256,8 +267,7 @@ begin
   if Estado <> Inicio then
     Exit;
   { La construcción parte de la isla quieta }
-  PonCelda(0, 0);
-  PonCelda(1, 0);
+  IslaQuieta;
   Avance := 0;
   Cuadro := 0;
   PonEstado(Obra);
@@ -505,6 +515,7 @@ begin
   CargaTira(0, 'c');
   CargaTira(1, 'g');
   CargaTira(2, 'n');
+  Quieta := Imagen(IntToStr(Juego), 'fondo');
   Limpia := Imagen(IntToStr(Juego), 'limpia');
   for I := 1 to Cuadros do
     Trozos[I] := Medida(Format('%d-o%.2d', [Juego, I]));
@@ -592,8 +603,7 @@ begin
   { Al pulsar Intro }
   if (Estado = Inicio) and (CurPageID <> wpWelcome) then
   begin
-    PonCelda(0, 0);
-    PonCelda(1, 0);
+    IslaQuieta;
     PonEstado(Obra);
   end;
   if CurPageID = wpFinished then
