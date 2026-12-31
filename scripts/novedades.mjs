@@ -7,9 +7,22 @@ const read = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 const cover = read(new URL('./novedades-portada.json', import.meta.url));
 const problems = [];
 
+/** Iconos del juego que los launchers ya instalados no conocen: se pone el más parecido de los de NewsWindow.tsx. */
+const SIMILAR = [
+  [/arma\/(electrica|violin|saxofon)|jukebox/, 'music_disc_cat'],
+  [/arma\/lampara/, 'lantern'],
+  [/arma\/(?!guitarra|medianoche|trompeta)/, 'calvoscraft:arma/medianoche'],
+  [/premio_|gold_nugget/, 'emerald'],
+  [/firework/, 'nether_star'],
+  [/_sign$/, 'oak_hanging_sign'],
+  [/_bush$/, 'grass_block'],
+];
+const icon = (name) => SIMILAR.find(([like]) => like.test(name))?.[1] ?? name;
+
 /** En el juego, lo que se escribe o se pulsa va en amarillo: «&e/perfil&f». Aquí, entre comillas invertidas. */
 function text(value) {
-  const marked = value.replace(/&e(\s*)(.+?)(\s*)(?:&f|$)/g, '$1`$2`$3');
+  // «¤» es el dibujo de la moneda, que solo tiene la letra del juego
+  const marked = value.replace(/¤([\d.]+)/g, '$1 monedas').replace(/&e(\s*)(.+?)(\s*)(?:&f|$)/g, '$1`$2`$3');
   if (/&[0-9a-fk-or]/.test(marked)) problems.push(`Color sin convertir: ${value}`);
   return marked;
 }
@@ -26,7 +39,7 @@ const updates = read(process.argv[2]).actualizaciones.map(({ id, apartados }) =>
   const { images = {}, launcher, ...head } = cover.actualizaciones[id] ?? {};
   if (!head.title) problems.push(`Falta «${id}» en novedades-portada.json`);
   const sections = apartados.filter(forJava).map((s) => ({
-    icon: s.icono,
+    icon: icon(s.icono),
     title: s.titulo,
     image: image(images[s.titulo]),
     items: s.cambios.filter(forJava).map((c) => text(c.texto ?? c)),
