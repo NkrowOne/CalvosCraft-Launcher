@@ -11,6 +11,8 @@ const problems = [];
 const SIMILAR = [
   [/arma\/(electrica|violin|saxofon)|jukebox/, 'music_disc_cat'],
   [/arma\/lampara/, 'lantern'],
+  [/fiesta\/bola/, 'music_disc_cat'],
+  [/^(bell|clock)$/, 'goat_horn'],
   [/arma\/(?!guitarra|medianoche|trompeta)/, 'calvoscraft:arma/medianoche'],
   [/premio_|gold_nugget/, 'emerald'],
   [/firework/, 'nether_star'],
@@ -22,7 +24,7 @@ const icon = (name) => SIMILAR.find(([like]) => like.test(name))?.[1] ?? name;
 /** En el juego, lo que se escribe o se pulsa va en amarillo: «&e/perfil&f». Aquí, entre comillas invertidas. */
 function text(value) {
   // «¤» es el dibujo de la moneda, que solo tiene la letra del juego
-  const marked = value.replace(/¤([\d.]+)/g, '$1 monedas').replace(/&e(\s*)(.+?)(\s*)(?:&f|$)/g, '$1`$2`$3');
+  const marked = value.replace(/¤(\d+(?:[\s.]\d{3})*)/g, '$1 monedas').replace(/&e(\s*)(.+?)(\s*)(?:&f|$)/g, '$1`$2`$3');
   if (/&[0-9a-fk-or]/.test(marked)) problems.push(`Color sin convertir: ${value}`);
   return marked;
 }
@@ -55,6 +57,12 @@ const updates = read(process.argv[2]).actualizaciones.map(({ id, apartados }) =>
   return { id, ...head, link: null, sections: sections.filter((s) => s.items.length) };
 });
 
+// La ventana no usa la versión, pero Ivy la pone en el encabezado de Discord y no anuncia una actualización sin ella; en el juego sale en F1
+for (const [i, { id, version }] of read(process.argv[2]).actualizaciones.entries()) {
+  const ours = cover.actualizaciones[id]?.version;
+  if (!ours && (version || i === 0)) console.warn(`Falta «version» en «${id}», en novedades-portada.json`);
+  else if (version && version !== ours) console.warn(`La versión de «${id}» es ${ours} en novedades-portada.json y ${version} en el juego`);
+}
 if (problems.length) {
   console.error(problems.join('\n'));
   process.exit(1);
