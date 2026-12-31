@@ -1,0 +1,132 @@
+name: Prueba de Inno Setup
+on:
+  push:
+    branches: [claude/project-thread-d9d93q]
+permissions:
+  contents: read
+jobs:
+  ventana:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar
+        shell: pwsh
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          $v = '1.6.0'
+          gh release download "v$v" -p '*setup.exe' -D "C:\p\$v"
+          7z x -y "-oC:\p\$v\dentro" "C:\p\$v\CalvosCraft.Launcher_${v}_x64-setup.exe" | Out-Null
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q "/DVersion=$v" "/DPrograma=C:\p\$v\dentro\calvoscraft-launcher.exe" "/DSalida=C:\p\inno" src-tauri\instalador\CalvosCraft-Launcher.iss
+          if ($LASTEXITCODE) { exit 1 }
+          Get-ChildItem C:\p\inno | ForEach-Object { "$($_.Name) $($_.Length) $((Get-FileHash $_.FullName).Hash.ToLower())" }
+      - uses: actions/upload-artifact@v4
+        with: { name: inno, path: 'C:\p\inno\*1.6.0*.exe' }
+      - name: Capturas
+        shell: powershell
+        run: |
+          foreach ($e in (Get-MpPreference).ExclusionPath) { Remove-MpPreference -ExclusionPath $e }; Set-MpPreference -DisableRealtimeMonitoring $false; "Defender en marcha: $((Get-MpComputerStatus).RealTimeProtectionEnabled)"
+          $av = Start-Job { choco install ffmpeg -y --no-progress | Select-Object -Last 1 }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          Add-Type 'using System;using System.Runtime.InteropServices;public class U{public struct R{public int a,b,c,d;}[DllImport("user32.dll")]public static extern bool SetCursorPos(int x,int y);[DllImport("user32.dll")]public static extern void mouse_event(uint f,uint x,uint y,uint d,UIntPtr e);[DllImport("user32.dll")]public static extern bool GetWindowRect(IntPtr h,out R r);[DllImport("user32.dll")]public static extern IntPtr FindWindow(string c,string t);}'
+          $ErrorActionPreference = 'Continue'; $f = 'C:\p\fotos'; New-Item -ItemType Directory $f -Force | Out-Null
+          $inno = 'C:\p\inno\CalvosCraft.Launcher_1.6.0_x64-setup.exe'; $z = [UIntPtr]::Zero
+          $w = New-Object -ComObject WScript.Shell
+          function Pantalla($a, $b) { try { Set-DisplayResolution -Width $a -Height $b -Force -ErrorAction Stop } catch { "$_" }; Start-Sleep 3; $s = [Windows.Forms.Screen]::PrimaryScreen.Bounds; "pantalla $($s.Width)x$($s.Height)" }
+          function Sitio { $r = New-Object U+R; $null = [U]::GetWindowRect([U]::FindWindow('TWizardForm', [NullString]::Value), [ref]$r); $r }
+          # Solo la ventana
+          function Foto($n) { $r = Sitio; $i = New-Object Drawing.Bitmap ($r.c - $r.a), ($r.d - $r.b); [Drawing.Graphics]::FromImage($i).CopyFromScreen($r.a, $r.b, 0, 0, $i.Size); $i.Save("$f\$n.png") }
+          function Entera($n) { $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("$f\$n.png") }
+          function Raton($x, $y, $clic) { $r = Sitio; $e = ($r.c - $r.a) / 960; $null = [U]::SetCursorPos($r.a + $x * $e, $r.b + $y * $e); Start-Sleep -Milliseconds 250; if ($clic) { [U]::mouse_event(2, 0, 0, 0, $z); Start-Sleep -Milliseconds 130; [U]::mouse_event(4, 0, 0, 0, $z); Start-Sleep -Milliseconds 250 } }
+          function Tecla($t) { [Windows.Forms.SendKeys]::SendWait($t) }
+          function Abre($n, $e, $mas = '/NORESTART') { Get-Process calvoscraft-launcher, CalvosCraft.Launcher* -ErrorAction SilentlyContinue | Stop-Process -Force; $script:q = Start-Process $inno "/ESCALA=$e", "/MEDIR=1", $mas, "/LOG=$f\registro-$n.txt" -PassThru; Start-Sleep 4; $null = $w.AppActivate('Instalar CalvosCraft Launcher'); Start-Sleep 1; $r = Sitio; "$n ventana $($r.c - $r.a)x$($r.d - $r.b) en $($r.a),$($r.b)" }
+          function Fin($n) { Start-Sleep 4; "$n termina: $($q.HasExited) launcher: $(@(Get-Process calvoscraft-launcher -ErrorAction SilentlyContinue).Count) dibujo: $(@(Select-String -Path "$f\registro-$n.txt" -Pattern 'Falla el dibujo').Count) fallos" }
+          Pantalla 1920 1080; (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 1
+          # Todas las pantallas, moviendo la ventana y cambiando el acceso directo
+          Abre 'a' 100; Raton 700 580; Foto 'a1'; Raton 60 458 $true; Foto 'a2'; Raton 60 458 $true; Raton 200 356; Foto 'a3'; [U]::mouse_event(2, 0, 0, 0, $z); Start-Sleep -Milliseconds 300; Foto 'a4'; Raton 700 580; [U]::mouse_event(4, 0, 0, 0, $z); Start-Sleep -Milliseconds 200; Foto 'a5'
+          Raton 500 16; [U]::mouse_event(2, 0, 0, 0, $z); Start-Sleep -Milliseconds 120; foreach ($k in 1..10) { [U]::mouse_event(1, 12, 6, 0, $z); Start-Sleep -Milliseconds 20 }; [U]::mouse_event(4, 0, 0, 0, $z); Start-Sleep -Milliseconds 300; $r = Sitio; "movida a $($r.a),$($r.b)"
+          Raton 200 356 $true; Raton 700 580; foreach ($k in 1..14) { Foto ('b{0:d2}' -f $k); Start-Sleep -Milliseconds 220 }; Start-Sleep 4; Foto 'c1'; Raton 200 356; Foto 'c2'; Raton 200 356 $true; Fin 'a'; Entera 'd1'
+          # Medir la fluidez sin capturas de por medio
+          foreach ($e in 100, 125, 150) { Abre "m-$e" $e; Raton 700 580; Start-Sleep 3; Raton 200 356 $true; Raton 700 580; Start-Sleep 10; Raton 204 460 $true; Fin "m-$e" }
+          # Las dos direcciones
+          Abre 'webs' 100; Raton 150 564; Foto 'h1'; Raton 300 564; Foto 'h2'; foreach ($x in 150, 300) { Raton $x 564 $true; Start-Sleep 6; Get-CimInstance Win32_Process -Filter "name='msedge.exe'" | Where-Object CommandLine -match 'calvos' | ForEach-Object { "web abierta: " + ($_.CommandLine -replace '.*(https://\S*calvos\S*).*', '$1') }; Get-Process msedge -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1; $null = $w.AppActivate('Instalar CalvosCraft Launcher') }; Raton 936 18 $true; Fin 'webs'
+          # Con el teclado y en varios tamaños
+          foreach ($e in 100, 125, 150, 100, 125, 150) { $k++; $n = "r$k-$e"; Abre $n $e; if ($k % 2) { Tecla '{ENTER}' } else { Raton 200 356 $true }; Start-Sleep 7; Foto $n; if ($k % 2) { Tecla '{ENTER}' } else { Raton 204 460 $true }; Fin $n }
+          # Otra carpeta
+          Abre 'carpeta' 125; Raton 340 504 $true; Start-Sleep 6; Tecla 'C:\p{ENTER}'; Start-Sleep 2; Entera 'e1'; Tecla '{ENTER}'; Start-Sleep 3; Foto 'e2'; Raton 200 356 $true; Start-Sleep 7; Foto 'e3'; Raton 204 460 $true; Fin 'carpeta'
+          Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\gg.calvos* | Format-List DisplayName, Publisher, HelpLink, URLInfoAbout, URLUpdateInfo
+          Get-ChildItem 'C:\p\CalvosCraft Launcher' -ErrorAction Continue | ForEach-Object FullName
+          # Salir sin instalar
+          Abre 'salir' 100; Raton 936 18; Foto 'f1'; Raton 936 18 $true; Fin 'salir'
+          Abre 'escape' 100; Tecla '{ESC}'; Fin 'escape'
+          # Vídeo
+          $null = Wait-Job $av -Timeout 90; $env:Path += ';C:\ProgramData\chocolatey\bin'
+          # A cámara lenta (ocho veces) y a 15 imágenes por segundo: al acelerarlo quedan 60 reales aunque grabar cueste
+          $null = [U]::SetCursorPos(1500, 900); Abre 'video' 100 '/LENTO=8'; $r = Sitio
+          $v = Start-Process ffmpeg "-y -loglevel error -f gdigrab -framerate 15 -t 96 -offset_x $($r.a) -offset_y $($r.b) -video_size 960x600 -i desktop -vf setpts=PTS/8 -r 60 -c:v libx264 -preset veryfast -crf 14 $f\video.mp4" -PassThru -WindowStyle Hidden; Start-Sleep 10
+          Raton 420 420; Raton 300 390; Raton 200 356; Start-Sleep 5; Raton 200 356 $true; Start-Sleep 3; Raton 420 540; Start-Sleep 58; Raton 300 400; Raton 200 356; Start-Sleep 5; $v.WaitForExit(60000) | Out-Null; Raton 204 460 $true; Start-Sleep 3; Fin 'video'
+          # Tamaño doble, si la pantalla lo admite
+          Pantalla 2560 1600; Abre 'doble' 200; Foto 'g1'; Raton 200 356 $true; Start-Sleep 7; Foto 'g2'; Raton 204 460 $true; Fin 'doble'
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: fotos, path: 'C:\p\fotos' }
+  instalaciones:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar
+        shell: pwsh
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          foreach ($v in '1.5.0', '1.6.0') {
+            gh release download "v$v" -p '*setup.exe' -D "C:\p\$v"
+            7z x -y "-oC:\p\$v\dentro" "C:\p\$v\CalvosCraft.Launcher_${v}_x64-setup.exe" | Out-Null
+            & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q "/DVersion=$v" "/DPrograma=C:\p\$v\dentro\calvoscraft-launcher.exe" "/DSalida=C:\p\inno" src-tauri\instalador\CalvosCraft-Launcher.iss
+            if ($LASTEXITCODE) { exit 1 }
+          }
+          Get-ChildItem C:\p\inno | ForEach-Object { "$($_.Name) $($_.Length) $((Get-FileHash $_.FullName).Hash.ToLower())" }
+          Get-ChildItem C:\p\inno\*1.6.0*, C:\p\1.6.0\dentro\calvoscraft-launcher.exe | ForEach-Object { $_.VersionInfo | Format-List FileName, ProductName, CompanyName, FileDescription, FileVersion, ProductVersion, LegalCopyright }
+          (Get-FileHash C:\p\1.6.0\dentro\calvoscraft-launcher.exe).Hash.ToLower()
+      - name: Microsoft Defender
+        shell: pwsh
+        run: |
+          foreach ($e in (Get-MpPreference).ExclusionPath) { Remove-MpPreference -ExclusionPath $e }
+          Set-MpPreference -MAPSReporting Advanced -CloudBlockLevel High -CloudExtendedTimeout 50 -DisableRealtimeMonitoring $false
+          $mp = (Get-ChildItem "$env:ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe" | Select-Object -Last 1).FullName
+          & $mp -SignatureUpdate | Select-Object -Last 2
+          Get-ChildItem C:\p\inno\*.exe | ForEach-Object {
+            Set-Content -Path $_.FullName -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3"
+            & $mp -Scan -ScanType 3 -File $_.FullName -DisableRemediation
+          }
+          exit 0
+      - name: Instalar, actualizar y desinstalar
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $dir = "$env:LOCALAPPDATA\CalvosCraft Launcher"; $exe = "$dir\calvoscraft-launcher.exe"
+          $inno = 'C:\p\inno\CalvosCraft.Launcher_1.6.0_x64-setup.exe'
+          function Estado($t) {
+            Write-Host "=== $t"
+            if (Test-Path $dir) { '  carpeta:'; Get-ChildItem $dir | ForEach-Object { "  $($_.Name) $($_.Length)" } } else { '  sin carpeta' }
+            if (Test-Path $exe) { "  version $((Get-Item $exe).VersionInfo.FileVersion)" }
+            Get-ChildItem HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall | Get-ItemProperty | Where-Object DisplayName -like 'CalvosCraft*' | ForEach-Object { "  aplicacion: $($_.DisplayName) | $($_.DisplayVersion) | $($_.Publisher) | $($_.UninstallString)" }
+            foreach ($l in "$([Environment]::GetFolderPath('Desktop'))\CalvosCraft Launcher.lnk", "$([Environment]::GetFolderPath('Programs'))\CalvosCraft Launcher.lnk") { "  $(Test-Path $l) $l" }
+          }
+          Get-ChildItem C:\p\inno\*.exe | Unblock-File # La marca de descarga abre un aviso de Windows que aquí nadie contesta
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing; New-Item -ItemType Directory C:\p\fotos -Force | Out-Null
+          function Foto($n) { $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("C:\p\fotos\$n.png") }
+          function Ejecuta($f, $a) { $q = Start-Process $f $a -PassThru; if (-not $q.WaitForExit(60000)) { Write-Host "  SIN TERMINAR: $f"; Foto "bloqueo-$($q.Id)"; Stop-Process $q -Force } }
+          function Quitar { Get-Process calvoscraft-launcher -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1; Ejecuta "$dir\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES'; Start-Sleep 3 }
+          Ejecuta $inno '/VERYSILENT /SUPPRESSMSGBOXES /LANG=es'; Estado 'instalacion limpia'
+          $p = Start-Process $exe -PassThru; Start-Sleep 10; "  en marcha: $(-not $p.HasExited)"
+          Ejecuta $inno '/VERYSILENT /SUPPRESSMSGBOXES'; Estado 'encima, con el launcher abierto'
+          Quitar; Estado 'desinstalado'
+          foreach ($v in '1.5.0', '1.6.0') {
+            Ejecuta "C:\p\$v\CalvosCraft.Launcher_${v}_x64-setup.exe" '/S'; Estado "NSIS $v"
+            Ejecuta $inno '/VERYSILENT /SUPPRESSMSGBOXES'; Estado "Inno 1.6.0 sobre NSIS $v"
+            Quitar; Estado 'desinstalado'
+          }
+          Get-MpThreatDetection | Format-List ThreatID, Resources
+          exit 0

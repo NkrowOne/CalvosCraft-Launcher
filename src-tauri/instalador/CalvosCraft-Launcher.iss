@@ -4,6 +4,8 @@
 #define Nombre "CalvosCraft Launcher"
 #define Archivo "calvoscraft-launcher.exe"
 #define Comunidad "https://calvos.gg"
+; Invitación al Discord de Calvos que da el rol «Minecrafter»
+#define Discord "https://calvos.gg/invite/p2eg-x"
 #define Servidor "https://minecraft.calvos.gg"
 #ifndef Salida
   #define Salida "."
@@ -16,7 +18,7 @@ AppVersion={#Version}
 AppVerName={#Nombre}
 AppPublisher=Calvos Inc.
 AppPublisherURL={#Comunidad}
-AppSupportURL=https://discord.gg/calvos
+AppSupportURL={#Discord}
 AppUpdatesURL={#Servidor}
 AppCopyright=© Calvos Inc.
 VersionInfoVersion={#Version}

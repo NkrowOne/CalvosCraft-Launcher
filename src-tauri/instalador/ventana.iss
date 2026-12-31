@@ -579,7 +579,7 @@ begin
     3: Termina(False);
     4: ShowWindow(WizardForm.Handle, 6);
     5: if Estado = Final then Termina(False) else Pulsa(WizardForm.CancelButton);
-    6: Visita('{#Comunidad}');
+    6: Visita('{#Discord}');
     7: Visita('{#Servidor}');
     8:
       begin
