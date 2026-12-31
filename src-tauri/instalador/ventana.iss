@@ -34,6 +34,7 @@ function ScreenToClient(H: HWND; var P: TPunto): BOOL; external 'ScreenToClient@
 function GetKeyState(Tecla: Integer): SmallInt; external 'GetKeyState@user32.dll stdcall';
 function GetForegroundWindow: HWND; external 'GetForegroundWindow@user32.dll stdcall';
 function ReleaseCapture: BOOL; external 'ReleaseCapture@user32.dll stdcall';
+function GetQueueStatus(Cuales: UINT): DWORD; external 'GetQueueStatus@user32.dll stdcall';
 function IsIconic(H: HWND): Integer; external 'IsIconic@user32.dll stdcall';
 function ShowWindow(H: HWND; Modo: Integer): BOOL; external 'ShowWindow@user32.dll stdcall';
 function GetSystemMetrics(Cual: Integer): Integer; external 'GetSystemMetrics@user32.dll stdcall';
@@ -81,7 +82,7 @@ var
   Letra: LongWord;
   Regla: TLabel;
   Ruta: String;
-  Estado, Cambio, Bajado, Volando, Fallos: Integer;
+  Estado, Cambio, Bajado, Volando, Fallos, Tarda: Integer;
   Reloj, Llamada: LongWord;
   Avance, Meta, FaseCorona, FaseNoria, Ritmo, Reposo: Extended;
   Ultimo: DWORD;
@@ -738,67 +739,85 @@ begin
   end;
 end;
 
-procedure AlReloj(H: HWND; Mensaje: UINT; Id: UINT; Hora: DWORD);
+procedure Fotograma;
 var
   Ahora, Pantalla: DWORD;
   Ms: Integer;
 begin
+  Ahora := Milisegundos;
+  Ms := Ahora - Ultimo;
+  Ultimo := Ahora;
+  if Medir then
+  begin
+    Tics[Estado] := Tics[Estado] + 1;
+    Suma[Estado] := Suma[Estado] + Ms;
+    if Ms > 25 then Lentos[Estado] := Lentos[Estado] + 1;
+    if Ms > 50 then
+    begin
+      MuyLentos[Estado] := MuyLentos[Estado] + 1;
+      Log(Format('Medida: %d ms sin dibujar, estado %d, avance %d, pagina %d', [Ms, Estado, Trunc(Avance), WizardForm.CurPageID]));
+    end;
+    if Ms > Peor[Estado] then Peor[Estado] := Ms;
+  end;
+  { Si Windows se entretiene, el movimiento continúa donde estaba, sin saltos }
+  if Ms > 34 then
+    Ms := 34;
+  MiraRaton(Ms);
+  if not SinDibujo then
+  begin
+    Pantalla := GetDC(WizardForm.Handle);
+    try
+      Anima(Ms, Pantalla);
+      if Repinta or (Cambio > 0) then
+      begin
+        Repinta := False;
+        DibujaPanel(Pantalla);
+        if Cambio > 0 then
+        begin
+          Cambio := Cambio - Ms;
+          Repinta := True;
+        end;
+      end;
+    except
+      { Si falla el dibujo, la instalación termina igual }
+      Fallos := Fallos + 1;
+      SinDibujo := Fallos > 20;
+      Log(Format('Falla el dibujo en el estado %d, avance %d: %s', [Estado, Trunc(Avance), GetExceptionMessage]));
+    end;
+    ReleaseDC(WizardForm.Handle, Pantalla);
+  end
+  else if (Estado = Obra) and Acabado then
+    PonEstado(Final);
+  Tarda := Milisegundos - Ahora;
+  if Medir then
+    SumaDibujo[Estado] := SumaDibujo[Estado] + Tarda;
+  SigueSiEspera;
+end;
+
+procedure AlReloj(H: HWND; Mensaje: UINT; Id: UINT; Hora: DWORD);
+var
+  N: Integer;
+begin
   if Ocupado or (IsIconic(WizardForm.Handle) <> 0) then
+    Exit;
+  { Mientras se copian archivos, el dibujo ocupa como mucho la mitad del tiempo }
+  if (Estado = Obra) and not Acabado and (Integer(Milisegundos - Ultimo) < 2 * Tarda) then
     Exit;
   Ocupado := True;
   try
-    Ahora := Milisegundos;
-    Ms := Ahora - Ultimo;
-    Ultimo := Ahora;
-    if Medir then
-    begin
-      Tics[Estado] := Tics[Estado] + 1;
-      Suma[Estado] := Suma[Estado] + Ms;
-      if Ms > 25 then Lentos[Estado] := Lentos[Estado] + 1;
-      if Ms > 50 then
-      begin
-        MuyLentos[Estado] := MuyLentos[Estado] + 1;
-        Log(Format('Medida: %d ms sin dibujar, estado %d, avance %d, pagina %d', [Ms, Estado, Trunc(Avance), WizardForm.CurPageID]));
-      end;
-      if Ms > Peor[Estado] then Peor[Estado] := Ms;
-    end;
-    { Si Windows se entretiene, el movimiento continúa donde estaba, sin saltos }
-    if Ms > 34 then
-      Ms := 34;
-    MiraRaton(Ms);
-    if not SinDibujo then
-    begin
-      Pantalla := GetDC(WizardForm.Handle);
+    N := 0;
+    repeat
+      Fotograma;
+      N := N + 1;
+      if (Estado = Obra) and not Acabado then
+        Break;
+      { Una imagen por cada refresco de la pantalla, hasta que haya algo que atender }
       try
-        Anima(Ms, Pantalla);
-        if Repinta or (Cambio > 0) then
-        begin
-          Repinta := False;
-          DibujaPanel(Pantalla);
-          if Cambio > 0 then
-          begin
-            Cambio := Cambio - Ms;
-            Repinta := True;
-          end;
-        end;
+        EsperaPantalla;
       except
-        { Si falla el dibujo, la instalación termina igual }
-        Fallos := Fallos + 1;
-        SinDibujo := Fallos > 20;
-        Log(Format('Falla el dibujo en el estado %d, avance %d: %s', [Estado, Trunc(Avance), GetExceptionMessage]));
+        Break;
       end;
-      ReleaseDC(WizardForm.Handle, Pantalla);
-    end
-    else if (Estado = Obra) and Acabado then
-      PonEstado(Final);
-    if Medir then
-      SumaDibujo[Estado] := SumaDibujo[Estado] + Integer(Milisegundos - Ahora);
-    SigueSiEspera;
-    { Una imagen por cada refresco de la pantalla }
-    try
-      EsperaPantalla;
-    except
-    end;
+    until (N >= 30) or (GetQueueStatus($EF) shr 16 <> 0);
   finally
     Ocupado := False;
   end;
@@ -1009,6 +1028,11 @@ begin
   A := Lienzo(P(960), P(600));
   Anima(0, A);
   DibujaPanel(A);
+  { El primer acceso directo tarda medio segundo en crearse y detendría la animación: así ya está hecho }
+  try
+    CreateShellLink(ExpandConstant('{tmp}\{#Nombre}.lnk'), '', ExpandConstant('{srcexe}'), '', '', '', 0, SW_SHOWNORMAL);
+  except
+  end;
 end;
 
 procedure CurPageChanged(CurPageID: Integer);
