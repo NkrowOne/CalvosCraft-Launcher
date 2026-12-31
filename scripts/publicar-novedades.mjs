@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 
 const ESTADO = process.env.ESTADO ?? 'https://minecraft.calvos.gg/api/estado';
+const MODPACK = process.env.MODPACK ?? 'https://minecraft.calvos.gg/api/launcher/manifest.json';
 const JUEGO = process.env.JUEGO ?? 'https://raw.githubusercontent.com/NkrowOne/Calvoscraft/main/mod/src/main/resources/calvoscraft/novedades.json';
 const PORTADA = new URL('./novedades-portada.json', import.meta.url);
 const VENTANA = new URL('../public/novedades.json', import.meta.url);
@@ -21,9 +22,14 @@ const stop = (why) => {
   process.exit(0);
 };
 
-const id = (await get(ESTADO).catch((e) => stop(`El servidor no contesta (${e.message}).`)))?.novedades;
+const server = await get(ESTADO).catch((e) => stop(`El servidor no contesta (${e.message}).`));
+const id = server?.novedades;
 if (!id) stop('El servidor no dice qué novedades lleva.');
 if (read(VENTANA)[0].id === id) stop(`La ventana ya enseña «${id}».`);
+
+// El juego y la web se publican por separado: se espera a que la web ya entregue el modpack de esta actualización.
+const modpack = await get(MODPACK).catch((e) => stop(`La web no contesta (${e.message}).`));
+if (!modpack?.codigo || modpack.codigo !== server.version?.split('/')[0]) stop('La web todavía entrega el modpack anterior.');
 
 const game = await get(JUEGO).catch((e) => stop(`No se han podido leer las novedades del juego (${e.message}).`));
 const newest = game?.actualizaciones?.[0]?.id;
