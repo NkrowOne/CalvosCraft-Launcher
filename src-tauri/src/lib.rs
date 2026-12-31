@@ -1,5 +1,6 @@
 mod addons;
 mod auth;
+mod computer;
 mod config;
 mod crash;
 #[cfg(windows)]
@@ -628,6 +629,11 @@ async fn prepare_game(app: AppHandle, state: &AppState, force_modpack_repair: bo
         data.installed_minecraft = data_copy.installed_minecraft;
         data.installed_fabric = data_copy.installed_fabric;
         data.managed_modpack_files = data_copy.managed_modpack_files;
+        // If it cannot be written, the game starts with its usual options
+        if let Some(level) = quality::start(&data) {
+            data.quality_by_launcher = data.quality.is_none();
+            data.quality = Some(level);
+        }
         let _ = save_state(&data);
     }
 
@@ -690,9 +696,10 @@ async fn repair_hosts() -> Result<Option<hosts::HostsIssue>, String> {
 }
 
 #[tauri::command]
-fn get_quality(state: State<'_, AppState>) -> quality::Quality {
-    let saved = state.data.lock().unwrap().quality;
-    quality::current(saved)
+async fn get_quality(state: State<'_, AppState>) -> Result<quality::Quality, String> {
+    let data = state.data.lock().unwrap().clone();
+    // The first time it asks the graphics cards, and the window must not wait for them
+    tokio::task::spawn_blocking(move || quality::current(&data)).await.map_err(|e| e.to_string())
 }
 
 /// The game writes its options when it closes: with it open, the change would be lost.
@@ -700,11 +707,20 @@ fn get_quality(state: State<'_, AppState>) -> quality::Quality {
 async fn set_quality(state: State<'_, AppState>, level: quality::Level) -> Result<quality::Quality, String> {
     let _lock = GameLock::take(&state.playing).map_err(|_| "Cierra el juego para cambiar la calidad.".to_string())?;
     let data = state.data.lock().unwrap().clone();
-    let quality = quality::choose(&state.http, level, &data).await?;
+    quality::choose(&state.http, level, &data).await?;
     let mut data = state.data.lock().unwrap();
     data.quality = Some(level);
+    data.quality_by_launcher = false;
+    data.quality_advice_read = true;
     save_state(&data)?;
-    Ok(quality)
+    Ok(quality::current(&data))
+}
+
+#[tauri::command]
+fn close_quality_advice(state: State<'_, AppState>) -> Result<(), String> {
+    let mut data = state.data.lock().unwrap();
+    data.quality_advice_read = true;
+    save_state(&data)
 }
 
 #[derive(Debug, Clone, Serialize, serde::Deserialize)]
@@ -913,6 +929,7 @@ pub fn run() {
             repair_hosts,
             get_quality,
             set_quality,
+            close_quality_advice,
             get_news,
             check_launcher_update,
             download_launcher_update,

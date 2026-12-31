@@ -4,6 +4,7 @@ import { CrashHelp } from '../components/CrashHelp';
 import { FriendsPanel } from '../components/FriendsPanel';
 import { Marker } from '../components/Marker';
 import { NewsCard } from '../components/NewsCard';
+import { QualityAdvice } from '../components/QualityAdvice';
 import { Scene, type Place } from '../components/Scene';
 import { Head, Notice } from '../components/ui';
 import { landscape, type Moment } from '../lib/daytime';
@@ -237,6 +238,8 @@ export function PlayPage({
               </div>
             </Notice>
           )}
+
+          {account && !error && !hostsIssue && !hostsNotice && <QualityAdvice busy={gameRunning || covered} />}
 
           <div className="flex items-end justify-between gap-8">
             <div className="saludo capa min-w-0 flex-1 max-w-[34rem]">

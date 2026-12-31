@@ -42,7 +42,7 @@ export function QualityPanel({ busy }: { busy: boolean }) {
   const active = LEVELS.find((l) => l.id === quality?.level)?.label;
   let status = 'Ajusta de una vez la distancia de visión, las sombras, las partículas y los shaders.';
   if (saving) status = saving === 'high' ? 'Aplicando la calidad. La primera vez se descargan los shaders BSL…' : 'Aplicando la calidad…';
-  else if (quality && !quality.available) status = 'Abre el juego una vez para poder elegir la calidad.';
+  else if (quality && !quality.available) status = `Empezarás con «${active}». Podrás elegir «Alta calidad» después de abrir el juego por primera vez.`;
   else if (busy) status = active ? `Juegas con «${active}». Cierra el juego para cambiarla.` : 'Cierra el juego para cambiar la calidad.';
   else if (justChosen) status = `Guardado: «${active}» se aplicará la próxima vez que abras el juego.`;
   else if (quality?.changed) status = `Tienes elegida «${active}», con alguna opción cambiada por ti.`;
@@ -62,7 +62,7 @@ export function QualityPanel({ busy }: { busy: boolean }) {
             <button
               key={l.id}
               aria-pressed={chosen}
-              disabled={busy || saving !== null || !quality?.available}
+              disabled={busy || saving !== null || !quality || (!quality.available && l.id === 'high')}
               onClick={() => choose(l.id)}
               className={`relative px-3.5 py-2.5 rounded-xl border-2 text-left flex flex-col transition ${
                 chosen
@@ -81,7 +81,7 @@ export function QualityPanel({ busy }: { busy: boolean }) {
                 </span>
               )}
               <span className={`text-[13px] leading-snug mt-0.5 ${chosen ? 'text-claro' : 'text-suave'}`}>
-                {chosen && quality.changed && !busy ? 'Con cambios tuyos. Púlsala para volver a sus valores.' : l.text}
+                {l.id === 'fast' && quality?.modest && !chosen ? 'Más fluido. Recomendada para tu ordenador.' : chosen && quality.changed && !busy ? 'Con cambios tuyos. Púlsala para volver a sus valores.' : l.text}
               </span>
             </button>
           );

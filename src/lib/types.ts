@@ -192,12 +192,16 @@ export interface HostsIssue {
 export type QualityLevel = 'fast' | 'balanced' | 'high';
 
 export interface Quality {
-  /** El juego crea sus opciones la primera vez que se abre */
+  /** El juego crea sus opciones la primera vez que se abre. Antes, lo elegido se guarda y se aplica entonces */
   available: boolean;
   /** null si nunca se ha elegido ninguna y las opciones no son las de ninguna */
   level: QualityLevel | null;
   /** El jugador ha cambiado después alguna de sus opciones */
   changed: boolean;
+  /** Por qué a este ordenador le conviene «Rendimiento» */
+  modest?: 'memory' | 'integrated' | 'card' | null;
+  /** start: empezará con ella; set: se le puso al empezar; try: ya jugaba, y solo se le recomienda */
+  advice?: 'start' | 'set' | 'try' | null;
 }
 
 export interface NewsItem {
