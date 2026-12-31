@@ -54,12 +54,12 @@ export function useQualityAdvice(busy: boolean): Advice | null {
   };
 }
 
-/** La primera vez, antes de jugar: con cuál empezará y el cambio a un clic. Su icono comparte eje con el saludo y «Jugar». */
+/** La primera vez, antes de jugar: con cuál empezará y el cambio a un clic. */
 export function FirstQuality({ advice }: { advice: Advice }) {
   return (
     <section
       aria-label="Calidad gráfica"
-      className="capa animate-aparece flex items-start gap-3.5 max-w-[34rem] mb-2 baja:mb-1 px-4 py-3.5 rounded-xl bg-noche/85 border border-linea"
+      className="capa animate-aparece flex items-start gap-3.5 max-w-[34rem] px-4 py-3.5 rounded-xl bg-noche/85 border border-linea"
     >
       <span className="grid place-items-center w-9 h-9 shrink-0 rounded-lg bg-panel-2 text-oro">
         <Gauge aria-hidden className="w-5 h-5" />
@@ -89,7 +89,7 @@ export function QualityTip({ advice }: { advice: Advice }) {
     <section
       aria-label="Calidad gráfica"
       title={advice.reason}
-      className="capa animate-aparece flex items-center gap-3 max-[1100px]:gap-2 min-w-0 h-17 pl-3.5 pr-2 max-[1100px]:pl-3 max-[1100px]:pr-1 whitespace-nowrap rounded-2xl bg-noche/85 border border-linea"
+      className="capa animate-aparece flex items-center gap-3 max-[1100px]:gap-2 min-w-0 h-17 pl-3.5 pr-2 whitespace-nowrap rounded-2xl bg-noche/85 border border-linea"
     >
       {set ? (
         <Check aria-hidden className="w-5 h-5 shrink-0 text-verde" />
