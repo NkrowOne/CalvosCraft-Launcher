@@ -17,7 +17,15 @@ AppPublisherURL=https://calvos.gg
 AppSupportURL=https://discord.gg/calvos
 AppCopyright=© Calvos Inc.
 VersionInfoVersion={#Version}
+VersionInfoCompany=Calvos Inc.
 VersionInfoDescription={#Nombre}
+VersionInfoProductName={#Nombre}
+VersionInfoProductVersion={#Version}
+VersionInfoProductTextVersion={#Version}
+VersionInfoCopyright=© Calvos Inc.
+; Sin compresión sólida, para que los antivirus puedan leer el contenido
+Compression=zip
+SolidCompression=no
 ; Sin permisos de administrador y en la misma carpeta que el instalador anterior
 PrivilegesRequired=lowest
 DefaultDirName={code:Carpeta}

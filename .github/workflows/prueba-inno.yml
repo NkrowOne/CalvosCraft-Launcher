@@ -21,6 +21,7 @@ jobs:
             if ($LASTEXITCODE) { exit 1 }
           }
           Get-ChildItem C:\p\inno | ForEach-Object { "$($_.Name) $($_.Length) $((Get-FileHash $_.FullName).Hash.ToLower())" }
+          Get-ChildItem C:\p\inno\*1.6.0*, C:\p\1.6.0\dentro\calvoscraft-launcher.exe | ForEach-Object { $_.VersionInfo | Format-List FileName, ProductName, CompanyName, FileDescription, FileVersion, ProductVersion, LegalCopyright }
           (Get-FileHash C:\p\1.6.0\dentro\calvoscraft-launcher.exe).Hash.ToLower()
       - uses: actions/upload-artifact@v4
         with: { name: inno, path: 'C:\p\inno\*1.6.0*.exe' }
@@ -49,17 +50,21 @@ jobs:
             Get-ChildItem HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall | Get-ItemProperty | Where-Object DisplayName -like 'CalvosCraft*' | ForEach-Object { "  aplicacion: $($_.DisplayName) | $($_.DisplayVersion) | $($_.Publisher) | $($_.UninstallString)" }
             foreach ($l in "$([Environment]::GetFolderPath('Desktop'))\CalvosCraft Launcher.lnk", "$([Environment]::GetFolderPath('Programs'))\CalvosCraft Launcher.lnk") { "  $(Test-Path $l) $l" }
           }
-          function Quitar { Get-Process calvoscraft-launcher -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1; Start-Process "$dir\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES' -Wait; Start-Sleep 3 }
-          Start-Process $inno '/VERYSILENT /SUPPRESSMSGBOXES /LANG=es' -Wait; Estado 'instalacion limpia'
+          Get-ChildItem C:\p\inno\*.exe | Unblock-File # La marca de descarga abre un aviso de Windows que aquí nadie contesta
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing; New-Item -ItemType Directory C:\p\fotos -Force | Out-Null
+          function Foto($n) { $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("C:\p\fotos\$n.png") }
+          function Ejecuta($f, $a) { $q = Start-Process $f $a -PassThru; if (-not $q.WaitForExit(60000)) { Write-Host "  SIN TERMINAR: $f"; Foto "bloqueo-$($q.Id)"; Stop-Process $q -Force } }
+          function Quitar { Get-Process calvoscraft-launcher -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1; Ejecuta "$dir\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES'; Start-Sleep 3 }
+          Ejecuta $inno '/VERYSILENT /SUPPRESSMSGBOXES /LANG=es'; Estado 'instalacion limpia'
           $p = Start-Process $exe -PassThru; Start-Sleep 10; "  en marcha: $(-not $p.HasExited)"
-          Start-Process $inno '/VERYSILENT /SUPPRESSMSGBOXES' -Wait; Estado 'encima, con el launcher abierto'
+          Ejecuta $inno '/VERYSILENT /SUPPRESSMSGBOXES'; Estado 'encima, con el launcher abierto'
           Quitar; Estado 'desinstalado'
           foreach ($v in '1.5.0', '1.6.0') {
-            Start-Process "C:\p\$v\CalvosCraft.Launcher_${v}_x64-setup.exe" '/S' -Wait; Estado "NSIS $v"
-            Start-Process $inno '/VERYSILENT /SUPPRESSMSGBOXES' -Wait; Estado "Inno 1.6.0 sobre NSIS $v"
+            Ejecuta "C:\p\$v\CalvosCraft.Launcher_${v}_x64-setup.exe" '/S'; Estado "NSIS $v"
+            Ejecuta $inno '/VERYSILENT /SUPPRESSMSGBOXES'; Estado "Inno 1.6.0 sobre NSIS $v"
             Quitar; Estado 'desinstalado'
           }
-          Start-Process 'C:\p\inno\CalvosCraft.Launcher_1.5.0_x64-setup.exe' '/VERYSILENT /SUPPRESSMSGBOXES' -Wait; Estado 'Inno 1.5.0'
+          Ejecuta 'C:\p\inno\CalvosCraft.Launcher_1.5.0_x64-setup.exe' '/VERYSILENT /SUPPRESSMSGBOXES'; Estado 'Inno 1.5.0'
           Start-Process $exe
           foreach ($i in 1..30) { Start-Sleep 3; if ((Get-Item $exe -ErrorAction SilentlyContinue).VersionInfo.FileVersion -like '1.6*') { break } }
           Start-Sleep 8; Estado "actualizacion automatica desde Inno 1.5.0 tras $($i * 3) s"
@@ -71,7 +76,7 @@ jobs:
         shell: powershell
         run: |
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          New-Item -ItemType Directory C:\p\fotos | Out-Null
+          New-Item -ItemType Directory C:\p\fotos -Force | Out-Null
           function Foto($n) { $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("C:\p\fotos\$n.png") }
           Start-Process C:\p\inno\CalvosCraft.Launcher_1.6.0_x64-setup.exe '/LANG=es'; Start-Sleep 5
           $w = New-Object -ComObject WScript.Shell
