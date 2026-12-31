@@ -1,5 +1,17 @@
 {
   "actualizaciones": {
+    "tiradas-tragaperras": {
+      "date": "2026-12-31",
+      "title": "Comercios renovados",
+      "text": "Rótulos, fachadas e interiores nuevos en la ciudad, avisos que no tapan la partida y un juego más fluido.",
+      "image": "comercios.webp",
+      "images": {
+        "Los comercios": "fachadas.webp",
+        "Juegos del Calvo": "rotulo.webp",
+        "Avisos": "avisos.webp",
+        "Sala de la Suerte": "rueda.webp"
+      }
+    },
     "baul-por-pasos": {
       "date": "2026-12-31",
       "title": "Armas, tiendas y esbirros",
