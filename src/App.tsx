@@ -13,6 +13,7 @@ import { SkinPage } from './pages/SkinPage';
 import { AddonsPage } from './pages/AddonsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { api, isTauri } from './lib/api';
+import { markPlayed } from './lib/news';
 import { launcherMusic } from './lib/audio';
 import { useMoment } from './lib/daytime';
 import { connected } from './lib/friends';
@@ -163,6 +164,7 @@ export default function App() {
         setGameRunning(true);
         setOpening(true);
       }
+      if (ev.payload.stage === 'ready') markPlayed();
     });
     const unlistenUpdate = listen<UpdaterProgress>('launcher-update-progress', (ev) => {
       if (ev.payload.version === updateVersion.current) setUpdateProgress(ev.payload);

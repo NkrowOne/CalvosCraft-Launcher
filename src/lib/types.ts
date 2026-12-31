@@ -206,6 +206,19 @@ export interface NewsItem {
   title: string;
   text: string;
   link: string | null;
+  id?: string;
+  /** Nombre del archivo, en public/img/novedades */
+  image?: string;
+  sections?: NewsSection[];
+}
+
+export interface NewsSection {
+  /** Un objeto del juego: el launcher elige el dibujo que le corresponde */
+  icon: string;
+  title: string;
+  image?: string;
+  items: string[];
+  link?: string;
 }
 
 /** Alguien con quien se ha coincidido de cerca en el juego */

@@ -1,32 +1,441 @@
 [
   {
+    "id": "baul-por-pasos",
+    "date": "2026-12-31",
+    "title": "Mochilas, paquetería y suerte",
+    "text": "Lleva una mochila a la espalda, envía paquetes a otros jugadores y prueba la rueda gigante del Palacio de las Artes.",
+    "image": "sala-de-la-suerte.webp",
+    "link": null,
+    "sections": [
+      {
+        "icon": "brown_bundle",
+        "title": "Mochilas",
+        "image": "mochilas.webp",
+        "items": [
+          "Lleva más objetos contigo: Candela vende mochilas en su puesto de la plaza, de 9, 18 y 27 huecos.",
+          "Elige entre tres estilos, Explorador, Montaña y Mercader, y doce colores. Todos cuestan lo mismo.",
+          "Ábrela con clic derecho, en la mano o en el inventario, o escribe `/mochila`.",
+          "Los demás jugadores la ven en tu espalda.",
+          "Puedes ampliar la que ya llevas. Conserva su estilo, su color y lo que guardas en ella."
+        ]
+      },
+      {
+        "icon": "gold_ingot",
+        "title": "Sala de la Suerte",
+        "image": "palacio.webp",
+        "items": [
+          "El Palacio de las Artes, al sur de la ciudad, estrena una rueda gigante y doce tragaperras. Se juega solo con monedas del juego.",
+          "La primera tirada del día en la rueda es gratis. Puedes ganar hasta 250 monedas o una tirada de la Calvomática.",
+          "El bote de las tragaperras sube con cada jugada hasta que alguien saca tres coronas.",
+          "Escribe `/suerte` y sigue la flecha para llegar."
+        ]
+      },
+      {
+        "icon": "chest",
+        "title": "Paquetería",
+        "image": "paqueteria.webp",
+        "items": [
+          "Deja objetos a otro jugador, aunque no esté en línea: escribe `/paquetes` en la ciudad, elige para quién son y pulsa «Enviar paquete».",
+          "Puedes tener hasta 6 objetos en el buzón de cada jugador. En «Mis envíos» ves qué has enviado y si ya lo ha recogido.",
+          "Tu buzón tiene 24 huecos. Cuando te llega un paquete, el chat te avisa y te da un botón para recogerlo.",
+          "Si te equivocas, puedes recuperar un paquete mientras no lo hayan recogido."
+        ]
+      },
+      {
+        "icon": "player_head",
+        "title": "Mi perfil",
+        "items": [
+          "Pulsa la tecla `C` o escribe `/perfil`: reúne tu partida en seis pestañas.",
+          "Hoy, Progreso, Mi casa, Ciudad, Amigos y Ajustes: tus misiones, tus parcelas, las tiendas, tus amigos, tu skin y tu contraseña.",
+          "La campana muestra las novedades ocurridas en tu ausencia: ventas, monedas que te envían, amigos nuevos y el resultado del concurso."
+        ]
+      },
+      {
+        "icon": "purple_shulker_box",
+        "title": "Tu baúl",
+        "items": [
+          "El baúl empieza con 9 huecos y se amplía por pasos: 18 por 200 monedas, 27 por 400, 54 por 1000 y 108 por 2500.",
+          "Conservas todos tus objetos: los que superan tus huecos aparecen en filas apagadas, de las que solo puedes retirarlos.",
+          "Si ya lo habías ampliado, mantienes tus 108 huecos."
+        ]
+      },
+      {
+        "icon": "grass_block",
+        "title": "Parcelas",
+        "items": [
+          "Al hacer clic en la placa de una parcela verás su barrio, si la zona es transitada, cuántos vecinos tiene y a qué distancia está la plaza.",
+          "Haz clic derecho en la placa de tu parcela para ver quién puede construir contigo y añadir o quitar a alguien.",
+          "Si aún no puedes pagarla, verás cuántas monedas te faltan y cómo conseguirlas.",
+          "Si estás junto al puesto, `/inmobiliaria`, `/mercado` y `/armeria` abren la tienda en vez de señalarte el camino.",
+          "¿Quieres empezar de cero? Haz clic en la placa de tu parcela y elige `Restaurar parcela`. Se elimina todo su contenido y conservas la propiedad."
+        ]
+      },
+      {
+        "icon": "shield",
+        "title": "Tu base",
+        "items": [
+          "El Centinela y las torretas están ahora en tu inventario. Llévalos en la mano fuera de la ciudad y haz clic derecho en el suelo para colocarlos.",
+          "Los conservas aunque mueras."
+        ]
+      },
+      {
+        "icon": "filled_map",
+        "title": "Amigos en el mapa",
+        "items": [
+          "Tus amigos aparecen en el minimapa y en el mapa grande con su cara. Tenéis que haberos añadido los dos con `/amigos`.",
+          "En el mapa grande, haz clic derecho en un amigo para ir con él.",
+          "Si prefieres que tus amigos no vean dónde estás, escribe `/amigos mapa`."
+        ]
+      },
+      {
+        "icon": "nether_star",
+        "title": "Concurso de construcción",
+        "items": [
+          "El menú de `/concurso` es más claro e indica el siguiente paso en cada momento."
+        ]
+      },
+      {
+        "icon": "tnt",
+        "title": "Juegos del Calvo",
+        "items": [
+          "Cuando te apuntas a un juego, el aviso permanece en la parte superior y muestra quién se apunta.",
+          "Si te eliminan o miras una partida, vuelas sobre el escenario y sigues la acción."
+        ]
+      },
+      {
+        "icon": "writable_book",
+        "title": "Chat",
+        "items": [
+          "Los administradores llevan un escudo rojo delante de su nombre, en el chat y en la lista de jugadores.",
+          "Al escribir, tu cara aparece junto al texto."
+        ]
+      },
+      {
+        "icon": "painting",
+        "title": "Menús",
+        "items": [
+          "La ayuda, los gestos y otros menús con muchas opciones están ordenados por temas.",
+          "Los juegos salen con su dibujo, y la clasificación, con un podio.",
+          "Cada menú tiene ahora su color y su paisaje: verde en tu casa, dorado en las monedas, granate en la armería, morado en el baúl.",
+          "Tus monedas se ven en oro, junto a una moneda con la corona.",
+          "Los eventos, los juegos y otras opciones llevan una imagen de fondo.",
+          "Antes de borrar, quitar o retirar algo, el juego te pregunta si estás seguro.",
+          "Las recetas de `/recetas` tienen el mismo diseño que el resto de los menús.",
+          "Los menús tienen el mismo diseño aunque no uses CalvosCraft Launcher."
+        ]
+      },
+      {
+        "icon": "spyglass",
+        "title": "Gráficos",
+        "items": [
+          "Los gorros, las esculturas y los escenarios de los juegos van más fluidos con sombreadores.",
+          "Los cristales de la plaza se ven limpios, sin rayas."
+        ]
+      },
+      {
+        "icon": "recovery_compass",
+        "title": "Tumbas",
+        "items": [
+          "Viaja hasta tu tumba por 100 monedas: escribe `/tumba` y elige `Viajar`.",
+          "Con CalvosCraft Launcher, verás tus tumbas de las últimas 24 horas si están a menos de un kilómetro.",
+          "Tienen color mientras están protegidas, y son negras cuando cualquiera puede abrirlas."
+        ]
+      },
+      {
+        "icon": "launcher",
+        "title": "CalvosCraft Launcher",
+        "items": [
+          "Las novedades tienen una ventana nueva, ordenada por actualizaciones. Una exclamación te avisa cuando hay algo sin leer.",
+          "Si tu ordenador tiene dos tarjetas gráficas, el juego usa la de alto rendimiento."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "barrio-de-las-artes",
+    "date": "2026-12-31",
+    "title": "La ciudad crece",
+    "text": "Barrio de las Artes, con 78 parcelas nuevas, postes de viaje, 20 puertas al exterior y protección para tu base.",
+    "image": "barrio-de-las-artes.webp",
+    "link": null,
+    "sections": [
+      {
+        "icon": "shield",
+        "title": "Protege tu base",
+        "image": "base.webp",
+        "items": [
+          "Pide gratis en la Armería tu primer Centinela, el escudo que protege tu base, y colócalo con `/base` fuera de la ciudad. Solo tú y tus amigos podréis construir y abrir cofres alrededor.",
+          "Añade torretas por 400 monedas y cárgalas con flechas. Haz clic derecho en una para elegir a quién dispara.",
+          "Con un aparato pirata, de 300 monedas, puedes asaltar la base de otro jugador: supera la prueba de colores y tendrás 3 minutos para conseguir hasta 5 pilas de sus cofres."
+        ]
+      },
+      {
+        "icon": "lantern",
+        "title": "Calles, puentes y plaza",
+        "image": "ivy.webp",
+        "items": [
+          "Las calles y los puentes son más cómodos, sin escalones sueltos ni obstáculos.",
+          "Los carteles de cada cruce indican todas las parcelas cercanas.",
+          "Ivy te espera en una glorieta nueva y la Calvomática tiene otro aspecto."
+        ]
+      },
+      {
+        "icon": "brush",
+        "title": "Barrio de las Artes",
+        "items": [
+          "La ciudad crece por el sur, con un barrio nuevo de 78 parcelas: 56 pequeñas, 16 medianas y 6 grandes.",
+          "Tiene un lago, un palacio, jardines, una pista de baloncesto y un parque infantil."
+        ]
+      },
+      {
+        "icon": "end_portal_frame",
+        "title": "Postes de viaje",
+        "items": [
+          "Hay nueve postes con un bloque de cielo repartidos por la ciudad. Tócalos y elige a dónde quieres ir."
+        ]
+      },
+      {
+        "icon": "compass",
+        "title": "Descubre la ciudad",
+        "items": [
+          "Escribe `/descubrir` y sigue la flecha hasta las tiendas, la noria, las estatuas y los demás lugares de la ciudad.",
+          "Cada lugar que encuentres te da 25 monedas. Al completarlos, recibes una tirada gratis.",
+          "Cuando haya un lugar nuevo, el chat te avisará al entrar y te llevará hasta él."
+        ]
+      },
+      {
+        "icon": "emerald",
+        "title": "Monedas y misiones",
+        "items": [
+          "Candela compra más objetos cada día y los paga mejor. Algunos días también pide objetos sencillos, como balas de heno.",
+          "Puedes completar cuatro capítulos de los vecinos al día."
+        ]
+      },
+      {
+        "icon": "oak_door",
+        "title": "Salidas y alrededores",
+        "items": [
+          "La muralla tiene ahora 20 puertas, en lugar de 4, y los carteles indican la más cercana.",
+          "Fuera hay un camino que rodea la ciudad, con arboledas, lagunas y praderas."
+        ]
+      },
+      {
+        "icon": "tnt",
+        "title": "Juegos y globos de carga",
+        "items": [
+          "El aviso de una partida es ahora más pequeño. Pulsa `F6` para ampliarlo y otra vez `F6` para participar.",
+          "Los globos de carga llegan con más calma y no coinciden con los juegos."
+        ]
+      },
+      {
+        "icon": "zombie_head",
+        "title": "Mundo exterior",
+        "items": [
+          "Aparecen algo menos de enemigos."
+        ]
+      },
+      {
+        "icon": "grass_block",
+        "title": "Modo creativo",
+        "items": [
+          "Termina en cuanto te alejas más de 10 bloques de tu parcela o subes más de 80. Bajas sin hacerte daño y recuperas tus objetos."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "noche-de-caza",
+    "date": "2026-12-31",
+    "title": "Noche de caza",
+    "text": "Los miércoles a las 21:00, tres criaturas gigantes aparecen fuera de la ciudad. Vence a una y consigue 100 monedas y su trofeo.",
+    "image": "noche-de-caza.webp",
+    "link": null,
+    "sections": [
+      {
+        "icon": "gold_ingot",
+        "title": "Premios",
+        "image": "calvomatica.webp",
+        "items": [
+          "Cada misión de la semana da 150 monedas, en lugar de 100.",
+          "El regalo diario de Ivy es ahora de 50 a 110 monedas, y algunos días incluye una tirada gratis por sorpresa.",
+          "En la Calvomática también puedes ganar tiradas gratis.",
+          "Cuando alguien abre el cofre del globo de carga, el chat muestra quién ha conseguido el premio."
+        ]
+      },
+      {
+        "icon": "iron_sword",
+        "title": "Noche de caza",
+        "items": [
+          "Cada miércoles a las 21:00, hora peninsular, tres criaturas gigantes aparecen fuera de la ciudad durante 45 minutos.",
+          "Escribe `/caza` y sigue la flecha hasta la más cercana.",
+          "Ayuda a vencer a una y recibirás 100 monedas. La primera vez, también su trofeo para tu parcela."
+        ]
+      },
+      {
+        "icon": "filled_map",
+        "title": "Misiones de los vecinos",
+        "items": [
+          "Puedes completar tres capítulos al día, en lugar de dos.",
+          "Si un vecino no puede ofrecerte su misión, haz clic en él para saber el motivo."
+        ]
+      },
+      {
+        "icon": "tnt",
+        "title": "Juegos del Calvo",
+        "items": [
+          "Escenarios nuevos en «La calva resbaladiza», «La patata caliente», «Simón dice», «Brocha gorda» y «El menú del día».",
+          "«La patata caliente» tiene ahora charcos de aceite que resbalan y llamaradas: si ves humo a tus pies, apártate."
+        ]
+      },
+      {
+        "icon": "recovery_compass",
+        "title": "Tumba",
+        "items": [
+          "Si mueres otra vez mientras tu tumba sigue protegida, tus objetos se reúnen en ella. Si te derrota otro jugador, aparece una tumba aparte.",
+          "Ya no hay viaje hasta la tumba: sigue la brújula para llegar.",
+          "Las marcas de muertes anteriores se han borrado del mapa."
+        ]
+      },
+      {
+        "icon": "lantern",
+        "title": "Luz en la mano",
+        "items": [
+          "Lleva una antorcha o un farol en cualquiera de las dos manos y te iluminará al caminar."
+        ]
+      },
+      {
+        "icon": "red_bed",
+        "title": "Dormir y tiempo",
+        "items": [
+          "Amanece en cuanto duerme la mitad de los jugadores.",
+          "Llueve con menos frecuencia."
+        ]
+      },
+      {
+        "icon": "goat_horn",
+        "title": "Menús y avisos",
+        "items": [
+          "Escribe `/novedades` para consultar los cambios de cada actualización.",
+          "Con CalvosCraft Launcher, la tecla `F1` abre esta ventana y la `F7` oculta la interfaz.",
+          "Si estás fuera de la ciudad y aceptas una invitación a un juego, la tarjeta te ofrece viajar hasta allí.",
+          "Si te equivocas al escribir un comando, el chat te dice qué ha fallado y lo corriges con un botón.",
+          "En la lista de jugadores, un icono distingue a quien entra con CalvosCraft Launcher.",
+          "Si juegas sin CalvosCraft Launcher, el menú principal te avisa cuando hay una versión nueva del modpack."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "2026-12-30",
+    "date": "2026-12-30",
+    "title": "Hora de jugar",
+    "text": "Los Juegos del Calvo, el asalto del Rey Creeper, el concurso de construcción y las tiendas de la plaza.",
+    "image": "juegos.webp",
+    "link": null,
+    "sections": [
+      {
+        "icon": "tnt",
+        "title": "Juegos del Calvo",
+        "items": [
+          "Partidas cortas en grupo con `/juegos`. Tu inventario se guarda al entrar y lo recuperas al salir.",
+          "Torneo los viernes a las 21:00, con la figura de quien gana en la plaza.",
+          "Asalto del Rey Creeper los sábados y los domingos a las 12:00, las 18:00 y las 22:00."
+        ]
+      },
+      {
+        "icon": "painting",
+        "title": "Concurso de construcción",
+        "items": [
+          "Cada lunes sale un tema. Construye en tu parcela y preséntala con `/concurso`.",
+          "La votación es el domingo, de 20:00 a 21:30, y la parcela ganadora luce el cartel «Obra de la semana»."
+        ]
+      },
+      {
+        "icon": "writable_book",
+        "title": "Misiones semanales",
+        "items": [
+          "Cinco misiones nuevas cada lunes, una de ellas entre todo el servidor. Consúltalas con `/perfil semana`."
+        ]
+      },
+      {
+        "icon": "emerald",
+        "title": "Tiendas de la plaza",
+        "items": [
+          "Armería, con armas, armaduras, kits y comida.",
+          "Inmobiliaria, para comprar y vender parcelas entre jugadores.",
+          "Muebles de salón, cocina, baño y jardín en el mercado, y siete pedidos distintos cada día.",
+          "Escribe `/mercado`, `/armeria` o `/inmobiliaria` y una flecha te guía hasta el puesto."
+        ]
+      },
+      {
+        "icon": "spyglass",
+        "title": "Mundo salvaje",
+        "items": [
+          "De vez en cuando aterriza un globo de carga. Escribe `/globo`, vence a sus guardias y abre el cofre.",
+          "Con `/sebusca` puedes ofrecer monedas a quien derrote a otro jugador."
+        ]
+      },
+      {
+        "icon": "music_disc_cat",
+        "title": "Gestos y música",
+        "items": [
+          "Saluda o baila con `/gestos`, y graba canciones en discos con `/musica`."
+        ]
+      },
+      {
+        "icon": "name_tag",
+        "title": "Menús",
+        "items": [
+          "Todos los menús comparten un diseño nuevo.",
+          "Con CalvosCraft Launcher, acepta una petición con `F6` o recházala con `F8`.",
+          "Si escribes mal un comando, un botón te lleva al correcto."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "2026-12-29",
     "date": "2026-12-29",
     "title": "Misiones de los vecinos",
-    "text": "Los 14 vecinos de la ciudad tienen misiones que se pagan con monedas. Busca a quien lleve un «!» sobre el nombre y usa /misiones para ver tu progreso.",
-    "link": null
-  },
-  {
-    "date": "2026-12-29",
-    "title": "30 plazas en el servidor",
-    "text": "Ahora pueden jugar hasta 30 personas a la vez, y viajar lejos provoca menos parones.",
-    "link": null
-  },
-  {
-    "date": "2026-12-29",
-    "title": "Noria nueva en la ciudad",
-    "text": "La noria tiene un diseño nuevo y también se ve desde Bedrock. Usa /noria para llegar y haz clic en ella para subir.",
-    "link": null
-  },
-  {
-    "date": "2026-12-29",
-    "title": "Guía del servidor",
-    "text": "Parcelas, monedas, tumbas y todos los comandos, explicados paso a paso en la web.",
-    "link": "https://minecraft.calvos.gg/ayuda"
-  },
-  {
-    "date": "2026-12-29",
-    "title": "Colección de skins",
-    "text": "Guarda varias skins en el launcher y cambia de una a otra con un clic.",
-    "link": null
+    "text": "Los 14 vecinos de la ciudad tienen misiones que se pagan con monedas. Además, 30 plazas en el servidor y una noria nueva.",
+    "link": null,
+    "sections": [
+      {
+        "icon": "filled_map",
+        "title": "Misiones de los vecinos",
+        "items": [
+          "Busca a quien lleve un «!» sobre el nombre y usa `/misiones` para ver tu progreso."
+        ]
+      },
+      {
+        "icon": "player_head",
+        "title": "30 plazas en el servidor",
+        "items": [
+          "Pueden jugar hasta 30 personas a la vez, y viajar lejos provoca menos parones."
+        ]
+      },
+      {
+        "icon": "compass",
+        "title": "Noria nueva en la ciudad",
+        "items": [
+          "Tiene un diseño nuevo y también se ve desde Bedrock. Usa `/noria` para llegar y haz clic en ella para subir."
+        ]
+      },
+      {
+        "icon": "writable_book",
+        "title": "Guía del servidor",
+        "items": [
+          "Parcelas, monedas, tumbas y todos los comandos, explicados paso a paso en la web."
+        ],
+        "link": "https://minecraft.calvos.gg/ayuda"
+      },
+      {
+        "icon": "name_tag",
+        "title": "Colección de skins",
+        "items": [
+          "Guarda varias skins en el launcher y cambia de una a otra con un clic."
+        ]
+      }
+    ]
   }
 ]
