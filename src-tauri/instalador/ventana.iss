@@ -39,7 +39,8 @@ var
   Medidas: TArrayOfString;
   Escala, Juego: Integer;      { Tamaño de la ventana y juego de cuadros, en tanto por ciento }
   Fondo: TBitmapImage;
-  Tiras: array[0..2] of TBitmapImage;
+  Limpia: TBitmapImage;
+  Tiras, Cielos: array[0..2] of TBitmapImage;
   Zonas: array[0..2] of TMedida;
   Hojas: array[0..5] of TBitmapImage;
   Trozos: array[1..60] of TMedida;
@@ -135,10 +136,28 @@ end;
 
 { ---- El fondo ---- }
 
+{ Primero el cielo y encima los bloques: así el cielo conserva sus colores }
 procedure PonCelda(Tira, Celda: Integer);
+var
+  De, A, Cielo: LongWord;
 begin
+  De := Tiras[Tira].Bitmap.Canvas.Handle;
+  Cielo := Cielos[Tira].Bitmap.Canvas.Handle;
+  A := Fondo.Bitmap.Canvas.Handle;
   with Zonas[Tira] do
-    BitBlt(Fondo.Bitmap.Canvas.Handle, X, Y, Ancho, Alto, Tiras[Tira].Bitmap.Canvas.Handle, Celda * Ancho, 0, $CC0020);
+  begin
+    BitBlt(A, X, Y, Ancho, Alto, Cielo, 0, 0, $CC0020);
+    TransparentBlt(A, X, Y, Ancho, Alto, De, Celda * Ancho, 0, Ancho, Alto, 0);
+  end;
+end;
+
+procedure LimpiaCielo;
+var
+  De, A: LongWord;
+begin
+  De := Limpia.Bitmap.Canvas.Handle;
+  A := Fondo.Bitmap.Canvas.Handle;
+  TransparentBlt(A, 0, 0, Limpia.Bitmap.Width, Limpia.Bitmap.Height, De, 0, 0, Limpia.Bitmap.Width, Limpia.Bitmap.Height, 0);
 end;
 
 { El negro absoluto marca lo que no cambia respecto al cuadro anterior }
@@ -156,6 +175,7 @@ procedure CargaTira(N: Integer; Nombre: String);
 begin
   Zonas[N] := Medida(IntToStr(Juego) + '-' + Nombre);
   Tiras[N] := Imagen(IntToStr(Juego), Nombre);
+  Cielos[N] := Imagen(IntToStr(Juego), 'cielo-' + Nombre);
 end;
 
 { ---- Las pantallas ---- }
@@ -339,6 +359,8 @@ begin
     if Acabado and (Avance >= 100) then
     begin
       Paso := 0;
+      LimpiaCielo;
+      Fondo.Invalidate;
       UltimoBucle := Ahora;
       PonEstado(Final);
     end;
@@ -462,6 +484,7 @@ begin
   CargaTira(0, 'c');
   CargaTira(1, 'g');
   CargaTira(2, 'n');
+  Limpia := Imagen(IntToStr(Juego), 'limpia');
   for I := 1 to Cuadros do
     Trozos[I] := Medida(Format('%d-o%.2d', [Juego, I]));
   for I := 0 to 5 do
