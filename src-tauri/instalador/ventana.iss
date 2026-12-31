@@ -4,7 +4,7 @@
 
 type
   TPunto = record X, Y: Integer; end;
-  TMedida = record X, Y, Ancho, Alto: Integer; end;
+  TMedida = record X, Y, Ancho, Alto, DeX, DeY: Integer; end;
 
 const
   Inicio = 0;
@@ -41,6 +41,8 @@ var
   Fondo: TBitmapImage;
   Tiras: array[0..2] of TBitmapImage;
   Zonas: array[0..2] of TMedida;
+  Hojas: array[0..5] of TBitmapImage;
+  Trozos: array[1..60] of TMedida;
   Pistas, Cubos: array[0..18] of TBitmapImage;
   Cifras: array[0..2] of TBitmapImage;
   Numeros: array[0..9] of TPngImage;
@@ -66,14 +68,14 @@ end;
 function Medida(Nombre: String): TMedida;
 var
   I, J, N: Integer;
-  V: array[0..3] of Integer;
+  V: array[0..5] of Integer;
   S: String;
 begin
   for I := 0 to GetArrayLength(Medidas) - 1 do
     if Copy(Medidas[I], 1, Length(Nombre) + 1) = Nombre + '=' then
     begin
       S := Copy(Medidas[I], Length(Nombre) + 2, 99) + ',';
-      for N := 0 to 3 do
+      for N := 0 to 5 do
       begin
         J := Pos(',', S);
         V[N] := StrToIntDef(Copy(S, 1, J - 1), 0);
@@ -83,6 +85,8 @@ begin
       Result.Y := V[1];
       Result.Ancho := V[2];
       Result.Alto := V[3];
+      Result.DeX := V[4];
+      Result.DeY := V[5];
       Exit;
     end;
   RaiseException('Falta la medida ' + Nombre);
@@ -137,24 +141,15 @@ begin
     BitBlt(Fondo.Bitmap.Canvas.Handle, X, Y, Ancho, Alto, Tiras[Tira].Bitmap.Canvas.Handle, Celda * Ancho, 0, $CC0020);
 end;
 
+{ El negro absoluto marca lo que no cambia respecto al cuadro anterior }
 procedure PonCuadro(N: Integer);
 var
-  G: TBitmapImage;
-  M: TMedida;
-  Nombre: String;
-  Ancho, Alto: Integer;
   De, A: LongWord;
 begin
-  Nombre := Format('o%.2d', [N]);
-  M := Medida(IntToStr(Juego) + '-' + Nombre);
-  G := Imagen(IntToStr(Juego), Nombre);
-  { El negro absoluto marca lo que no cambia respecto al cuadro anterior }
-  Ancho := G.Bitmap.Width;
-  Alto := G.Bitmap.Height;
-  De := G.Bitmap.Canvas.Handle;
+  De := Hojas[(N - 1) div 10].Bitmap.Canvas.Handle;
   A := Fondo.Bitmap.Canvas.Handle;
-  TransparentBlt(A, M.X, M.Y, Ancho, Alto, De, 0, 0, Ancho, Alto, 0);
-  G.Free;
+  with Trozos[N] do
+    TransparentBlt(A, X, Y, Ancho, Alto, De, DeX, DeY, Ancho, Alto, 0);
 end;
 
 procedure CargaTira(N: Integer; Nombre: String);
@@ -392,8 +387,8 @@ begin
         Anima(Ahora);
       except
         { Si falla el dibujo, la instalación termina igual }
-        Log('Animación: ' + GetExceptionMessage);
         SinDibujo := True;
+        Log('Falla el dibujo: ' + GetExceptionMessage);
       end
     else if (Estado = Obra) and Acabado then
       PonEstado(Final);
@@ -468,7 +463,9 @@ begin
   CargaTira(1, 'g');
   CargaTira(2, 'n');
   for I := 1 to Cuadros do
-    ExtractTemporaryFile(Format('%d-o%.2d.png', [Juego, I]));
+    Trozos[I] := Medida(Format('%d-o%.2d', [Juego, I]));
+  for I := 0 to 5 do
+    Hojas[I] := Imagen(IntToStr(Juego), 'h' + IntToStr(I));
 
   Titulo := Pieza('titulo');
   Titulo.Visible := True;

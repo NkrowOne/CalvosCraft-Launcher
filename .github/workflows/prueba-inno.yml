@@ -38,12 +38,12 @@ jobs:
             $x0 = [int](($s.Width - 960 * $e / 100) / 2); $y0 = [int](($s.Height - 600 * $e / 100) / 2)
             function Raton($x, $y, $clic) { $null = [U]::SetCursorPos($x0 + $x * $e / 100, $y0 + $y * $e / 100); Start-Sleep -Milliseconds 250; if ($clic) { [U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60; [U]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 250 } }
             Raton 700 580
-            $t = Get-Date; $q = Start-Process C:\p\inno\CalvosCraft.Launcher_1.6.0_x64-setup.exe "/ESCALA=$e", '/LOG=C:\p\fotos\registro.txt' -PassThru; Start-Sleep 5
+            $t = Get-Date; $q = Start-Process C:\p\inno\CalvosCraft.Launcher_1.6.0_x64-setup.exe "/ESCALA=$e", "/LOG=C:\p\fotos\registro-$e.txt" -PassThru; Start-Sleep 5
             $null = $w.AppActivate('Instalar CalvosCraft Launcher'); Start-Sleep 1
             Foto "$e-1a"; Start-Sleep -Milliseconds 700; Foto "$e-1b"
             Raton 60 474 $true; Foto "$e-1c"; Raton 60 474 $true
             Raton 200 372; Foto "$e-1d"; Raton 200 372 $true; Raton 700 580
-            foreach ($k in 1..9) { Foto "$e-2$k"; Start-Sleep -Milliseconds 250 }
+            foreach ($k in 1..9) { Foto "$e-2$k"; Start-Sleep -Milliseconds 400 }
             Start-Sleep 5; Foto "$e-3a"; Start-Sleep -Milliseconds 700; Raton 200 372; Foto "$e-3b"
             Raton 200 372 $true; Start-Sleep 7; Foto "$e-4"
             "termina: $($q.HasExited)"; "launcher: $(@(Get-Process calvoscraft-launcher -ErrorAction SilentlyContinue).Count)"
