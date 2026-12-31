@@ -7,6 +7,7 @@
 type
   TPunto = record X, Y: Integer; end;
   TMedida = record X, Y, Ancho, Alto, DeX, DeY: Integer; end;
+  TClave = record A, B, C, D, E: LongWord; end;
   TArranque = record Version, Aviso: LongWord; SinHilo, SinCodecs: Integer; end;
 
 const
@@ -53,6 +54,7 @@ function CreateFont(Alto, Ancho, Giro, Giro2, Peso: Integer; Cursiva, Raya, Tach
 function SetBkMode(DC: LongWord; Modo: Integer): Integer; external 'SetBkMode@gdi32.dll stdcall';
 function SetTextColor(DC: LongWord; Color: DWORD): DWORD; external 'SetTextColor@gdi32.dll stdcall';
 function TextOut(DC: LongWord; X, Y: Integer; Texto: String; Largo: Integer): BOOL; external 'TextOutW@gdi32.dll stdcall';
+function PSGetPropertyKeyFromName(Nombre: String; var Clave: TClave): Integer; external 'PSGetPropertyKeyFromName@propsys.dll stdcall delayload';
 function GdiplusStartup(var Ficha: LongWord; var Entrada: TArranque; Salida: LongWord): Integer; external 'GdiplusStartup@gdiplus.dll stdcall';
 function GdipCreateBitmapFromFile(Ruta: String; var B: LongWord): Integer; external 'GdipCreateBitmapFromFile@gdiplus.dll stdcall';
 function GdipCreateHBITMAPFromBitmap(B: LongWord; var H: LongWord; Detras: DWORD): Integer; external 'GdipCreateHBITMAPFromBitmap@gdiplus.dll stdcall';
@@ -82,10 +84,11 @@ var
   Letra: LongWord;
   Regla: TLabel;
   Ruta: String;
-  Estado, Cambio, Bajado, Volando, Fallos, Tarda: Integer;
+  Estado, Cambio, Bajado, Volando, Fallos, Tarda, Espera: Integer;
   Reloj, Llamada: LongWord;
   Avance, Meta, FaseCorona, FaseNoria, Ritmo, Reposo: Extended;
   Ultimo: DWORD;
+  Copiando, Yendose: Boolean;             { Inno Setup está trabajando y necesita el tiempo }
   Acceso, Acabado, Pulsado, Avisado, Ocupado, SinDibujo, Clasico, Repinta: Boolean;
   Medir: Boolean;
   Tics, Lentos, MuyLentos: array[0..2] of Integer;
@@ -516,11 +519,12 @@ begin
   if Estado <> Inicio then
     Exit;
   EmpiezaObra;
-  Pulsa(WizardForm.NextButton);
+  Espera := 280;   { Primero cambia la pantalla; después, Inno Setup empieza a trabajar }
 end;
 
 procedure Termina(Abre: Boolean);
 begin
+  Yendose := True;
   if WizardForm.RunList.Items.Count > 0 then
     WizardForm.RunList.Checked[0] := Abre;
   Pulsa(WizardForm.NextButton);
@@ -791,6 +795,15 @@ begin
   Tarda := Milisegundos - Ahora;
   if Medir then
     SumaDibujo[Estado] := SumaDibujo[Estado] + Tarda;
+  if Espera > 0 then
+  begin
+    Espera := Espera - Ms;
+    if Espera <= 0 then
+    begin
+      Copiando := True;
+      Pulsa(WizardForm.NextButton);
+    end;
+  end;
   SigueSiEspera;
 end;
 
@@ -801,7 +814,7 @@ begin
   if Ocupado or (IsIconic(WizardForm.Handle) <> 0) then
     Exit;
   { Mientras se copian archivos, el dibujo ocupa como mucho la mitad del tiempo }
-  if (Estado = Obra) and not Acabado and (Integer(Milisegundos - Ultimo) < 2 * Tarda) then
+  if Copiando and (Integer(Milisegundos - Ultimo) < 2 * Tarda) then
     Exit;
   Ocupado := True;
   try
@@ -809,7 +822,7 @@ begin
     repeat
       Fotograma;
       N := N + 1;
-      if (Estado = Obra) and not Acabado then
+      if Copiando or Yendose then
         Break;
       { Una imagen por cada refresco de la pantalla, hasta que haya algo que atender }
       try
@@ -818,6 +831,8 @@ begin
         Break;
       end;
     until (N >= 30) or (GetQueueStatus($EF) shr 16 <> 0);
+    { La cuenta empieza ahora: si ya hubiera vencido, Inno Setup nunca vería vacía su cola de mensajes }
+    Reloj := SetTimer(0, Reloj, 10, Llamada);
   finally
     Ocupado := False;
   end;
@@ -956,6 +971,7 @@ end;
 procedure InitializeWizard;
 var
   I: Integer;
+  Clave: TClave;
   A: LongWord;
 begin
   { Si alguien quitó el acceso directo, al reinstalar no vuelve a aparecer }
@@ -1030,8 +1046,15 @@ begin
   DibujaPanel(A);
   { El primer acceso directo tarda medio segundo en crearse y detendría la animación: así ya está hecho }
   try
+    Log('Calienta 1');
     CreateShellLink(ExpandConstant('{tmp}\{#Nombre}.lnk'), '', ExpandConstant('{srcexe}'), '', '', '', 0, SW_SHOWNORMAL);
+    Log('Calienta 2');
+    PSGetPropertyKeyFromName('System.AppUserModel.ID', Clave);
+    Log('Calienta 3');
+    CreateShellLink(ExpandConstant('{tmp}\dos.lnk'), '', ExpandConstant('{sys}\notepad.exe'), '', '', '', 0, SW_SHOWNORMAL);
+    Log('Calienta 4');
   except
+    Log(GetExceptionMessage);
   end;
 end;
 
@@ -1055,9 +1078,15 @@ begin
   end;
   { Al pulsar Intro }
   if (Estado = Inicio) and (CurPageID <> wpWelcome) then
+  begin
     EmpiezaObra;
+    Copiando := True;
+  end;
   if CurPageID = wpFinished then
+  begin
     Acabado := True;
+    Copiando := False;
+  end;
 end;
 
 procedure CurInstallProgressChanged(CurProgress, MaxProgress: Integer);

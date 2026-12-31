@@ -62,7 +62,7 @@ jobs:
           # Vídeo
           $null = Wait-Job $av -Timeout 90; $env:Path += ';C:\ProgramData\chocolatey\bin'
           Raton 0 0; $null = [U]::SetCursorPos(1500, 900); Abre 'video' 100; $r = Sitio
-          $v = Start-Process ffmpeg "-y -loglevel error -f gdigrab -framerate 60 -t 17 -offset_x $($r.a) -offset_y $($r.b) -video_size 960x600 -i desktop -c:v libx264 -preset ultrafast -crf 12 $f\video.mp4" -PassThru -WindowStyle Hidden; Start-Sleep 4
+          $v = Start-Process ffmpeg "-y -loglevel error -f lavfi -i ddagrab=framerate=60:draw_mouse=1:offset_x=$($r.a):offset_y=$($r.b):video_size=960x600,hwdownload,format=bgra -t 17 -c:v libx264 -preset ultrafast -crf 14 $f\video.mp4" -PassThru -WindowStyle Hidden -RedirectStandardError "$f\ffmpeg.txt"; Start-Sleep 4; if ($v.HasExited) { "ddagrab no funciona"; Get-Content "$f\ffmpeg.txt" -First 5; $v = Start-Process ffmpeg "-y -loglevel error -f gdigrab -framerate 60 -t 17 -offset_x $($r.a) -offset_y $($r.b) -video_size 960x600 -i desktop -c:v libx264 -preset ultrafast -crf 14 $f\video.mp4" -PassThru -WindowStyle Hidden; Start-Sleep 4 }
           Raton 420 420; Raton 300 390; Raton 200 356; Start-Sleep -Milliseconds 400; Raton 200 356 $true; Start-Sleep -Milliseconds 300; Raton 420 540; Start-Sleep 9; Raton 300 400; Raton 200 356; Start-Sleep 2; $v.WaitForExit(20000) | Out-Null; Raton 204 460 $true; Fin 'video'
           # Tamaño doble, si la pantalla lo admite
           Pantalla 2560 1600; Abre 'doble' 200; Foto 'g1'; Raton 200 356 $true; Start-Sleep 7; Foto 'g2'; Raton 204 460 $true; Fin 'doble'
