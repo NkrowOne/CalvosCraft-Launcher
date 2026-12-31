@@ -51,7 +51,7 @@ var
   Estado, Cuadro, Paso, Puesto, Reloj: Integer;
   Avance, Meta: Extended;
   Ultimo, UltimoBucle: DWORD;
-  Acceso, Acabado, Pulsado, Avisado, Ocupado: Boolean;
+  Acceso, Acabado, Pulsado, Avisado, Ocupado, SinDibujo: Boolean;
 
 function QuiereAcceso: Boolean;
 begin
@@ -142,13 +142,18 @@ var
   G: TBitmapImage;
   M: TMedida;
   Nombre: String;
+  Ancho, Alto: Integer;
+  De, A: LongWord;
 begin
   Nombre := Format('o%.2d', [N]);
   M := Medida(IntToStr(Juego) + '-' + Nombre);
   G := Imagen(IntToStr(Juego), Nombre);
   { El negro absoluto marca lo que no cambia respecto al cuadro anterior }
-  TransparentBlt(Fondo.Bitmap.Canvas.Handle, M.X, M.Y, G.Bitmap.Width, G.Bitmap.Height,
-    G.Bitmap.Canvas.Handle, 0, 0, G.Bitmap.Width, G.Bitmap.Height, 0);
+  Ancho := G.Bitmap.Width;
+  Alto := G.Bitmap.Height;
+  De := G.Bitmap.Canvas.Handle;
+  A := Fondo.Bitmap.Canvas.Handle;
+  TransparentBlt(A, M.X, M.Y, Ancho, Alto, De, 0, 0, Ancho, Alto, 0);
   G.Free;
 end;
 
@@ -382,7 +387,16 @@ begin
   try
     Ahora := GetTickCount;
     MiraRaton;
-    Anima(Ahora);
+    if not SinDibujo then
+      try
+        Anima(Ahora);
+      except
+        { Si falla el dibujo, la instalación termina igual }
+        Log('Animación: ' + GetExceptionMessage);
+        SinDibujo := True;
+      end
+    else if (Estado = Obra) and Acabado then
+      PonEstado(Final);
     Ultimo := Ahora;
     SigueSiEspera;
   finally
