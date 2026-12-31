@@ -1,0 +1,56 @@
+name: Prueba de Inno Setup
+on:
+  push:
+    branches: [claude/project-thread-d9d93q]
+permissions:
+  contents: read
+jobs:
+  ventana:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar
+        shell: pwsh
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          $v = '1.6.0'
+          gh release download "v$v" -p '*setup.exe' -D "C:\p\$v"
+          7z x -y "-oC:\p\$v\dentro" "C:\p\$v\CalvosCraft.Launcher_${v}_x64-setup.exe" | Out-Null
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q "/DVersion=$v" "/DPrograma=C:\p\$v\dentro\calvoscraft-launcher.exe" "/DSalida=C:\p\inno" src-tauri\instalador\CalvosCraft-Launcher.iss
+          if ($LASTEXITCODE) { exit 1 }
+          Get-ChildItem C:\p\inno | ForEach-Object { "$($_.Name) $($_.Length) $((Get-FileHash $_.FullName).Hash.ToLower())" }
+      - uses: actions/upload-artifact@v4
+        with: { name: inno, path: 'C:\p\inno\*1.6.0*.exe' }
+      - name: Capturas
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          Add-Type 'using System;using System.Runtime.InteropServices;public class U{[DllImport("user32.dll")]public static extern bool SetCursorPos(int x,int y);[DllImport("user32.dll")]public static extern void mouse_event(uint f,uint x,uint y,uint d,UIntPtr e);}'
+          New-Item -ItemType Directory C:\p\fotos -Force | Out-Null
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { "$_" }
+          Start-Sleep 3
+          function Foto($n) { $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("C:\p\fotos\$n.png") }
+          (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 1
+          $w = New-Object -ComObject WScript.Shell
+          foreach ($e in 100, 150) {
+            $s = [Windows.Forms.Screen]::PrimaryScreen.Bounds; "$($s.Width)x$($s.Height)"
+            $x0 = [int](($s.Width - 960 * $e / 100) / 2); $y0 = [int](($s.Height - 600 * $e / 100) / 2)
+            function Raton($x, $y, $clic) { $null = [U]::SetCursorPos($x0 + $x * $e / 100, $y0 + $y * $e / 100); Start-Sleep -Milliseconds 250; if ($clic) { [U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60; [U]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 250 } }
+            Raton 700 580
+            $t = Get-Date; $q = Start-Process C:\p\inno\CalvosCraft.Launcher_1.6.0_x64-setup.exe "/ESCALA=$e", '/LOG=C:\p\fotos\registro.txt' -PassThru; Start-Sleep 5
+            $null = $w.AppActivate('Instalar CalvosCraft Launcher'); Start-Sleep 1
+            Foto "$e-1a"; Start-Sleep -Milliseconds 700; Foto "$e-1b"
+            Raton 60 474 $true; Foto "$e-1c"; Raton 60 474 $true
+            Raton 200 372; Foto "$e-1d"; Raton 200 372 $true; Raton 700 580
+            foreach ($k in 1..9) { Foto "$e-2$k"; Start-Sleep -Milliseconds 250 }
+            Start-Sleep 5; Foto "$e-3a"; Start-Sleep -Milliseconds 700; Raton 200 372; Foto "$e-3b"
+            Raton 200 372 $true; Start-Sleep 7; Foto "$e-4"
+            "termina: $($q.HasExited)"; "launcher: $(@(Get-Process calvoscraft-launcher -ErrorAction SilentlyContinue).Count)"
+            if ($e -eq 150) { Get-Process calvoscraft-launcher -ErrorAction SilentlyContinue | Stop-Process -Force }
+            Test-Path "$([Environment]::GetFolderPath('Desktop'))\CalvosCraft Launcher.lnk"
+          }
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: fotos, path: 'C:\p\fotos' }

@@ -30,7 +30,7 @@ SolidCompression=no
 PrivilegesRequired=lowest
 DefaultDirName={code:Carpeta}
 DisableProgramGroupPage=yes
-DisableDirPage=no
+DisableDirPage=yes
 DisableWelcomePage=no
 DisableReadyPage=yes
 DirExistsWarning=no
@@ -45,59 +45,59 @@ OutputBaseFilename=CalvosCraft.Launcher_{#Version}_x64-setup
 SetupIconFile=..\icons\icon.ico
 WizardStyle=modern dark
 WizardBackColor=#0D1628
-WizardImageFile=lateral.png
 WizardSmallImageFile=icono.png
 ShowLanguageDialog=no
 LanguageDetectionMethod=uilanguage
 
 [Languages]
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
-Name: "en"; MessagesFile: "compiler:Default.isl"
 
 [Messages]
-es.SetupAppTitle=Instalar {#Nombre}
-es.SetupWindowTitle=Instalar %1
-es.WelcomeLabel1=Te damos la bienvenida a CalvosCraft
-es.WelcomeLabel2=Vas a instalar el launcher oficial del servidor. Tardará menos de un minuto.%n%nEl juego y los mods se descargarán la primera vez que pulses «Jugar».
-es.ClickNext=Pulsa «Siguiente» para continuar.
-es.WizardSelectDir=Carpeta de instalación
-es.SelectDirDesc=Puedes dejar la carpeta que aparece.
-es.SelectDirLabel3=El launcher se instalará en esta carpeta.
-es.SelectDirBrowseLabel=Para elegir otra, pulsa «Examinar». Después, pulsa «Siguiente».
-es.WizardSelectTasks=Accesos directos
-es.SelectTasksDesc=Elige cómo quieres abrir el launcher.
-es.SelectTasksLabel2=También lo encontrarás en el menú Inicio.
-es.WizardPreparing=Preparando la instalación
-es.PreparingDesc=Espera un momento, por favor.
-es.WizardInstalling=Instalando
-es.InstallingLabel=Espera un momento, por favor.
-es.FinishedHeadingLabel=Todo listo
-es.FinishedLabelNoIcons=CalvosCraft Launcher ya está instalado. ¡Nos vemos en la Ciudad!
-es.FinishedLabel=CalvosCraft Launcher ya está instalado. ¡Nos vemos en la Ciudad!
-es.ClickFinish=Pulsa «Finalizar» para salir del instalador.
-es.ConfirmUninstall=¿Quieres desinstalar CalvosCraft Launcher? Tu progreso en el servidor se conserva.
-es.UninstalledAll=CalvosCraft Launcher se ha desinstalado de este ordenador.
+SetupAppTitle=Instalar {#Nombre}
+SetupWindowTitle=Instalar %1
+ConfirmUninstall=¿Quieres desinstalar CalvosCraft Launcher? Tu progreso en el servidor se conserva.
+UninstalledAll=CalvosCraft Launcher se ha desinstalado de este ordenador.
 
 [CustomMessages]
-es.Escritorio=Crear un acceso directo en el escritorio
-en.Escritorio=Create a desktop shortcut
-es.Abrir=Abrir CalvosCraft Launcher
-en.Abrir=Open CalvosCraft Launcher
-es.WebView=No se ha podido instalar WebView2, un componente de Windows. Comprueba la conexión y vuelve a abrir el instalador.
-en.WebView=WebView2, a Windows component, could not be installed. Check your connection and open the installer again.
-
-[Tasks]
-Name: "escritorio"; Description: "{cm:Escritorio}"
+Carpeta=Elige la carpeta donde se instalará el launcher.
+WebView=No se ha podido instalar WebView2, un componente de Windows. Comprueba la conexión y vuelve a abrir el instalador.
 
 [Files]
 Source: "{#Programa}"; DestDir: "{app}"; DestName: "{#Archivo}"; Flags: ignoreversion
+; Las imágenes de la ventana (docs en imagenes/LEEME.md): no se instalan
+Source: "imagenes\medidas.txt"; Flags: dontcopy
+#sub Grupo
+  #define Ruta "imagenes\" + Carpeta + "\*.png"
+  #define Lista FindFirst(Ruta, 0)
+  #define Hay Lista
+  #sub Imagen
+    #define Este FindGetFileName(Lista)
+Source: "imagenes\{#Carpeta}\{#Este}"; DestName: "{#Carpeta}-{#Este}"; Flags: dontcopy
+  #endsub
+  #for {Hay = Lista; Hay; Hay = FindNext(Lista)} Imagen
+  #expr FindClose(Lista)
+#endsub
+#define Carpeta "100"
+#expr Grupo
+#define Carpeta "150"
+#expr Grupo
+#define Carpeta "piezas-100"
+#expr Grupo
+#define Carpeta "piezas-125"
+#expr Grupo
+#define Carpeta "piezas-150"
+#expr Grupo
+#define Carpeta "piezas-175"
+#expr Grupo
+#define Carpeta "piezas-200"
+#expr Grupo
 
 [Icons]
 Name: "{autoprograms}\{#Nombre}"; Filename: "{app}\{#Archivo}"; AppUserModelID: "gg.calvos.launcher"
-Name: "{autodesktop}\{#Nombre}"; Filename: "{app}\{#Archivo}"; AppUserModelID: "gg.calvos.launcher"; Tasks: escritorio
+Name: "{autodesktop}\{#Nombre}"; Filename: "{app}\{#Archivo}"; AppUserModelID: "gg.calvos.launcher"; Check: QuiereAcceso
 
 [Run]
-Filename: "{app}\{#Archivo}"; Description: "{cm:Abrir}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#Archivo}"; Description: "Abrir {#Nombre}"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 ; Los que deja el launcher al actualizarse solo
@@ -149,17 +149,7 @@ begin
   end;
 end;
 
-procedure InitializeWizard;
-begin
-  WizardForm.DiskSpaceLabel.Visible := False;
-end;
-
-{ La de los accesos directos es la última página antes de instalar }
-procedure CurPageChanged(CurPageID: Integer);
-begin
-  if CurPageID = wpSelectTasks then
-    WizardForm.NextButton.Caption := SetupMessage(msgButtonInstall);
-end;
+#include "ventana.iss"
 
 { El instalador anterior dejaba su propia entrada en «Aplicaciones instaladas»: sin esto, el launcher saldría dos veces }
 procedure CurStepChanged(CurStep: TSetupStep);
