@@ -57,8 +57,12 @@ const updates = read(process.argv[2]).actualizaciones.map(({ id, apartados }) =>
   return { id, ...head, link: null, sections: sections.filter((s) => s.items.length) };
 });
 
-// La ventana no la usa, pero Ivy no anuncia la actualización en Discord sin el número de su encabezado
-if (!updates[0].version) console.warn(`Falta «version» en «${updates[0].id}», en novedades-portada.json`);
+// La ventana no usa la versión, pero Ivy la pone en el encabezado de Discord y no anuncia una actualización sin ella; en el juego sale en F1
+for (const [i, { id, version }] of read(process.argv[2]).actualizaciones.entries()) {
+  const ours = cover.actualizaciones[id]?.version;
+  if (!ours && (version || i === 0)) console.warn(`Falta «version» en «${id}», en novedades-portada.json`);
+  else if (version && version !== ours) console.warn(`La versión de «${id}» es ${ours} en novedades-portada.json y ${version} en el juego`);
+}
 if (problems.length) {
   console.error(problems.join('\n'));
   process.exit(1);
