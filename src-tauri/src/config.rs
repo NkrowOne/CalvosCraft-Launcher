@@ -151,8 +151,9 @@ pub struct LauncherSettings {
 
 /// What Java is told about the memory of the game. Nearly everything the game keeps lives for a long time: it goes to its
 /// final place at the second cleaning, and not at the fifteenth, and each cleaning is smaller. Pauses longer than a frame
-/// go down to almost half. The rest avoids the long cleanings that Java started on its own when the city was loaded.
-const JVM_ARGS: &str = "-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=40 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:G1NewSizePercent=15 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 -XX:MaxTenuringThreshold=2 -XX:-G1UseAdaptiveIHOP -XX:InitiatingHeapOccupancyPercent=55 -XX:ReservedCodeCacheSize=400M -XX:+PerfDisableSharedMem";
+/// go down to almost half. SweeperThreshold and MetaspaceSize avoid a long cleaning that Java started on its own just after
+/// entering the city, because of the code it had compiled. The last one is for a future Java that lacks any of these.
+const JVM_ARGS: &str = "-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=40 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:G1NewSizePercent=15 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 -XX:MaxTenuringThreshold=2 -XX:-G1UseAdaptiveIHOP -XX:InitiatingHeapOccupancyPercent=55 -XX:ReservedCodeCacheSize=400M -XX:SweeperThreshold=50 -XX:MetaspaceSize=512M -XX:+PerfDisableSharedMem -XX:+IgnoreUnrecognizedVMOptions";
 /// The ones up to version 1.6.0, which are saved in every computer.
 const OLD_JVM_ARGS: &str = "-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20";
 
