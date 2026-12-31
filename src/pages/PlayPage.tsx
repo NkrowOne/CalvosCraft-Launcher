@@ -9,7 +9,7 @@ import { FirstQuality, QualityTip, useQualityAdvice } from '../components/Qualit
 import { Scene, type Place } from '../components/Scene';
 import { Head, Notice } from '../components/ui';
 import { landscape, type Moment } from '../lib/daytime';
-import { presence } from '../lib/friends';
+import { presence, sameName } from '../lib/friends';
 import type { useSocial } from '../lib/social';
 import type { Crash, HostsIssue, ModpackStatus, NavTab, PublicAccount, ServerStatus } from '../lib/types';
 
@@ -145,10 +145,11 @@ export function PlayPage({
   const [showFriends, setShowFriends] = useState(false);
   const people = social && social.standing !== 'old' ? social.people : null;
   const friendsHere = people
-    ? people.filter((p) => p.bond === 'friend' && p.online && social?.standing === 'ready').length
-    : friends.filter((f) => presence(f, players, server) === 'online').length;
+    ? people.filter((p) => p.bond === 'friend' && p.online && social?.standing === 'ready').map((p) => p.name)
+    : friends.filter((f) => presence(f, players, server) === 'online');
+  const heads = [...friendsHere, ...players.filter((p) => !friendsHere.some((f) => sameName(f, p)))]; // Los amigos, los primeros
   const requests = people?.filter((p) => p.bond === 'received').length ?? 0;
-  const friendsTitle = [requests && `${requests} ${requests === 1 ? 'solicitud' : 'solicitudes'} de amistad`, friendsHere && `${friendsHere} en el servidor`].filter(Boolean).join(' · ');
+  const friendsTitle = [requests && `${requests} ${requests === 1 ? 'solicitud' : 'solicitudes'} de amistad`, friendsHere.length && `${friendsHere.length} en el servidor`].filter(Boolean).join(' · ');
   const front = useRedraw();
   const quality = useQualityAdvice(gameRunning || covered);
   const advice = account && !error && !hostsIssue && !hostsNotice ? quality : null;
@@ -218,7 +219,7 @@ export function PlayPage({
             <NewsCard />
           </div>
           <div className="flex gap-2.5">
-            <ServerPill server={server} players={players} />
+            <ServerPill server={server} players={heads} />
             <button
               onClick={() => setShowFriends(true)}
               title={friendsTitle || undefined}
@@ -226,7 +227,7 @@ export function PlayPage({
             >
               <Users aria-hidden className="w-4.5 h-4.5 text-oro" /> Amigos
               {requests > 0 && <span className="min-w-5.5 px-1.5 rounded-full bg-oro text-center text-[13px] leading-5.5 text-noche tabular-nums">{requests}</span>}
-              {friendsHere > 0 && <span className="min-w-5.5 px-1.5 rounded-full bg-verde text-center text-[13px] leading-5.5 text-noche tabular-nums">{friendsHere}</span>}
+              {friendsHere.length > 0 && <span className="min-w-5.5 px-1.5 rounded-full bg-verde text-center text-[13px] leading-5.5 text-noche tabular-nums">{friendsHere.length}</span>}
             </button>
           </div>
         </div>

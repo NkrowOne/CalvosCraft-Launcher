@@ -4,7 +4,8 @@ import type { Social, SocialAction } from './types';
 
 const EVERY_MS = 30_000;
 const RECENT_MS = 5_000;
-const NOTHING: Social = { account_id: null, standing: 'away', people: [], found: [], message: null };
+/** Un programa anterior, sin esta función: queda la lista de este ordenador */
+const OLD: Social = { account_id: null, standing: 'old', people: [], found: [], message: null };
 
 /** La lista de amigos de la cuenta activa. Se pregunta al servidor cada 30 segundos, solo con la ventana a la vista. */
 export function useSocial(accountId: string | null) {
@@ -21,7 +22,7 @@ export function useSocial(accountId: string | null) {
     const mine = ++turn.current;
     asked.current = Date.now();
     const next = await api.getSocial().catch(() => null);
-    if (mine === turn.current) keep(next ?? NOTHING);
+    if (mine === turn.current) keep(next ?? OLD);
   }, [keep]);
 
   useEffect(() => {
