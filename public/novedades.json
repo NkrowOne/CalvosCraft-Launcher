@@ -2,19 +2,42 @@
   {
     "id": "baul-por-pasos",
     "date": "2026-12-31",
-    "title": "Mochilas, paquetería y suerte",
-    "text": "Lleva una mochila a la espalda, envía paquetes a otros jugadores y prueba la rueda gigante del Palacio de las Artes.",
-    "image": "sala-de-la-suerte.webp",
+    "title": "Armas, tiendas y esbirros",
+    "text": "Estrena armas con habilidad propia, visita las tiendas nuevas del centro y enfréntate a la guardia del Rey Creeper.",
+    "image": "guardia.webp",
     "link": null,
     "sections": [
+      {
+        "icon": "calvoscraft:arma/guitarra",
+        "title": "Tiendas nuevas en el centro",
+        "image": "tiendas.webp",
+        "items": [
+          "Gus Bemol abre su Bazar en el centro: armas especiales, instrumentos y objetos raros. Escribe `/bazar`.",
+          "La abuela Pura vende mochilas, alas y otros complementos para la espalda. Escribe `/sastreria`.",
+          "Vito abre Pizza Calva: pizzas, carne a la brasa, pan y dulces. Escribe `/comida`.",
+          "La Armería deja la plaza y estrena local en el centro. Casilda tiene más pociones, también para lanzar."
+        ]
+      },
+      {
+        "icon": "calvoscraft:arma/medianoche",
+        "title": "Armas especiales",
+        "image": "armas.webp",
+        "items": [
+          "Doce aspectos con habilidad propia: una espada que lanza medias lunas de noche, una maza que suena como una campana y muchos más.",
+          "El aspecto se pone en un arma tuya, que conserva su daño y sus encantamientos. La habilidad solo afecta a las criaturas.",
+          "Mecha Corta y el Colmillo de la Tejedora solo se ganan venciendo al Rey Creeper y en la noche de caza."
+        ]
+      },
       {
         "icon": "brown_bundle",
         "title": "Mochilas",
         "image": "mochilas.webp",
         "items": [
-          "Lleva más objetos contigo: Candela vende mochilas en su puesto de la plaza, de 9, 18 y 27 huecos.",
+          "Lleva más objetos contigo: la abuela Pura vende mochilas de 9, 18 y 27 huecos en su sastrería, en el centro. Escribe `/sastreria` y sigue la flecha.",
           "Elige entre tres estilos, Explorador, Montaña y Mercader, y doce colores. Todos cuestan lo mismo.",
+          "Llévala puesta en la espalda, sin que ocupe un hueco. Con CalvosCraft Launcher ves lo que guarda junto a tu inventario y la abres con la tecla `I`.",
           "Ábrela con clic derecho, en la mano o en el inventario, o escribe `/mochila`.",
+          "Con la mejora «Recoger objetos», lo que recojas del suelo va directamente a la mochila puesta.",
           "Los demás jugadores la ven en tu espalda.",
           "Puedes ampliar la que ya llevas. Conserva su estilo, su color y lo que guardas en ella."
         ]
@@ -26,6 +49,8 @@
         "items": [
           "El Palacio de las Artes, al sur de la ciudad, estrena una rueda gigante y doce tragaperras. Se juega solo con monedas del juego.",
           "La primera tirada del día en la rueda es gratis. Puedes ganar hasta 250 monedas o una tirada de la Calvomática.",
+          "Hay siete estilos de tragaperras: clásica, animales, materiales, objetos, creeper, océano y Nether.",
+          "La de materiales da diamantes, esmeraldas, oro, redstone y carbón. La de objetos, élitros, caparazones de shulker, manzanas doradas, frascos con experiencia y perlas de ender.",
           "El bote de las tragaperras sube con cada jugada hasta que alguien saca tres coronas.",
           "Escribe `/suerte` y sigue la flecha para llegar."
         ]
@@ -39,6 +64,31 @@
           "Puedes tener hasta 6 objetos en el buzón de cada jugador. En «Mis envíos» ves qué has enviado y si ya lo ha recogido.",
           "Tu buzón tiene 24 huecos. Cuando te llega un paquete, el chat te avisa y te da un botón para recogerlo.",
           "Si te equivocas, puedes recuperar un paquete mientras no lo hayan recogido."
+        ]
+      },
+      {
+        "icon": "filled_map",
+        "title": "Mapa",
+        "image": "mapa.webp",
+        "items": [
+          "El mapa de la tecla `M` es más sencillo: a la izquierda tienes tus viajes, tus amigos y tus sitios guardados.",
+          "Pulsa «Viajar» para ir a la ciudad, a tu parcela o a tus casas. Tu tumba también aparece en la lista.",
+          "Escribe unas coordenadas en el buscador del mapa y pulsa «Guíame»: el minimapa te indica hacia dónde ir y cuánto falta.",
+          "Administra tus casas desde el mapa: guárdalas, renómbralas, muévelas de sitio o elimínalas.",
+          "Haz clic derecho en el mapa para guardar un sitio o compartirlo en el chat. Conservas los que ya tenías.",
+          "Tus amigos aparecen en el minimapa y en el mapa grande con su cara. Tenéis que haberos añadido los dos con `/amigos`.",
+          "En el mapa grande, haz clic en un amigo para ir con él.",
+          "Si prefieres que tus amigos no vean dónde estás, escribe `/amigos mapa`."
+        ]
+      },
+      {
+        "icon": "iron_axe",
+        "title": "Los esbirros",
+        "image": "esbirros.webp",
+        "items": [
+          "Enfréntate a los tres jefes de la guardia del Rey Creeper: el Alcaide, la Saetera y el Verdugo.",
+          "Convoca la pelea cualquier día desde `/juegos`. Hacen falta tres jugadores.",
+          "El Rey Creeper aparece ahora solo en el asalto, los sábados a las 22:00, hora peninsular."
         ]
       },
       {
@@ -57,6 +107,25 @@
           "El baúl empieza con 9 huecos y se amplía por pasos: 18 por 200 monedas, 27 por 400, 54 por 1000 y 108 por 2500.",
           "Conservas todos tus objetos: los que superan tus huecos aparecen en filas apagadas, de las que solo puedes retirarlos.",
           "Si ya lo habías ampliado, mantienes tus 108 huecos."
+        ]
+      },
+      {
+        "icon": "calvoscraft:arma/trompeta",
+        "title": "Instrumentos y objetos de feria",
+        "items": [
+          "Toca la trompeta, la guitarra, la gaita o el tambor con clic derecho: mira hacia arriba para tocar notas agudas y agáchate para que suene una melodía.",
+          "El cencerro atrae a los animales, el silbato llama a tus mascotas y el cañón lanza confeti.",
+          "La Calvomática tiene dos cápsulas nuevas: de feria, por 150 monedas, y de armas, por 250."
+        ]
+      },
+      {
+        "icon": "anvil",
+        "title": "Taller y encargos",
+        "items": [
+          "Escribe `/taller` en la ciudad para reparar tu equipo por monedas y ver las tres piezas encantadas de cada día.",
+          "Pide materiales a otros jugadores y paga por ellos en `/mercado encargos`.",
+          "Los vecinos cuya historia has completado te piden recados: hay dos al día, a 40 monedas cada uno. Escribe `/misiones recados`.",
+          "Elige el ambiente de tus parcelas, como atardecer o noche de luciérnagas, con `/parcela ambiente`."
         ]
       },
       {
@@ -79,12 +148,12 @@
         ]
       },
       {
-        "icon": "filled_map",
-        "title": "Amigos en el mapa",
+        "icon": "emerald",
+        "title": "Tiendas y Calvomática",
         "items": [
-          "Tus amigos aparecen en el minimapa y en el mapa grande con su cara. Tenéis que haberos añadido los dos con `/amigos`.",
-          "En el mapa grande, haz clic derecho en un amigo para ir con él.",
-          "Si prefieres que tus amigos no vean dónde estás, escribe `/amigos mapa`."
+          "Candela paga más por lo que cuesta conseguir: estrella del Nether, cráneo de Wither, lágrimas de ghast, llaves ominosas y otros hallazgos.",
+          "En la Calvomática puedes hacer cinco tiradas seguidas con `Tirar 5`.",
+          "Si te toca un premio que ya tienes, recibes vales. Canjéalos en `Mi colección`, en el Bazar o en la Sastrería por el que te falte."
         ]
       },
       {
@@ -120,7 +189,7 @@
           "Tus monedas se ven en oro, junto a una moneda con la corona.",
           "Los eventos, los juegos y otras opciones llevan una imagen de fondo.",
           "Antes de borrar, quitar o retirar algo, el juego te pregunta si estás seguro.",
-          "Las recetas de `/recetas` tienen el mismo diseño que el resto de los menús.",
+          "`/recetas` tiene un menú nuevo: busca un objeto y consulta qué materiales tienes y cuáles te faltan.",
           "Los menús tienen el mismo diseño aunque no uses CalvosCraft Launcher."
         ]
       },

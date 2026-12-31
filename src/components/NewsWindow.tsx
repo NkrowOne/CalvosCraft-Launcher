@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import {
-  Archive, Backpack, BedDouble, Bell, BookOpen, Coins, Compass, DoorOpen, ExternalLink, Gamepad2, Lightbulb, Map as MapIcon,
-  MapPin, MonitorDown, Mountain, Music, Package, Palette, Paintbrush, Shield, Skull, Sparkles, Swords, Tag, Telescope, Trophy,
+  Archive, Axe, Backpack, BedDouble, Bell, BookOpen, Coins, Compass, DoorOpen, ExternalLink, Gamepad2, Guitar, Hammer, Lightbulb, Map as MapIcon,
+  MapPin, MonitorDown, Mountain, Music, Package, Palette, Paintbrush, Shield, Skull, Sparkles, Store, Swords, Tag, Telescope, Trophy,
   UserRound, X, type LucideIcon,
 } from 'lucide-react';
 import { newsKey } from '../lib/news';
@@ -11,8 +11,12 @@ import { CopyAddress } from './ui';
 
 /** Los apartados llevan el nombre de un objeto del juego, como en su propia ventana de novedades. */
 const ICONS: Record<string, LucideIcon> = {
+  anvil: Hammer,
   brown_bundle: Backpack,
   brush: Paintbrush,
+  'calvoscraft:arma/guitarra': Store,
+  'calvoscraft:arma/medianoche': Swords,
+  'calvoscraft:arma/trompeta': Guitar,
   chest: Package,
   compass: Compass,
   emerald: Coins,
@@ -21,6 +25,7 @@ const ICONS: Record<string, LucideIcon> = {
   goat_horn: Bell,
   gold_ingot: Coins,
   grass_block: Mountain,
+  iron_axe: Axe,
   iron_sword: Swords,
   lantern: Lightbulb,
   launcher: MonitorDown,

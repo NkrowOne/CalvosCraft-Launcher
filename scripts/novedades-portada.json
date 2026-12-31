@@ -2,13 +2,17 @@
   "actualizaciones": {
     "baul-por-pasos": {
       "date": "2026-12-31",
-      "title": "Mochilas, paquetería y suerte",
-      "text": "Lleva una mochila a la espalda, envía paquetes a otros jugadores y prueba la rueda gigante del Palacio de las Artes.",
-      "image": "sala-de-la-suerte.webp",
+      "title": "Armas, tiendas y esbirros",
+      "text": "Estrena armas con habilidad propia, visita las tiendas nuevas del centro y enfréntate a la guardia del Rey Creeper.",
+      "image": "guardia.webp",
       "images": {
+        "Los esbirros": "esbirros.webp",
+        "Tiendas nuevas en el centro": "tiendas.webp",
+        "Armas especiales": "armas.webp",
         "Mochilas": "mochilas.webp",
-        "Paquetería": "paqueteria.webp",
-        "Sala de la Suerte": "palacio.webp"
+        "Mapa": "mapa.webp",
+        "Sala de la Suerte": "palacio.webp",
+        "Paquetería": "paqueteria.webp"
       },
       "launcher": [
         "Las novedades tienen una ventana nueva, ordenada por actualizaciones. Una exclamación te avisa cuando hay algo sin leer.",
