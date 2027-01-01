@@ -6,6 +6,8 @@
       "text": "Defiende la fortaleza con tus amigos, sigue la historia semanal, sube de rango y pasea por las parcelas de los demás.",
       "image": "fortaleza.webp",
       "images": {
+        "Inventario y cofres": "ventanas-nuevas.webp",
+        "Instrumentos": "teclado.webp",
         "La guardia de la fortaleza": "guardia-oleada.webp",
         "Historia semanal": "historia-semanal.webp",
         "Amigos": "amigos.webp",
