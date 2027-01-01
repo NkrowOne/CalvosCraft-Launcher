@@ -1,5 +1,24 @@
 {
   "actualizaciones": {
+    "guardia-rumores-rango": {
+      "version": "2.1",
+      "title": "La guardia de la fortaleza",
+      "text": "Defiende la fortaleza con tus amigos, sigue la historia semanal, sube de rango y pasea por las parcelas de los demás.",
+      "image": "fortaleza.webp",
+      "images": {
+        "La guardia de la fortaleza": "guardia-oleada.webp",
+        "Historia semanal": "historia-semanal.webp",
+        "Amigos": "amigos.webp",
+        "Menú de gráficos": "graficos.webp",
+        "Jefes de mazmorra": "jefes.webp",
+        "Rumores del mundo": "rumores.webp",
+        "Tu pasaporte": "pasaporte.webp",
+        "La trompeta de Lola": "trompeta-de-lola.webp",
+        "Juegos para pocos": "por-el-record.webp",
+        "Parcelas que se visitan": "parcelas-que-se-visitan.webp",
+        "Espadas y picos por material": "aspectos-material.webp"
+      }
+    },
     "aspectos-armas": {
       "version": "2.0",
       "symbols": { "Menos tirones": "⚡" },
