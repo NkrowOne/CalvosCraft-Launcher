@@ -1,6 +1,7 @@
 {
   "actualizaciones": {
     "amigos-fiestas-carreras": {
+      "date": "2027-01-02",
       "version": "2.3",
       "announce": "2027-01-02T10:00+01:00",
       "title": "Carnaval y carreras",
@@ -26,6 +27,11 @@
         "Lista de jugadores": "lista-jugadores.webp",
         "Inventario": "ventanas-nuevas.webp"
       },
+      "launcher": [
+        "Envía y acepta solicitudes de amistad desde «Amigos», en la portada. Tus amigos son los mismos que en el juego.",
+        "En los ordenadores potentes, el launcher recomienda la «Alta calidad», con los shaders BSL. Actívala en Ajustes.",
+        "El instalador de Windows tiene un diseño nuevo, con la ciudad en 3D."
+      ],
       "discord": {
         "blocks": [
           "# Por los tejados y sin seguro\nHemos renovado los edificios del centro y lo primero que se nos ha ocurrido es correr por encima. Los vecinos aún no lo saben.",
