@@ -1,7 +1,7 @@
 {
   "actualizaciones": {
     "guardia-rumores-rango": {
-      "version": "2.1",
+      "version": "2.2",
       "title": "La guardia de la fortaleza",
       "text": "Defiende la fortaleza con tus amigos, sigue la historia semanal, sube de rango y pasea por las parcelas de los demás.",
       "image": "fortaleza.webp",
@@ -19,9 +19,88 @@
         "Espadas y picos por material": "aspectos-material.webp"
       }
     },
+    "instrumentos-con-raton": {
+      "date": "2027-01-01",
+      "version": "2.1",
+      "announce": "2027-01-01T10:00+01:00",
+      "symbols": {
+        "Instrumentos": "🎺",
+        "Piano de cola": "🎹"
+      },
+      "title": "Música en tus manos",
+      "text": "Toca canciones enteras con la trompeta, la guitarra eléctrica y el piano de cola, nuevo en la tienda de Lola.",
+      "image": "banda.webp",
+      "images": {
+        "Instrumentos": "instrumentos-raton.webp",
+        "Canciones para tocar": "canciones.webp",
+        "Piano de cola": "piano-de-cola.webp",
+        "Casino": "carrera-flecha.webp"
+      },
+      "discord": {
+        "blocks": [
+          "# Toca, apuesta y baila\nYa puedes dar un concierto en la plaza, jugarte el sueldo a un cerdo y acabar bailando en un sótano. Los vecinos han pedido tapones para los oídos.",
+          {
+            "files": [
+              "musica.webp"
+            ],
+            "alt": "Una banda toca de noche en la plaza y un vecino en pijama se tapa los oídos"
+          },
+          "## 🎸 Toca canciones enteras\nElige «Portazo» con la guitarra eléctrica, «Trompetazo» con la trompeta o «Purpurina» con el piano. Suena la base y la melodía la pones tú. También puedes tocar el cancán con una gaita, si no tienes vergüenza.\n**Quien esté cerca te oye, aciertes o no.** Necesitas el launcher o el modpack.",
+          {
+            "files": [
+              "canciones.mp4"
+            ],
+            "alt": "«Portazo» con la guitarra eléctrica, «Purpurina» con el piano y el cancán con la trompeta"
+          },
+          "🎹 **Piano de cola:** lo vende Lola en `/instrumentos` por 12 000 monedas. Se despliega delante de ti, con banqueta incluida.",
+          "---",
+          "## 🎰 Casino nuevo: `/casino`\nPide carta en la Veintiuna, prueba suerte en la ruleta o juega a la Megaloot: cuesta 150 monedas y puede darte 5000.\n🐷 En el jardín hay **carreras de cerdos**. Apuesta por Torrezno, Doña Panceta o Secreto Ibérico y sigue a tu cerdo con una flecha que solo ves tú. Si pierde, échale la culpa al barro.",
+          {
+            "files": [
+              "casino.webp",
+              "cerdos.webp"
+            ],
+            "alt": "El Casino y la carrera de cerdos"
+          },
+          "## 🪩 Sala de Fiestas: `/fiesta`\nEstá renovada de arriba abajo. Baja a La Pista y vota la siguiente canción en la cabina. Arriba tienes coctelería, máquinas de baile, un fotomatón y una sala tranquila con acuario para quien ya no se tenga en pie.",
+          "## ⚔️ Armas nuevas: `/arsenal`\nHay seis. Pelea con un ancla, con una llave del quince o con un costillar. Y elige entre 33 diseños para el escudo y las armas: tiburón, Medusa, minotauro…",
+          {
+            "files": [
+              "arsenal.webp",
+              "aspectos.webp"
+            ],
+            "alt": "Armas especiales y aspectos nuevos"
+          },
+          "## 🗺️ Tesoros en el mundo salvaje\nDescubre aldeas, templos y minas para ganar monedas. Vence a los cabecillas: algunos llevan un **mapa del tesoro**.\n### Y en la ciudad\n🦖 Doce juguetes nuevos en `/bazar`: uno es un tiovivo y otro, un disfraz de dinosaurio.\n⚒️ Roque repara y mejora tu equipo en `/taller`.\n🪙 Escribe `/discord` en el juego, vincula tu cuenta y recibe **600 monedas**.",
+          {
+            "files": [
+              "mundo-salvaje.webp",
+              "juguetes.webp",
+              "y-mucho-mas.webp"
+            ],
+            "alt": "Mundo salvaje, juguetes y otras novedades"
+          },
+          "---",
+          "## 🏆 Esta noche, torneo a las <t:1798833600:t>\nTres juegos seguidos. Quien gane se lleva **1000 monedas** y una estatua en la plaza hasta el próximo torneo. Hacen falta tres personas para empezar: avisa a tu gente.",
+          "### ¿Y tú qué tocas?\nReacciona con tu instrumento: 🎸 guitarra, 🎺 trompeta, 🎹 piano o 🥁 tambor. Y con 🐷 si solo has venido por los cerdos."
+        ],
+        "reactions": [
+          "🎸",
+          "🎺",
+          "🎹",
+          "🥁",
+          "🐷"
+        ],
+        "notification": "🎸 CalvosCraft 2.1: toca canciones en la plaza, apuesta por Doña Panceta y acaba bailando en un sótano."
+      }
+    },
     "aspectos-armas": {
+      "date": "2027-01-01",
       "version": "2.0",
-      "symbols": { "Menos tirones": "⚡" },
+      "announce": false,
+      "symbols": {
+        "Menos tirones": "⚡"
+      },
       "title": "Nuevo casino",
       "text": "Juega en el casino, baila en la Sala de Fiestas, estrena armas y juguetes y encuentra tesoros en el mundo salvaje.",
       "image": "casino.webp",
@@ -75,14 +154,19 @@
       "title": "La ciudad crece",
       "text": "Barrio de las Artes, con 78 parcelas nuevas, postes de viaje, 20 puertas al exterior y protección para tu base.",
       "image": "barrio-de-las-artes.webp",
-      "images": { "Protege tu base": "base.webp", "Calles, puentes y plaza": "ivy.webp" }
+      "images": {
+        "Protege tu base": "base.webp",
+        "Calles, puentes y plaza": "ivy.webp"
+      }
     },
     "noche-de-caza": {
       "date": "2026-12-31",
       "title": "Noche de caza",
       "text": "Los miércoles a las 21:00, tres criaturas gigantes aparecen fuera de la ciudad. Vence a una y consigue 100 monedas y su trofeo.",
       "image": "noche-de-caza.webp",
-      "images": { "Premios": "calvomatica.webp" }
+      "images": {
+        "Premios": "calvomatica.webp"
+      }
     },
     "2026-12-30": {
       "date": "2026-12-30",
@@ -99,11 +183,42 @@
       "text": "Los 14 vecinos de la ciudad tienen misiones que se pagan con monedas. Además, 30 plazas en el servidor y una noria nueva.",
       "link": null,
       "sections": [
-        { "icon": "filled_map", "title": "Misiones de los vecinos", "items": ["Busca a quien lleve un «!» sobre el nombre y usa `/misiones` para ver tu progreso."] },
-        { "icon": "player_head", "title": "30 plazas en el servidor", "items": ["Pueden jugar hasta 30 personas a la vez, y viajar lejos provoca menos parones."] },
-        { "icon": "compass", "title": "Noria nueva en la ciudad", "items": ["Tiene un diseño nuevo y también se ve desde Bedrock. Usa `/noria` para llegar y haz clic en ella para subir."] },
-        { "icon": "writable_book", "title": "Guía del servidor", "items": ["Parcelas, monedas, tumbas y todos los comandos, explicados paso a paso en la web."], "link": "https://minecraft.calvos.gg/ayuda" },
-        { "icon": "name_tag", "title": "Colección de skins", "items": ["Guarda varias skins en el launcher y cambia de una a otra con un clic."] }
+        {
+          "icon": "filled_map",
+          "title": "Misiones de los vecinos",
+          "items": [
+            "Busca a quien lleve un «!» sobre el nombre y usa `/misiones` para ver tu progreso."
+          ]
+        },
+        {
+          "icon": "player_head",
+          "title": "30 plazas en el servidor",
+          "items": [
+            "Pueden jugar hasta 30 personas a la vez, y viajar lejos provoca menos parones."
+          ]
+        },
+        {
+          "icon": "compass",
+          "title": "Noria nueva en la ciudad",
+          "items": [
+            "Tiene un diseño nuevo y también se ve desde Bedrock. Usa `/noria` para llegar y haz clic en ella para subir."
+          ]
+        },
+        {
+          "icon": "writable_book",
+          "title": "Guía del servidor",
+          "items": [
+            "Parcelas, monedas, tumbas y todos los comandos, explicados paso a paso en la web."
+          ],
+          "link": "https://minecraft.calvos.gg/ayuda"
+        },
+        {
+          "icon": "name_tag",
+          "title": "Colección de skins",
+          "items": [
+            "Guarda varias skins en el launcher y cambia de una a otra con un clic."
+          ]
+        }
       ]
     }
   ]

@@ -9,7 +9,7 @@ const problems = [];
 
 /** Iconos del juego que los launchers ya instalados no conocen: se pone el más parecido de los de NewsWindow.tsx. */
 const SIMILAR = [
-  [/arma\/(electrica|violin|saxofon)|jukebox/, 'music_disc_cat'],
+  [/arma\/(electrica|violin|saxofon|piano)|jukebox/, 'music_disc_cat'],
   [/arma\/lampara/, 'lantern'],
   [/fiesta\/bola/, 'music_disc_cat'],
   [/^(bell|clock)$/, 'goat_horn'],
@@ -43,8 +43,21 @@ function image(name) {
   return name;
 }
 
+/** Los límites de Discord y los archivos, que están en discord/<id>/: si algo falla, Ivy no puede publicar. */
+function checkDiscord(id, { blocks, reactions = [] }) {
+  const files = blocks.flatMap((b) => b.files ?? []);
+  for (const f of files) if (!fs.existsSync(new URL(`../discord/${id}/${f}`, import.meta.url))) console.warn(`Falta discord/${id}/${f}`);
+  const letters = blocks.filter((b) => typeof b === 'string' && b !== '---').join('').length;
+  if (letters > 3600) console.warn(`El anuncio de «${id}» tiene ${letters} letras: caben 3600`);
+  if (files.length > 9) console.warn(`El anuncio de «${id}» lleva ${files.length} archivos: caben nueve y el encabezado`);
+  if (reactions.length > 20) console.warn(`El anuncio de «${id}» lleva demasiadas reacciones`);
+}
+
 const updates = read(process.argv[2]).actualizaciones.map(({ id, apartados }) => {
-  const { images = {}, launcher, ...head } = cover.actualizaciones[id] ?? {};
+  // Solo para el anuncio de Discord: la hora (o false, si no se anuncia), los símbolos y el anuncio escrito aparte
+  const { images = {}, launcher, announce, symbols, discord, ...head } = cover.actualizaciones[id] ?? {};
+  if (announce && (!/T\d\d:\d\d[+-]\d\d:\d\d$/.test(announce) || Number.isNaN(Date.parse(announce)))) console.warn(`La hora de «${id}» debe ser como 2027-01-01T22:00+01:00`);
+  if (discord) checkDiscord(id, discord);
   if (!head.title) problems.push(`Falta «${id}» en novedades-portada.json`);
   const sections = apartados.filter(forJava).map((s) => ({
     icon: icon(s.icono),
