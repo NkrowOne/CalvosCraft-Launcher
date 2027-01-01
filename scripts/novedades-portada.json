@@ -1,5 +1,96 @@
 {
   "actualizaciones": {
+    "guardia-rumores-rango": {
+      "version": "2.2",
+      "title": "La guardia de la fortaleza",
+      "text": "Defiende la fortaleza con tus amigos, sigue la historia semanal, sube de rango y pasea por las parcelas de los demás.",
+      "image": "guardia-ancha.webp",
+      "images": {
+        "Inventario y cofres": "ventanas-nuevas.webp",
+        "Instrumentos": "teclado.webp",
+        "La guardia de la fortaleza": "guardia-oleada.webp",
+        "Historia semanal": "historia-semanal.webp",
+        "Amigos": "amigos.webp",
+        "Menú de gráficos": "graficos.webp",
+        "Jefes de mazmorra": "jefes.webp",
+        "Rumores del mundo": "rumores.webp",
+        "Tu pasaporte": "pasaporte.webp",
+        "La trompeta de Lola": "trompeta-de-lola.webp",
+        "Juegos para pocos": "por-el-record.webp",
+        "Parcelas que se visitan": "parcelas-que-se-visitan.webp",
+        "Espadas y picos por material": "aspectos-material.webp",
+        "Party Club Sahur": "party-club-sahur.webp",
+        "Casino": "podio-cerdos.webp",
+        "Obras de la ciudad": "casita-pomelos.webp"
+      },
+      "discord": {
+        "blocks": [
+          "# Una horda, tres jefes y un misterio\nLa fortaleza necesita quien la defienda, un jefe espera en la última planta de cada mazmorra y alguien va por el barrio haciendo favores sin firmar. Esto último es lo que más miedo da.",
+          {
+            "files": [
+              "guardia.webp"
+            ],
+            "alt": "Cuatro jugadores defienden la fortaleza de una horda"
+          },
+          "## 🏰 La guardia de la fortaleza: `/juegos`\nDefiéndela a solas o con hasta tres amigos, a la hora que quieras. Supera cinco oleadas y gana hasta **80 monedas** cada uno en grupo, o 40 a solas. Después siguen llegando, cada vez más fuertes. ¿Hasta cuál aguantas?\nCada guardia es distinta: a oscuras, sin escudo, solo arqueros o contra una horda el doble de grande.",
+          "---",
+          "## 💀 Jefes de mazmorra\n**El Casero:** «Tres siglos sin pagar el alquiler. Hoy cobro».\n**La Presidenta:** «Esta visita no se ha votado en la junta».\n**El Portero:** «Con esas botas no entras».\nCada persona que ayude a vencer a uno gana **200 monedas** y botín.",
+          {
+            "files": [
+              "jefes.webp"
+            ],
+            "alt": "El Casero, La Presidenta y El Portero, los jefes de las mazmorras"
+          },
+          "## 🕵️ Historia semanal: `/misiones`\nA Paco Brillos le ha pasado una desgracia: le han pagado. De noche, en un sobre y sin firma. Averigua quién ha sido.\nHay **un capítulo nuevo cada lunes** y puedes empezar hoy. Cada uno da 100 monedas.",
+          {
+            "files": [
+              "historia.webp"
+            ],
+            "alt": "De noche, alguien deja un sobre en la puerta de Paco Brillos"
+          },
+          "---",
+          "## 🪩 Party Club Sahur: `/fiesta`\nLa Sala de Fiestas estrena nombre y edificio. En la entrada solo se oyen los graves; la música se abre a medida que bajas a La Pista. **Pon el vídeo con sonido.**",
+          {
+            "files": [
+              "sahur.mp4"
+            ],
+            "alt": "De la calle a La Pista del Party Club Sahur"
+          },
+          "🍾 Con el pase VIP puedes pinchar en la cabina, con humo, confeti y bocina, y pedir una botella con bengalas en tu reservado. Si bebes varias copas seguidas, te mareas: la cuarta la pides tú y la quinta te pide a ti.",
+          {
+            "files": [
+              "sahur.webp"
+            ],
+            "alt": "Una botella con bengalas en un reservado"
+          },
+          "## 🤝 Juega con tus amigos: `/amigos`\nVe a su lado, visita su parcela o invítalos a una partida. Con el launcher o el modpack también puedes llamarlos por voz, estén donde estén, y colgar cuando empiecen a hablar de su ex.\n🏡 Escribe `/parcela pasear` para cotillear las parcelas de los demás y dales «Me gusta». Si construyes unos 15 minutos en la tuya, ganas **100 monedas** cada día.",
+          {
+            "files": [
+              "parcelas.webp"
+            ],
+            "alt": "Un paseo por las parcelas de los vecinos"
+          },
+          "### Y además\n🗺️ `/rumor`: cada día, una flecha te lleva a un lugar que aún no conoces.\n🏅 `/rango`: sube de «De paso» a «Patrimonio local» y lleva tu título sobre la cabeza.\n📕 `/pasaporte`: doce planes por la ciudad, con un sello y 25 monedas por cada uno.\n⚔️ `/arsenal`: catorce aspectos, con una espada y un pico para cada material, de la madera a la netherita.\n🎒 Inventario, cofres y hornos con ventanas nuevas, con el launcher o el modpack.",
+          {
+            "files": [
+              "aspectos.webp",
+              "ventanas.webp"
+            ],
+            "alt": "Espadas y picos nuevos, y las ventanas nuevas del inventario"
+          },
+          "---",
+          "### ¿Por dónde empiezas?\nReacciona con tu plan: 🏰 la guardia, 💀 los jefes, 🕵️ la historia o 🪩 la pista. Y con 🍾 si no piensas salir del reservado."
+        ],
+        "reactions": [
+          "🏰",
+          "💀",
+          "🕵️",
+          "🪩",
+          "🍾"
+        ],
+        "notification": "🏰 CalvosCraft 2.2: aguanta cinco oleadas en la fortaleza, planta cara al Casero y baja al Party Club Sahur."
+      }
+    },
     "instrumentos-con-raton": {
       "date": "2027-01-01",
       "version": "2.1",

@@ -18,6 +18,12 @@ const SIMILAR = [
   [/firework/, 'nether_star'],
   [/_sign$/, 'oak_hanging_sign'],
   [/_bush$/, 'grass_block'],
+  [/_skull$/, 'zombie_head'],
+  [/_fence_gate$/, 'oak_door'],
+  [/_helmet$/, 'nether_star'],
+  [/crafting_table/, 'anvil'],
+  [/gold_block/, 'gold_ingot'],
+  [/ender_pearl/, 'compass'],
 ];
 const icon = (name) => SIMILAR.find(([like]) => like.test(name))?.[1] ?? name;
 
