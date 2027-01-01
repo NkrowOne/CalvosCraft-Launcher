@@ -1,5 +1,67 @@
 [
   {
+    "id": "instrumentos-con-raton",
+    "date": "2027-01-01",
+    "version": "2.1",
+    "title": "Música en tus manos",
+    "text": "Toca canciones enteras con la trompeta, la guitarra eléctrica y el piano de cola, nuevo en la tienda de Lola.",
+    "image": "banda.webp",
+    "link": null,
+    "sections": [
+      {
+        "icon": "calvoscraft:arma/trompeta",
+        "title": "Instrumentos",
+        "image": "instrumentos-raton.webp",
+        "items": [
+          "Mantén el clic derecho para tocar y mueve el ratón arriba y abajo. Cuando sueltas, el sonido se apaga.",
+          "En la trompeta, el saxofón, el violín y la gaita, el ratón sube y baja la nota sin escalones, como una voz.",
+          "En las guitarras, rasguea las cuerdas y cambia de acorde con los números o con la rueda. La eléctrica también hace solos.",
+          "En el tambor, las maracas, la pandereta, el triángulo, las castañuelas y el cencerro, el ratón es tu mano.",
+          "Agáchate y haz clic derecho para elegir una melodía o un ritmo. Las notas te esperan: ve a tu paso.",
+          "Los jugadores cercanos oyen lo que tocas."
+        ]
+      },
+      {
+        "icon": "music_disc_cat",
+        "title": "Canciones para tocar",
+        "image": "canciones.webp",
+        "items": [
+          "Toca una canción entera con su base: «Trompetazo» con la trompeta, «Portazo» y «Mala leche» con la guitarra eléctrica y «Purpurina» con el piano.",
+          "La polca del puerro y el cancán se tocan con la trompeta, el saxofón, el violín, la gaita, la bocina y el piano.",
+          "Para elegirla, agáchate y haz clic derecho hasta que salga su nombre. En el piano, los nombres están abajo.",
+          "Toca cada nota cuando llegue a la luz. Son fáciles: vale entrar un poco antes o después, y al final ves cuántas has acertado."
+        ]
+      },
+      {
+        "icon": "music_disc_cat",
+        "title": "Piano de cola",
+        "image": "piano-de-cola.webp",
+        "items": [
+          "Lola vende un piano de cola por `12 000 monedas`. Al usarlo se despliega delante de ti, con su banqueta.",
+          "Toca notas y acordes con el teclado del ordenador, o sigue una pieza."
+        ]
+      },
+      {
+        "icon": "emerald",
+        "title": "Casino",
+        "image": "carrera-flecha.webp",
+        "items": [
+          "Ya no hay límite de pérdidas al día.",
+          "Si te faltan monedas para apostar, el juego te dice cuántas.",
+          "En la carrera de cerdos, una flecha que solo ves tú señala el cerdo por el que has apostado.",
+          "La música de fondo suena más baja y deja oír las máquinas."
+        ]
+      },
+      {
+        "icon": "tnt",
+        "title": "Juegos del Calvo",
+        "items": [
+          "Quien mira una partida ya no puede empujar a los que juegan."
+        ]
+      }
+    ]
+  },
+  {
     "id": "aspectos-armas",
     "date": "2027-01-01",
     "version": "2.0",
