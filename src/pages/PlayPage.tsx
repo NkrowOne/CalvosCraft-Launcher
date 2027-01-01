@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { Loader2, Play, RotateCw, ScrollText, ShieldAlert, UserRound, Users } from 'lucide-react';
 import { CrashHelp } from '../components/CrashHelp';
-import { FriendsPanel } from '../components/FriendsPanel';
+import { FriendsPanel, SidePanel } from '../components/FriendsPanel';
+import { SocialPanel } from '../components/SocialPanel';
 import { Marker } from '../components/Marker';
 import { NewsCard } from '../components/NewsCard';
 import { FirstQuality, QualityTip, useQualityAdvice } from '../components/QualityAdvice';
 import { Scene, type Place } from '../components/Scene';
 import { Head, Notice } from '../components/ui';
 import { landscape, type Moment } from '../lib/daytime';
-import { presence } from '../lib/friends';
+import { presence, sameName } from '../lib/friends';
+import type { useSocial } from '../lib/social';
 import type { Crash, HostsIssue, ModpackStatus, NavTab, PublicAccount, ServerStatus } from '../lib/types';
 
 interface Props {
@@ -16,6 +18,8 @@ interface Props {
   server: ServerStatus | null;
   /** Los nombres de quienes se sabe que están conectados */
   players: string[];
+  social: ReturnType<typeof useSocial>;
+  /** Los guardados en este ordenador */
   friends: string[];
   onAddFriend: (name: string) => Promise<void>;
   onRemoveFriend: (name: string) => Promise<void>;
@@ -115,6 +119,7 @@ export function PlayPage({
   account,
   server,
   players,
+  social: { social, open, change },
   friends,
   onAddFriend,
   onRemoveFriend,
@@ -138,7 +143,13 @@ export function PlayPage({
 }: Props) {
   const [place, setPlace] = useState<Place>(lastPlace);
   const [showFriends, setShowFriends] = useState(false);
-  const friendsHere = friends.filter((f) => presence(f, players, server) === 'online').length;
+  const people = social && social.standing !== 'old' ? social.people : null;
+  const friendsHere = people
+    ? people.filter((p) => p.bond === 'friend' && p.online && social?.standing === 'ready').map((p) => p.name)
+    : friends.filter((f) => presence(f, players, server) === 'online');
+  const heads = [...friendsHere, ...players.filter((p) => !friendsHere.some((f) => sameName(f, p)))]; // Los amigos, los primeros
+  const requests = people?.filter((p) => p.bond === 'received').length ?? 0;
+  const friendsTitle = [requests && `${requests} ${requests === 1 ? 'solicitud' : 'solicitudes'} de amistad`, friendsHere.length && `${friendsHere.length} en el servidor`].filter(Boolean).join(' · ');
   const front = useRedraw();
   const quality = useQualityAdvice(gameRunning || covered);
   const advice = account && !error && !hostsIssue && !hostsNotice ? quality : null;
@@ -169,7 +180,27 @@ export function PlayPage({
     <div className="portada relative h-full overflow-hidden">
       <Scene place={place} moment={moment} animated={animated} paused={gameRunning || covered} />
 
-      {showFriends && (
+      {showFriends && !social && (
+        <SidePanel onClose={() => setShowFriends(false)}>
+          <p role="status" className="px-5 text-[13px] text-suave">
+            Consultando el servidor…
+          </p>
+        </SidePanel>
+      )}
+      {showFriends && social && people && (
+        <SocialPanel
+          social={social}
+          onChange={change}
+          onOpen={open}
+          saved={friends}
+          onForget={onRemoveFriend}
+          players={players}
+          server={server}
+          me={account?.username ?? null}
+          onClose={() => setShowFriends(false)}
+        />
+      )}
+      {showFriends && social && !people && (
         <FriendsPanel
           friends={friends}
           players={players}
@@ -188,14 +219,15 @@ export function PlayPage({
             <NewsCard />
           </div>
           <div className="flex gap-2.5">
-            <ServerPill server={server} players={players} />
+            <ServerPill server={server} players={heads} />
             <button
               onClick={() => setShowFriends(true)}
-              title={friendsHere ? `${friendsHere} en el servidor` : undefined}
+              title={friendsTitle || undefined}
               className="capa inline-flex items-center gap-2.5 h-11 px-4 rounded-xl bg-noche/85 border border-linea text-sm font-bold hover:border-white transition"
             >
               <Users aria-hidden className="w-4.5 h-4.5 text-oro" /> Amigos
-              {friendsHere > 0 && <span className="min-w-5.5 px-1.5 rounded-full bg-verde text-center text-[13px] leading-5.5 text-noche tabular-nums">{friendsHere}</span>}
+              {requests > 0 && <span className="min-w-5.5 px-1.5 rounded-full bg-oro text-center text-[13px] leading-5.5 text-noche tabular-nums">{requests}</span>}
+              {friendsHere.length > 0 && <span className="min-w-5.5 px-1.5 rounded-full bg-verde text-center text-[13px] leading-5.5 text-noche tabular-nums">{friendsHere.length}</span>}
             </button>
           </div>
         </div>

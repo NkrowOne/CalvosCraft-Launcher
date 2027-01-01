@@ -11,13 +11,16 @@ const REASON: Record<NonNullable<Quality['modest']>, string> = {
 
 interface Advice {
   kind: 'start' | 'set' | 'try';
-  reason: string;
+  /** Ordenador potente: «Alta calidad». Si no, modesto: «Rendimiento» */
+  high: boolean;
+  /** Por qué es modesto */
+  reason?: string;
   error: string | null;
   choose: (level: QualityLevel, thank?: boolean) => void;
   close: () => void;
 }
 
-/** Lo que hay que decir sobre la calidad en un ordenador modesto, hasta que se responde. */
+/** Lo que hay que decir sobre la calidad en un ordenador modesto o potente, hasta que se responde. */
 export function useQualityAdvice(busy: boolean): Advice | null {
   const [quality, setQuality] = useState<Quality | null>(null);
   const [done, setDone] = useState(false);
@@ -33,10 +36,11 @@ export function useQualityAdvice(busy: boolean): Advice | null {
   }, [busy]);
 
   const kind = done ? 'set' : quality?.advice;
-  if (busy || !quality?.modest || !kind) return null;
+  if (busy || !quality || !kind) return null;
   return {
     kind,
-    reason: REASON[quality.modest],
+    high: quality.recommended === 'high',
+    reason: quality.modest ? REASON[quality.modest] : undefined,
     error,
     choose: (level, thank = false) =>
       api
@@ -65,9 +69,15 @@ export function FirstQuality({ advice }: { advice: Advice }) {
         <Gauge aria-hidden className="w-5 h-5" />
       </span>
       <div className="min-w-0">
-        <h2 className="text-sm font-bold">Empezarás con la calidad «Rendimiento»</h2>
-        <p role={advice.error ? 'alert' : undefined} className={`text-[13px] leading-snug mt-0.5 ${advice.error ? 'text-rojo' : 'text-claro'}`}>
-          {advice.error ?? `${advice.reason} Con esta calidad, el juego va más fluido. Puedes cambiarla en Ajustes.`}
+        <h2 className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm font-bold">
+          {advice.high ? 'Empezarás con «Alta calidad»' : 'Empezarás con la calidad «Rendimiento»'}
+          {advice.high && <span className="rounded-md bg-oro px-2 py-0.5 text-xs font-extrabold text-noche">Recomendada</span>}
+        </h2>
+        <p role={advice.error ? 'alert' : undefined} className={`text-[13px] leading-snug ${advice.high ? 'mt-1.5' : 'mt-0.5'} ${advice.error ? 'text-rojo' : 'text-claro'}`}>
+          {advice.error ??
+            (advice.high
+              ? 'Tu ordenador es potente: jugarás con los shaders BSL, que mejoran la luz, las sombras y el agua. Puedes cambiarla en Ajustes.'
+              : `${advice.reason} Con esta calidad, el juego va más fluido. Puedes cambiarla en Ajustes.`)}
         </p>
         <div className="flex flex-wrap gap-2.5 mt-2.5">
           <button onClick={advice.close} className="boton oro menor">
@@ -82,7 +92,7 @@ export function FirstQuality({ advice }: { advice: Advice }) {
   );
 }
 
-/** A quien ya juega solo se le recomienda, en una línea junto a «Jugar». */
+/** En una línea junto a «Jugar»: con cuál empezó o, a quien ya jugaba en un ordenador modesto, la recomendación. */
 export function QualityTip({ advice }: { advice: Advice }) {
   const set = advice.kind === 'set';
   return (
@@ -102,7 +112,7 @@ export function QualityTip({ advice }: { advice: Advice }) {
       >
         {advice.error ?? (
           <>
-            <span className="block font-bold">{set ? 'Calidad «Rendimiento»' : '¿Te va a tirones?'}</span>
+            <span className="block font-bold">{!set ? '¿Te va a tirones?' : advice.high ? '«Alta calidad», con BSL' : 'Calidad «Rendimiento»'}</span>
             <span className="block text-claro">{set ? 'Cámbiala en Ajustes.' : 'Prueba «Rendimiento».'}</span>
           </>
         )}

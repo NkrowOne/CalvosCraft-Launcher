@@ -66,7 +66,7 @@ async fn read_varint<R: AsyncReadExt + Unpin>(reader: &mut R) -> Result<i32, Str
     Ok(result)
 }
 
-fn extract_motd(val: &serde_json::Value) -> String {
+pub fn extract_motd(val: &serde_json::Value) -> String {
     if let Some(s) = val.as_str() {
         return s.to_string();
     }
@@ -99,7 +99,14 @@ pub fn is_player_name(name: &str) -> bool {
     (1..=16).contains(&plain.len()) && plain.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
 
-async fn ping_inner(host: &str, port: u16) -> Result<ServerStatus, String> {
+/// What the server answers to a status request.
+pub struct Answer {
+    pub json: serde_json::Value,
+    pub connect_ms: u64,
+}
+
+/// `address` is what the player would have written: the game receives it and does not check it.
+pub async fn ask(host: &str, port: u16, address: &str) -> Result<Answer, String> {
     let start = Instant::now();
     let mut stream = TcpStream::connect((host, port))
         .await
@@ -110,7 +117,7 @@ async fn ping_inner(host: &str, port: u16) -> Result<ServerStatus, String> {
     let mut payload = Vec::new();
     write_varint(&mut payload, 0x00);
     write_varint(&mut payload, 769); // Protocol version
-    write_string(&mut payload, host);
+    write_string(&mut payload, address);
     payload.extend_from_slice(&port.to_be_bytes());
     write_varint(&mut payload, 1); // Next state: status
 
@@ -142,9 +149,12 @@ async fn ping_inner(host: &str, port: u16) -> Result<ServerStatus, String> {
         .await
         .map_err(|e| e.to_string())?;
 
-    let v: serde_json::Value =
-        serde_json::from_slice(&json_buf).map_err(|e| e.to_string())?;
+    let json = serde_json::from_slice(&json_buf).map_err(|e| e.to_string())?;
+    Ok(Answer { json, connect_ms })
+}
 
+async fn ping_inner(host: &str, port: u16) -> Result<ServerStatus, String> {
+    let Answer { json: v, connect_ms } = ask(host, port, host).await?;
     let players_online = v
         .pointer("/players/online")
         .and_then(|x| x.as_u64())

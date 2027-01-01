@@ -200,7 +200,9 @@ export interface Quality {
   changed: boolean;
   /** Por qué a este ordenador le conviene «Rendimiento» */
   modest?: 'memory' | 'integrated' | 'card' | null;
-  /** start: empezará con ella; set: se le puso al empezar; try: ya jugaba, y solo se le recomienda */
+  /** La que le conviene a este ordenador, si no es «Equilibrado» */
+  recommended?: QualityLevel | null;
+  /** start: empezará con la recomendada; set: se le puso al empezar; try: ya jugaba, y solo se le recomienda «Rendimiento» */
   advice?: 'start' | 'set' | 'try' | null;
 }
 
@@ -223,6 +225,28 @@ export interface NewsSection {
   image?: string;
   items: string[];
   link?: string;
+}
+
+/** «received»: espera la respuesta de este jugador. «sent»: espera la del otro */
+export type Bond = 'friend' | 'received' | 'sent' | 'none';
+
+export interface Person {
+  id: string;
+  name: string;
+  bond: Bond;
+  online: boolean;
+}
+
+export type SocialAction = 'search' | 'request' | 'accept' | 'reject' | 'cancel' | 'remove';
+
+/** La lista de amigos de una cuenta, que está en el servidor */
+export interface Social {
+  account_id: string | null;
+  /** «old»: el servidor aún no la tiene. «no_key»: la cuenta no ha entrado desde que existe. «away»: el servidor no responde */
+  standing: 'old' | 'no_key' | 'ready' | 'away';
+  people: Person[];
+  found: Person[];
+  message: string | null;
 }
 
 /** Alguien con quien se ha coincidido de cerca en el juego */

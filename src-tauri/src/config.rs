@@ -93,6 +93,9 @@ pub struct Account {
     /// Token expiration unix timestamp (seconds)
     #[serde(default)]
     pub expires_at: Option<i64>,
+    /// To see and change the list of friends without entering the server (see `social`)
+    #[serde(default, with = "vault::token")]
+    pub friends_key: Option<String>,
     #[serde(default)]
     pub skin: SkinInfo,
 }
@@ -159,7 +162,7 @@ impl Default for LauncherSettings {
             auto_connect: true,
             reopen_after_game: true,
             java_path_override: None,
-            jvm_args: "-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20".to_string(),
+            jvm_args: "-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=40 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:G1NewSizePercent=15 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 -XX:MaxTenuringThreshold=2 -XX:-G1UseAdaptiveIHOP -XX:InitiatingHeapOccupancyPercent=55 -XX:ReservedCodeCacheSize=400M -XX:SweeperThreshold=50 -XX:MetaspaceSize=512M -XX:+PerfDisableSharedMem -XX:+IgnoreUnrecognizedVMOptions".to_string(),
             music_enabled: true,
             music_volume: 30,
             animated_background: true,
@@ -188,11 +191,11 @@ pub struct LauncherData {
     pub installed_fabric: Option<String>,
     pub managed_modpack_files: Vec<String>,
     pub skin_library: Vec<SavedSkin>,
-    /// Names of players. Only on this computer: nobody else knows about the list
+    /// Names of players, from when the list was only on this computer. The one of `social` replaces it
     pub friends: Vec<String>,
     /// The last graphics level chosen here. The options themselves are in the game
     pub quality: Option<Level>,
-    /// It was not chosen by the player, but by the launcher, because the computer is a modest one
+    /// It was not chosen by the player, but by the launcher, because of how modest or powerful the computer is
     pub quality_by_launcher: bool,
     /// The player has read the advice about it, or has chosen a level
     pub quality_advice_read: bool,

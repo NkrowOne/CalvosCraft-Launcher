@@ -63,10 +63,11 @@ pub fn set_active_shader(filename: Option<&str>) -> Result<(), String> {
     fs::create_dir_all(&cfg_dir).map_err(|e| e.to_string())?;
     let props_path = cfg_dir.join("iris.properties");
 
-    let mut lines: Vec<String> = if let Ok(raw) = fs::read_to_string(&props_path) {
-        raw.lines().map(|l| l.to_string()).collect()
-    } else {
-        vec!["# Iris Shaders config managed by CalvosCraft Launcher".to_string()]
+    // Before the first time, those of CalvosCraft: the game only copies them if there are none
+    let defaults = game_dir().join("configureddefaults/config/iris.properties");
+    let mut lines: Vec<String> = match fs::read_to_string(&props_path).or_else(|_| fs::read_to_string(defaults)) {
+        Ok(raw) => raw.lines().map(Into::into).collect(),
+        Err(_) => vec!["# Iris Shaders config managed by CalvosCraft Launcher".to_string()],
     };
 
     let target_pack = filename.unwrap_or("(off)");

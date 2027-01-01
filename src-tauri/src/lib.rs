@@ -18,6 +18,7 @@ mod quality;
 mod server_ping;
 mod session;
 mod skins;
+mod social;
 mod updater;
 mod vault;
 mod window;
@@ -168,6 +169,42 @@ fn remove_friend(state: State<'_, AppState>, name: String) -> Result<Vec<String>
     Ok(data.friends.clone())
 }
 
+/// The list of the active account, in the server. The one above is only for servers that do not have it yet.
+async fn ask_friends(state: &AppState, action: social::Action, who: &str) -> Result<social::Social, String> {
+    let account = {
+        let mut data = state.data.lock().unwrap();
+        if social::take_key(&game_dir(), &mut data.accounts) {
+            save_state(&data)?;
+        }
+        let active = data.active_account_id.clone();
+        data.accounts.iter().find(|a| Some(&a.id) == active.as_ref()).cloned()
+    };
+    let id = account.as_ref().map(|a| a.id.clone());
+    let had = account.and_then(|a| a.friends_key);
+    let mut key = had.clone();
+    let answer = social::ask(SERVER_HOST, SERVER_PORT, id.clone(), &mut key, action, who).await;
+    if key != had {
+        let mut data = state.data.lock().unwrap();
+        // Unless the game has left a new one in the meantime
+        if let Some(a) = data.accounts.iter_mut().find(|a| Some(&a.id) == id.as_ref() && a.friends_key == had) {
+            a.friends_key = key;
+            save_state(&data)?;
+        }
+    }
+    answer
+}
+
+#[tauri::command]
+async fn get_social(state: State<'_, AppState>) -> Result<social::Social, String> {
+    ask_friends(&state, social::Action::View, "").await
+}
+
+/// `who`: the identifier that the server has given or, to search and to send a request, the name.
+#[tauri::command]
+async fn change_social(state: State<'_, AppState>, action: social::Action, who: String) -> Result<social::Social, String> {
+    ask_friends(&state, action, &who).await
+}
+
 #[tauri::command]
 fn get_accounts(state: State<'_, AppState>) -> AccountsSnapshot {
     let data = state.data.lock().unwrap();
@@ -215,6 +252,7 @@ async fn rename_calvos_account(
     acc.uuid = auth::offline_uuid(&new_username);
     acc.action = Some(AccountAction::Register); // For the server it is a new player
     acc.issue = None;
+    acc.friends_key = None;
     save_state(&data)?;
     Ok(AccountsSnapshot::from(&*data))
 }
@@ -629,12 +667,26 @@ async fn prepare_game(app: AppHandle, state: &AppState, force_modpack_repair: bo
         data.installed_minecraft = data_copy.installed_minecraft;
         data.installed_fabric = data_copy.installed_fabric;
         data.managed_modpack_files = data_copy.managed_modpack_files;
-        // If it cannot be written, the game starts with its usual options
-        if let Some(level) = quality::start(&data) {
+        let _ = save_state(&data);
+        data_copy = data.clone();
+    }
+
+    // The first time, the graphics that suit the computer. If they cannot be set, the game starts with its usual options
+    if let Some(level) = quality::to_start(&data_copy, this_computer(&app)) {
+        let _ = app.emit(
+            "launch-progress",
+            LaunchProgress {
+                stage: "modpack".into(),
+                message: "Preparando la calidad gráfica…".into(),
+                percent: 0.30,
+            },
+        );
+        if quality::start(&state.http, level, &data_copy).await.is_ok() {
+            let mut data = state.data.lock().unwrap();
             data.quality_by_launcher = data.quality.is_none();
             data.quality = Some(level);
+            let _ = save_state(&data);
         }
-        let _ = save_state(&data);
     }
 
     // 3. Ensure Java 25 JRE
@@ -695,25 +747,30 @@ async fn repair_hosts() -> Result<Option<hosts::HostsIssue>, String> {
         .map_err(|e| format!("No se ha podido corregir el archivo hosts: {e}"))?
 }
 
+/// The first time it asks the graphics cards: not from the thread of the window.
+fn this_computer(app: &AppHandle) -> computer::Computer {
+    computer::this(window::screen_pixels(app))
+}
+
 #[tauri::command]
-async fn get_quality(state: State<'_, AppState>) -> Result<quality::Quality, String> {
+async fn get_quality(app: AppHandle, state: State<'_, AppState>) -> Result<quality::Quality, String> {
     let data = state.data.lock().unwrap().clone();
-    // The first time it asks the graphics cards, and the window must not wait for them
-    tokio::task::spawn_blocking(move || quality::current(&data)).await.map_err(|e| e.to_string())
+    tokio::task::spawn_blocking(move || quality::current(&data, this_computer(&app))).await.map_err(|e| e.to_string())
 }
 
 /// The game writes its options when it closes: with it open, the change would be lost.
 #[tauri::command]
-async fn set_quality(state: State<'_, AppState>, level: quality::Level) -> Result<quality::Quality, String> {
+async fn set_quality(app: AppHandle, state: State<'_, AppState>, level: quality::Level) -> Result<quality::Quality, String> {
     let _lock = GameLock::take(&state.playing).map_err(|_| "Cierra el juego para cambiar la calidad.".to_string())?;
     let data = state.data.lock().unwrap().clone();
     quality::choose(&state.http, level, &data).await?;
+    let computer = this_computer(&app);
     let mut data = state.data.lock().unwrap();
     data.quality = Some(level);
     data.quality_by_launcher = false;
     data.quality_advice_read = true;
     save_state(&data)?;
-    Ok(quality::current(&data))
+    Ok(quality::current(&data, computer))
 }
 
 #[tauri::command]
@@ -891,6 +948,8 @@ pub fn run() {
             get_recent_players,
             add_friend,
             remove_friend,
+            get_social,
+            change_social,
             get_accounts,
             add_calvos_account,
             rename_calvos_account,

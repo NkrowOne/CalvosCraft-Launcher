@@ -20,6 +20,8 @@ import type {
   RecentPlayer,
   SavedSkin,
   ServerStatus,
+  Social,
+  SocialAction,
   SystemInfo,
 } from './types';
 
@@ -311,6 +313,10 @@ export const api = {
     isTauri ? invoke<string[]>('add_friend', { name }) : Promise.resolve([...(mockFriends = [...mockFriends, name])]),
   removeFriend: (name: string) =>
     isTauri ? invoke<string[]>('remove_friend', { name }) : Promise.resolve([...(mockFriends = mockFriends.filter((f) => f !== name))]),
+  /** Un programa anterior a esta página no la conoce */
+  getSocial: () => (isTauri ? invoke<Social | null>('get_social') : Promise.resolve(null)),
+  /** «who»: el identificador que ha dado el servidor o, para buscar y pedir, el nombre */
+  changeSocial: (action: SocialAction, who: string) => invoke<Social>('change_social', { action, who }),
   getAccounts: () =>
     isTauri ? invoke<AccountsSnapshot>('get_accounts') : Promise.resolve(mockAccounts),
   /** «replaces»: la cuenta guardada que se corrige */

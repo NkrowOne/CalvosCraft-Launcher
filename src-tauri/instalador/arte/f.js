@@ -1,0 +1,1 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:960,height:600},deviceScaleFactor:1.5});await p.goto('file:///tmp/isla/fondo.html');await p.waitForTimeout(400);await p.screenshot({path:'/tmp/isla/fondo.png'});await b.close()})()

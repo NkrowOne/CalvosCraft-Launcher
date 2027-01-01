@@ -17,6 +17,7 @@ import { markPlayed } from './lib/news';
 import { launcherMusic } from './lib/audio';
 import { useMoment } from './lib/daytime';
 import { connected } from './lib/friends';
+import { useSocial } from './lib/social';
 import { drawn, loaded } from './lib/drawn';
 import { renewJavaOptions } from './lib/java';
 import type {
@@ -103,6 +104,7 @@ export default function App() {
 
   const activeAccount =
     accounts.accounts.find((a) => a.id === accounts.active_account_id) || null;
+  const social = useSocial(activeAccount?.id ?? null);
 
   useEffect(() => {
     const touch = () => (touched.current = true);
@@ -391,6 +393,7 @@ export default function App() {
               account={activeAccount}
               server={server}
               players={players}
+              social={social}
               friends={friends}
               onAddFriend={async (name) => setFriends(await api.addFriend(name))}
               onRemoveFriend={async (name) => setFriends(await api.removeFriend(name))}
