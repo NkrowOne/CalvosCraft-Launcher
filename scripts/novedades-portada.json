@@ -34,12 +34,13 @@
           },
           "🎹 **Piano de cola:** lo vende Lola en `/instrumentos` por 12 000 monedas. Se despliega delante de ti, con banqueta incluida.",
           "---",
-          "## 🎰 Casino nuevo: `/casino`\nPide carta en la Veintiuna, prueba suerte en la ruleta o juega a la Megaloot: cuesta 150 monedas y puede darte 5000.\n🐷 En el jardín hay **carreras de cerdos**. Apuesta por el tuyo y síguelo con una flecha que solo ves tú. Si pierde, échale la culpa al barro.",
+          "## 🎰 Casino nuevo: `/casino`\nPide carta en la Veintiuna, prueba suerte en la ruleta o juega a la Megaloot: cuesta 150 monedas y puede darte 5000.\n🐷 En el jardín hay **carreras de cerdos**. Apuesta por Torrezno, Doña Panceta o Secreto Ibérico y sigue a tu cerdo con una flecha que solo ves tú. Si pierde, échale la culpa al barro.",
           {
             "files": [
-              "casino.webp"
+              "casino.webp",
+              "cerdos.webp"
             ],
-            "alt": "El Casino, con la Megaloot, la Veintiuna y la ruleta"
+            "alt": "El Casino y la carrera de cerdos"
           },
           "## 🪩 Sala de Fiestas: `/fiesta`\nEstá renovada de arriba abajo. Baja a La Pista y vota la siguiente canción en la cabina. Arriba tienes coctelería, máquinas de baile, un fotomatón y una sala tranquila con acuario para quien ya no se tenga en pie.",
           "## ⚔️ Armas nuevas: `/arsenal`\nHay seis. Pelea con un ancla, con una llave del quince o con un costillar. Y elige entre 33 diseños para el escudo y las armas: tiburón, Medusa, minotauro…",
@@ -55,10 +56,9 @@
             "files": [
               "mundo-salvaje.webp",
               "juguetes.webp",
-              "rincones.webp",
               "y-mucho-mas.webp"
             ],
-            "alt": "Mundo salvaje, juguetes, rincones nuevos de la ciudad y otras novedades"
+            "alt": "Mundo salvaje, juguetes y otras novedades"
           },
           "---",
           "## 🏆 Esta noche, torneo a las <t:1798833600:t>\nTres juegos seguidos. Quien gane se lleva **1000 monedas** y una estatua en la plaza hasta el próximo torneo. Hacen falta tres personas para empezar: avisa a tu gente.",
