@@ -18,6 +18,7 @@ import { launcherMusic } from './lib/audio';
 import { useMoment } from './lib/daytime';
 import { connected } from './lib/friends';
 import { drawn, loaded } from './lib/drawn';
+import { renewJavaOptions } from './lib/java';
 import type {
   Crash,
   AccountForm,
@@ -119,7 +120,7 @@ export default function App() {
     const gotSettings = api
       .getSettings()
       .then((s) => {
-        setSettings(s);
+        setSettings(renewJavaOptions(s));
         launcherMusic.configure(s.music_enabled, s.music_volume);
       })
       .catch(() => {});
