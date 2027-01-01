@@ -38,7 +38,9 @@ function image(name) {
 }
 
 const updates = read(process.argv[2]).actualizaciones.map(({ id, apartados }) => {
-  const { images = {}, launcher, ...head } = cover.actualizaciones[id] ?? {};
+  // «announce» y «symbols» solo son para el anuncio de Discord
+  const { images = {}, launcher, announce, symbols, ...head } = cover.actualizaciones[id] ?? {};
+  if (announce && (!/T\d\d:\d\d[+-]\d\d:\d\d$/.test(announce) || Number.isNaN(Date.parse(announce)))) console.warn(`La hora de «${id}» debe ser como 2027-01-01T22:00+01:00`);
   if (!head.title) problems.push(`Falta «${id}» en novedades-portada.json`);
   const sections = apartados.filter(forJava).map((s) => ({
     icon: icon(s.icono),
