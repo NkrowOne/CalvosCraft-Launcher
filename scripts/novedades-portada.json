@@ -2,7 +2,6 @@
   "actualizaciones": {
     "guardia-rumores-rango": {
       "version": "2.2",
-      "announce": false,
       "title": "La guardia de la fortaleza",
       "text": "Defiende la fortaleza con tus amigos, sigue la historia semanal, sube de rango y pasea por las parcelas de los demás.",
       "image": "guardia-ancha.webp",
