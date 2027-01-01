@@ -1,185 +1,5 @@
 [
   {
-    "id": "amigos-fiestas-carreras",
-    "version": "2.3",
-    "title": "Carnaval y carreras",
-    "text": "Corre contra el reloj por las azoteas, vive el Carnaval en la plaza y trae a un amigo: ganáis un premio los dos.",
-    "image": "carnaval-plaza.webp",
-    "link": null,
-    "sections": [
-      {
-        "icon": "player_head",
-        "title": "Trae a un amigo",
-        "image": "trae-a-un-amigo.webp",
-        "items": [
-          "Invita a alguien que todavía no conozca CalvosCraft: cuando juegue `tres horas`, ganáis un premio los dos.",
-          "Recibís `500 monedas` cada uno y el título `«Uña y carne»`. Puedes cobrar por cinco amigos al mes.",
-          "Además, un teléfono de lata a juego para la cabeza: el tuyo es naranja y el de tu amigo, azul. Si los lleváis puestos, os une un cordel al estar cerca.",
-          "Envíale la dirección, `minecraft.calvos.gg`. Cuando entre, debe elegir «Me ha invitado un amigo» y escribir tu nombre.",
-          "Escribe `/amigos invitar` para ver cuánto ha jugado cada uno.",
-          "¿Os reunís con `/ir` o `/traer`? Los dos veis la cuenta atrás y, si el viaje se cancela, el motivo."
-        ]
-      },
-      {
-        "icon": "nether_star",
-        "title": "Carnaval",
-        "image": "carnaval.webp",
-        "items": [
-          "Del `5 al 14 de febrero`, la plaza se llena de guirnaldas, farolillos y globos.",
-          "Alguien se ha llevado la sardina de Vito. Habla con él en `Pizza Calva` y sigue la historia: tiene seis partes y cada una da `50 monedas`.",
-          "Termina con el Entierro de la Sardina y un regalo que no volverá a salir: la `Máscara de Carnaval 2027`.",
-          "El `martes 9`, a las 21:00, hora peninsular, el entierro se celebra para todos en la plaza.",
-          "En `La patata caliente`, todos llevan la misma máscara y nadie ve quién tiene la que quema.",
-          "Escribe `/carnaval` para ver por dónde vas."
-        ]
-      },
-      {
-        "icon": "goat_horn",
-        "title": "Contrarreloj",
-        "image": "contrarreloj.webp",
-        "items": [
-          "Corre contra el reloj por las azoteas de la ciudad o en barca por el río. Escribe `/contrarreloj` y elige el recorrido.",
-          "Pasa por todos los aros, en orden. Los que llevan alas te lanzan por el aire hasta el tejado siguiente, e incluso a lo alto de la Torre Calva.",
-          "Corre cuando quieras, también a solas. Si te caes, vuelves al último aro, y tu inventario queda guardado hasta que termines.",
-          "Consigue el bronce, la plata y el oro de cada recorrido: la primera vez dan `50 monedas`, `100 monedas` y `200 monedas`. La primera carrera de cada día da `30 monedas`.",
-          "Al llegar, compara tu tiempo con tu mejor marca y con el récord del servidor. Los mejores tiempos están en `/contrarreloj marcas`."
-        ]
-      },
-      {
-        "icon": "bricks",
-        "title": "Edificios del centro",
-        "image": "edificios-del-centro.webp",
-        "items": [
-          "Los comercios, la Torre Calva y los cuatro chalés estrenan edificio, cada uno con su propio estilo y con flores, hiedra y plantas en la fachada.",
-          "Sube al mirador de la Torre Calva en el ascensor de burbujas: el del cristal verde sube y el del naranja baja.",
-          "Báñate en la piscina de la azotea del Spa: te devuelve la vida y te quita los efectos malos.",
-          "Nueve edificios tienen un libro abierto junto a la entrada. Haz clic en él para consultar, por ejemplo, los recados en el Café, tus casas en el Hotel o las recetas en la Librería.",
-          "Las letras gigantes de Calvos.gg tienen ahora un fondo oscuro y se leen bien de día y de noche.",
-          "Los dos portales de la plaza son ahora más pequeños y están esculpidos con detalle: el de piedra y hiedra lleva al mundo salvaje; el blanco con rosas, a tu parcela."
-        ]
-      },
-      {
-        "icon": "filled_map",
-        "title": "Más recompensas",
-        "image": "recompensas.webp",
-        "items": [
-          "Los Juegos del Calvo: ganar una partida da ahora `200 monedas`; quedar en segundo puesto, `140 monedas`, y participar, `90 monedas`. Quien gana la semana recibe `600 monedas`.",
-          "La guardia de la fortaleza: por superar las cinco oleadas ganas `75 monedas` a solas y `150 monedas` cada uno en grupo.",
-          "Los esbirros: la primera victoria de cada día da `300 monedas` a cada uno, y las siguientes, de `210 monedas` a `280 monedas`.",
-          "Mapas del tesoro: el cofre guarda `300 monedas` con tres guardianes, `375 monedas` con cuatro y `450 monedas` con cinco. Los cabecillas más peligrosos llevan los mapas más difíciles.",
-          "Jefes de mazmorra: `450 monedas` para cada persona que ayude a vencerlos.",
-          "Globo de carga: el primero de cada día da `300 monedas` a quienes ayuden a vencer a los guardias."
-        ]
-      },
-      {
-        "icon": "red_carpet",
-        "title": "Gradas en los juegos",
-        "image": "gradas.webp",
-        "items": [
-          "Los seis escenarios de los Juegos del Calvo tienen gradas. Si te eliminan o llegas tarde, ves la partida sentado, junto a los demás.",
-          "Agáchate para levantarte. Haz clic derecho en otro asiento para cambiar de sitio.",
-          "En «El menú del día» hay palcos en los tres pisos: cuando uno se queda vacío, bajas con los jugadores. Usa la pluma para cambiar de piso."
-        ]
-      },
-      {
-        "icon": "calvoscraft:arma/medianoche",
-        "title": "Escudos",
-        "image": "escudos.webp",
-        "items": [
-          "Los dieciocho escudos de Fausto son ahora objetos de verdad: compras uno, lo recibes en tu inventario y lo usas.",
-          "No los pierdes al morir. Se gastan como las armas especiales y, si uno se queda sin durabilidad, Roque lo repara en `/taller`.",
-          "¿Ya tenías el aspecto de un escudo? Recibes el escudo al entrar, sin pagar nada."
-        ]
-      },
-      {
-        "icon": "calvoscraft:arma/medianoche",
-        "title": "Aspectos",
-        "image": "aspectos-armas.webp",
-        "items": [
-          "Espadas, picos y lanzas estrenan aspectos del mismo material que el arma: doce diseños, cada uno en madera, piedra, cobre, hierro, oro, diamante y netherita. Cuestan de `700 monedas` a `7000 monedas`, según el material.",
-          "Dieciséis diseños más existen en un solo material, como la Espada del narval, de diamante, o el Pico del volcán, de netherita. Búscalos en la pestaña «Exclusivos»: de `1000 monedas` a `12 000 monedas`.",
-          "Un aspecto no es un arma: cambia cómo se ven las que ya tienes. Fausto los vende en `/arsenal`, separados de las armas y los escudos; los exclusivos tienen su propia pestaña.",
-          "Elige primero el arma, por ejemplo la espada de hierro o el arco, y después su aspecto. Cada una lleva uno solo, y puedes cambiarlo gratis por otro que hayas comprado.",
-          "El aspecto se ve en todas tus armas de ese tipo, también en las nuevas. Ya no hace falta ponerlo en cada una.",
-          "El aspecto es de quien lo compra. Si recoges el arma de otra persona, se reinicia y puedes comprarlo en la Armería."
-        ]
-      },
-      {
-        "icon": "name_tag",
-        "title": "Objetos personales",
-        "image": "objetos-personales.webp",
-        "items": [
-          "Las armas que compras en la Armería son `solo tuyas`: nadie más puede cogerlas, ni del suelo ni de un cofre ni de tu tumba.",
-          "¿Has perdido una? Escribe `/armeria`, abre `Mis armas` y recupérala por la cuarta parte de su precio, con sus encantamientos. La que perdiste desaparece.",
-          "Si aún está en tu tumba, Casilda te avisa: recógela allí. Cuando la tumba deje de estar protegida, también podrás recuperarla en la tienda.",
-          "Registra en `Mis armas` las que fabriques o encuentres, y también serán solo tuyas.",
-          "Con las mochilas ocurre lo mismo en la `Sastrería`. Vuelven vacías.",
-          "Los gorros son tuyos desde que te los pones. Si pierdes uno, recupéralo gratis en tu colección. Tampoco pierdes las armas especiales, los instrumentos ni los juguetes."
-        ]
-      },
-      {
-        "icon": "player_head",
-        "title": "Conversa con Ivy",
-        "image": "ivy.webp",
-        "items": [
-          "Ivy conversa de cualquier tema, no solo del servidor: recuerda lo que acabáis de decir y te responde a ti, no a una palabra suelta.",
-          "Nómbrala en el chat para empezar. Mientras dure la conversación, puedes contestarle sin repetir su nombre.",
-          "Haz clic en los comandos que te diga: quedan escritos en el chat y solo tienes que pulsar Intro."
-        ]
-      },
-      {
-        "icon": "painting",
-        "title": "Menús de CalvosCraft Launcher",
-        "image": "menus-nuevos.webp",
-        "items": [
-          "Cambia tu título y tu aura en el inventario, con la tecla `E`. Los ves puestos en tu personaje, junto a los efectos activos y lo que les queda.",
-          "El menú principal y el de `Escape` tienen diseño nuevo, con acceso directo a tu perfil, el mapa, tus amigos y las novedades.",
-          "Las `Opciones` están en una sola ventana. Escribe en el buscador lo que necesites: el brillo, una tecla o el volumen de la música.",
-          "Los corazones, la comida, la barra de objetos, la experiencia y el marco del minimapa estrenan dibujo.",
-          "Al morir, la pantalla te dice en qué coordenadas ha sido y si tus objetos están en la tumba.",
-          "El aviso de asuntos pendientes ocupa mucho menos y te los enseña de uno en uno."
-        ]
-      },
-      {
-        "icon": "golden_sword",
-        "title": "Misiones con acción",
-        "image": "misiones-accion.webp",
-        "items": [
-          "Las misiones de los vecinos tienen ahora pruebas de acción: atrapa a un zorro ladrón, torea a la cabra de Iker, vuela entre aros o defiende una planta de las cabras.",
-          "Recoge lo que cae del cielo en los círculos dorados, golpea a los bichos que asoman del suelo y entrega cartas mientras te persiguen los perros.",
-          "Si fallas una prueba, puedes repetirla en el mismo sitio a los cinco segundos."
-        ]
-      },
-      {
-        "icon": "music_disc_cat",
-        "title": "Vecinos con más vida",
-        "image": "vecinos.webp",
-        "items": [
-          "Los vecinos hablan con las manos y cada uno tiene su manera de saludar: Lola salta, Vito lanza un beso y Chema hace una reverencia.",
-          "Salta o agáchate `dos veces seguidas` junto a uno y te imitará.",
-          "Toca un instrumento a su lado: unos bailan y otros se tapan los oídos.",
-          "También reaccionan cuando compras, ganas en el Casino o completas una misión."
-        ]
-      },
-      {
-        "icon": "chest",
-        "title": "Inventario",
-        "image": "ventanas-nuevas.webp",
-        "items": [
-          "Las armas, los juguetes, los instrumentos y los gorros se ven más nítidos en el inventario y en los cofres."
-        ]
-      },
-      {
-        "icon": "player_head",
-        "title": "Lista de jugadores",
-        "image": "lista-jugadores.webp",
-        "items": [
-          "Mantén pulsada la tecla `Tab`: un icono con un bloque y el texto «Minecraft Bedrock» señala a quienes juegan desde Bedrock."
-        ]
-      }
-    ]
-  },
-  {
     "id": "guardia-rumores-rango",
     "date": "2027-01-01",
     "version": "2.2",
@@ -259,8 +79,7 @@
         "image": "rumores.webp",
         "items": [
           "Cada día puedes oír un rumor: una flecha te lleva hasta un lugar que te falta por descubrir. Escribe `/rumor` o pregunta a los vecinos.",
-          "Por cada diez tipos de lugar que descubras fuera de la ciudad, recibes una tirada gratis en la Calvomática. Cuentan también los que ya conocías.",
-          "El mundo salvaje es más grande: ahora llega a `16 000 bloques` de la ciudad en cada dirección."
+          "Por cada diez tipos de lugar que descubras fuera de la ciudad, recibes una tirada gratis en la Calvomática. Cuentan también los que ya conocías."
         ]
       },
       {
@@ -434,8 +253,7 @@
         "items": [
           "En el Mercado, cada artículo tiene su ficha y su botón de comprar, como en la Armería.",
           "Desde `300 monedas`, las tiendas te piden confirmar la compra con otro clic en el mismo botón.",
-          "Al comprar oirás las monedas sobre el mostrador. Si no te llega, dos golpes de nudillos.",
-          "En la Calvomática, el botón de la tirada gratis se lee mejor, y el monedero cuenta hasta 99 tiradas."
+          "Al comprar oirás las monedas sobre el mostrador. Si no te llega, dos golpes de nudillos."
         ]
       },
       {
@@ -462,7 +280,6 @@
           "Envía monedas y correos desde la pestaña «Amigos»: elige a quién, sin escribir el comando. Las recetas están ahora en «Ajustes».",
           "«Postes de viaje», en «Tiendas y lugares», te enseña los más cercanos y una flecha te lleva hasta el que elijas. Para viajar a otro barrio, haz clic en el poste.",
           "Al morir, el mensaje de tu tumba dice quién puede abrirla.",
-          "Cuando se acaba la protección de tu tumba, cada botón de su ventana vuelve a decir lo que hace.",
           "Si sigues la flecha hasta Gus o hasta la abuela Pura por una misión, te la ofrecen al hablar con ellos."
         ]
       }
