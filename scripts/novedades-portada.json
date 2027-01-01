@@ -1,5 +1,17 @@
 {
   "actualizaciones": {
+    "amigos-fiestas-carreras": {
+      "version": "2.3",
+      "announce": false,
+      "title": "Carnaval y carreras",
+      "text": "Corre contra el reloj por las azoteas, vive el Carnaval en la plaza y trae a un amigo: ganáis un premio los dos.",
+      "image": "carnaval-plaza.webp",
+      "images": {
+        "Trae a un amigo": "trae-a-un-amigo.webp",
+        "Carnaval": "carnaval.webp",
+        "Contrarreloj": "contrarreloj.webp"
+      }
+    },
     "guardia-rumores-rango": {
       "version": "2.2",
       "announce": false,
