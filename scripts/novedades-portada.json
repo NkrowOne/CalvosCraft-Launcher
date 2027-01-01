@@ -1,9 +1,26 @@
 {
   "actualizaciones": {
+    "instrumentos-con-raton": {
+      "version": "2.1",
+      "announce": "2027-01-01T10:00+01:00",
+      "symbols": {
+        "Instrumentos": "🎺",
+        "Piano de cola": "🎹"
+      },
+      "title": "Música en tus manos",
+      "text": "Toca canciones enteras con la trompeta, la guitarra eléctrica y el piano de cola, nuevo en la tienda de Lola.",
+      "image": "tambor.webp",
+      "images": {
+        "Instrumentos": "instrumentos-raton.webp",
+        "Canciones para tocar": "canciones.webp",
+        "Piano de cola": "piano-de-cola.webp",
+        "Casino": "carrera-flecha.webp"
+      }
+    },
     "aspectos-armas": {
       "date": "2027-01-01",
       "version": "2.0",
-      "announce": "2027-01-01T10:00+01:00",
+      "announce": false,
       "symbols": {
         "Menos tirones": "⚡"
       },
