@@ -30,7 +30,7 @@
             "files": [
               "canciones.mp4"
             ],
-            "alt": "Así se tocan la guitarra eléctrica, la trompeta y el piano"
+            "alt": "«Portazo» con la guitarra eléctrica, «Purpurina» con el piano y el cancán con la trompeta"
           },
           "🎹 **Piano de cola:** lo vende Lola en `/instrumentos` por 12 000 monedas. Se despliega delante de ti, con banqueta incluida.",
           "---",
@@ -70,7 +70,8 @@
           "🎹",
           "🥁",
           "🐷"
-        ]
+        ],
+        "notification": "🎸 CalvosCraft 2.1: toca canciones en la plaza, apuesta por Doña Panceta y acaba bailando en un sótano."
       }
     },
     "aspectos-armas": {
