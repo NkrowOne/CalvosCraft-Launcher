@@ -1,5 +1,241 @@
 [
   {
+    "id": "aspectos-armas",
+    "date": "2027-01-01",
+    "version": "2.0",
+    "title": "Nuevo casino",
+    "text": "Juega en el casino, baila en la Sala de Fiestas, estrena armas y juguetes y encuentra tesoros en el mundo salvaje.",
+    "image": "casino.webp",
+    "link": null,
+    "sections": [
+      {
+        "icon": "emerald",
+        "title": "Casino",
+        "image": "casino-sala.webp",
+        "items": [
+          "La Sala de la Suerte es ahora el Casino, en el Barrio de las Artes. Escribe `/casino` y sigue la flecha.",
+          "Hay mesas de Veintiuna y ruletas con crupier.",
+          "En el jardín hay carreras de cerdos, con vallas y barro. Elige el tuyo en la taquilla y síguelo en el marcador desde la grada.",
+          "La Megaloot cuesta `150 monedas` y puede darte `5000 monedas`, unos élitros o un bloque de netherita.",
+          "En La Veta se rompen los grupos de cinco o más minerales iguales. Si al caer los demás se forma otro grupo, el premio se multiplica.",
+          "En La Caída, una bola baja entre los clavos hasta una casilla y puede darte `500 monedas`.",
+          "Las pantallas de la entrada muestran los mejores premios y quién los ha ganado.",
+          "En las terrazas de la planta alta hay más mesas y un palco para ver la carrera.",
+          "Cada tragaperras tiene sus propios sonidos, da premio más a menudo y enseña sus premios en el menú.",
+          "Tres coronas dan siempre el premio mayor. El bote empieza en `2500 monedas`.",
+          "La rueda tiene dos casillas de `100 monedas`, y la de la Calvomática da tres tiradas en lugar de una."
+        ]
+      },
+      {
+        "icon": "music_disc_cat",
+        "title": "Sala de Fiestas",
+        "image": "sala-de-fiestas.webp",
+        "items": [
+          "La Sala de Fiestas está renovada por dentro, con música distinta en cada planta. Escribe `/fiesta` y sigue la flecha.",
+          "En el sótano está La Pista, con escenario, luces y barra. Haz clic en la cabina para votar el siguiente tema.",
+          "Arriba hay coctelería, dos máquinas de baile, un fotomatón y una sala tranquila con acuario.",
+          "Con el pase VIP entras para siempre en la sala VIP, con jardín y terraza. Cuesta `2500 monedas` y se compra en la taquilla.",
+          "Para cambiar su volumen, abre Opciones, «Música y sonido», y mueve «Bloques musicales»."
+        ]
+      },
+      {
+        "icon": "calvoscraft:arma/medianoche",
+        "title": "Armas especiales",
+        "image": "arsenal.webp",
+        "items": [
+          "Fausto Petardo vende las armas especiales y los aspectos en la Armería. Escribe `/arsenal` y sigue la flecha.",
+          "Hay seis nuevas: Escarcha, Calambre, La Escandalosa, Costillar, Ancla del Naufragio y Llave del Quince.",
+          "Las dieciocho armas especiales se entregan listas para usar. Si habías conseguido alguna, la recibirás completa al entrar.",
+          "Tus armas especiales, tus instrumentos y tus objetos del Bazar ya no se pierden al morir ni puede quitártelos nadie.",
+          "Las armas especiales se gastan con el uso, pero no se rompen. Si una queda inutilizada, acude al Taller para su mantenimiento."
+        ]
+      },
+      {
+        "icon": "calvoscraft:arma/medianoche",
+        "title": "Aspectos para tus armas",
+        "image": "aspectos.webp",
+        "items": [
+          "Habla con Fausto con el escudo o el arma en la mano y elige entre treinta y tres diseños.",
+          "Doce escudos llevan una cabeza en relieve: creeper, dragón, lobo, tiburón, pirata, samurái, Medusa, kraken, faraón, minotauro, Warden y espartano.",
+          "Compra un diseño una vez y ponlo o quítalo gratis en las armas que quieras."
+        ]
+      },
+      {
+        "icon": "anvil",
+        "title": "El taller de Roque",
+        "image": "taller.webp",
+        "items": [
+          "El antiguo mercado del centro es ahora un taller con forja, atendido por Roque Yunque. Escribe `/taller` y sigue la flecha.",
+          "Repara un objeto o tu equipo completo de una vez.",
+          "Sube los encantamientos nivel a nivel, graba un nombre en color o desguaza lo viejo para recuperar materiales.",
+          "La vitrina con tres piezas encantadas cada día también está allí. Las armas y las herramientas que compres en ella no se rompen: si se quedan inutilizadas, acude al Taller."
+        ]
+      },
+      {
+        "icon": "spyglass",
+        "title": "Monedas en el mundo salvaje",
+        "image": "mundo-salvaje.webp",
+        "items": [
+          "Visita aldeas, templos, minas y otras construcciones: hay treinta tipos. La primera de cada uno da de `40 monedas` a `200 monedas`, y las siguientes, `25 monedas`. Consulta la lista con `/descubrir mundo`.",
+          "Lejos de la ciudad aparecen cabecillas, criaturas más fuertes y con nombre propio. Vence a uno y ganarás de `20 monedas` a `40 monedas`.",
+          "Algunos cabecillas llevan un mapa del tesoro. Sigue la flecha, vence a los guardianes y abre el cofre: guarda `120 monedas` y varios objetos."
+        ]
+      },
+      {
+        "icon": "lantern",
+        "title": "Bazar",
+        "image": "juguetes.webp",
+        "items": [
+          "Gus vende doce juguetes nuevos que salen a la calle. Los más baratos son el avión de papel, a `100 monedas`; el cojín pedorro, a `200 monedas`, y el balón de playa, a `300 monedas`.",
+          "La caja sorpresa cuesta `1000 monedas`. La tarta de nata y la cometa tiburón, `2500 monedas` cada una.",
+          "Y seis para presumir: el platillo volante, la bola de discoteca y el dragón de papel, a `8000 monedas`; el disfraz de dinosaurio y el tiovivo de cuatro plazas, a `12 000 monedas`, y el detonador, que escribe tu nombre en el cielo, a `20 000 monedas`.",
+          "Usa un juguete para sacarlo y vuelve a usarlo para recogerlo. Si te alejas más de 32 bloques, vuelve solo a tu inventario.",
+          "También tiene ocho objetos nuevos: pollo de goma, dado, bengala, traca, bola de cristal, bola de nieve, paraguas y lámpara maravillosa."
+        ]
+      },
+      {
+        "icon": "music_disc_cat",
+        "title": "Instrumentos en Musicalvos",
+        "image": "musicalvos.webp",
+        "items": [
+          "Radio Calvos es ahora Musicalvos, la tienda de instrumentos del centro. Escribe `/instrumentos` y sigue la flecha hasta Lola Corchea.",
+          "Hay ocho nuevos: guitarra eléctrica, violín, acordeón, teclado, saxofón, maracas, pandereta y triángulo.",
+          "Los más baratos son el triángulo, a `100 monedas`; la pandereta, a `200 monedas`, y las maracas, a `300 monedas`.",
+          "Pruébalos dentro de la tienda durante 15 segundos antes de comprarlos. Haz clic en uno de los estantes o habla con Lola.",
+          "Los que ya tenías siguen siendo tuyos."
+        ]
+      },
+      {
+        "icon": "goat_horn",
+        "title": "La ciudad crece",
+        "image": "pueblo-blanco.webp",
+        "items": [
+          "Detrás del rótulo de Calvos.gg hay un pueblo blanco: tres calles de casas en la ladera, con una iglesia y un campanario.",
+          "En los barrios encontrarás la Torre del Reloj, que marca la hora del juego, la Torre Jardín, el Gran Roble, con un mirador en su copa, y un molino.",
+          "La Inmobiliaria y la Paquetería están ahora a los lados de la plaza, que queda más despejada.",
+          "Escribe `/descubrir` y sigue la flecha: cada sitio nuevo te da `25 monedas`."
+        ]
+      },
+      {
+        "icon": "shield",
+        "title": "Tu base",
+        "image": "base-atacada.webp",
+        "items": [
+          "Si un jugador ataca o piratea tu base, con el modpack verás un aviso junto al minimapa: quién es, hacia dónde está la base, a qué distancia y cuánto tiempo queda. El minimapa también la señala.",
+          "Sin el modpack, una barra en la parte superior de la pantalla te indica la dirección y la distancia.",
+          "Solo tú recibes el aviso. Si derrotas al pirata, el asalto termina."
+        ]
+      },
+      {
+        "icon": "emerald",
+        "title": "Discord",
+        "items": [
+          "Escribe `/discord` para vincular tu cuenta. Recibirás el rol Minecrafter y, la primera vez, `600 monedas`.",
+          "Ivy te escribirá por mensaje privado si piratean tu base.",
+          "Con el mismo comando eliges qué avisos recibes: ataques, ventas y paquetes, o eventos a punto de empezar."
+        ]
+      },
+      {
+        "icon": "compass",
+        "title": "Caminos y avisos",
+        "items": [
+          "Escribe `/noria` y sigue la flecha hasta la noria. Junto a ella, el mismo comando te sube a una cabina.",
+          "También `/calvomatica` te guía con la flecha. Las tiradas se hacen junto a la máquina.",
+          "Cuando sigas una flecha, el minimapa señalará el lugar con su propio icono. Si está lejos, lo verás en el borde.",
+          "El aviso de zona protegida solo aparece al intentar colocar un bloque o un objeto.",
+          "Los premios que no caben en tu inventario se guardan en tu baúl, y el chat te avisa. Ábrelo con `/baul`.",
+          "Al entrar, un tablón junto al minimapa te recuerda tus asuntos pendientes. Pulsa `C` si juegas con el modpack o escribe `/perfil`."
+        ]
+      },
+      {
+        "icon": "goat_horn",
+        "title": "Notificaciones",
+        "items": [
+          "Elige qué avisos aparecen en tu pantalla: escribe `/perfil`, abre «Ajustes» y entra en «Notificaciones».",
+          "Hay ocho tipos y todos están activados. Si silencias las peticiones, los eventos o los ataques a tu base, llegarán al chat.",
+          "Con «Silenciar una hora» descansas de todos a la vez.",
+          "La noche de caza y el globo de carga avisan al empezar. Después, solo recibes noticias si vas a por ellos."
+        ]
+      },
+      {
+        "icon": "filled_map",
+        "title": "Mapa",
+        "items": [
+          "Añade a tus amigos desde el mapa de la tecla `M`: escribe tres letras de su nombre y elígelos en la lista, aunque no estén en línea ni tengas parcela.",
+          "Pulsa «Opciones» junto a un amigo para pedirle un teletransporte, escribirle, enviarle un paquete o monedas, o seguir la flecha hasta él o hasta su parcela.",
+          "Las peticiones que recibes también aparecen sobre el mapa: contéstalas con `F6` y `F8`, o con el ratón.",
+          "Envía un sitio del mapa a un amigo o a todos los que estén en línea. Nadie más lo ve: ya no sale en el chat.",
+          "Decide quién ve dónde estás: ocúltate de un solo amigo o de todos con el botón «Me ven».",
+          "Tus sitios guardados y tus amigos se ven más pequeños y transparentes cuanto más lejos están. A más de un kilómetro, solo aparecen en el minimapa y en el mapa grande."
+        ]
+      },
+      {
+        "icon": "tnt",
+        "title": "Juegos del Calvo",
+        "items": [
+          "El próximo juego se vota. El servidor propone tres y sortea uno entre todos los votos. Si votas, participas.",
+          "Con el modpack, el aviso de la votación es pequeño y no suena. Pulsa `F6` para ver las opciones; si no lo abres, se retira solo.",
+          "Al terminar, si lo pide la mayoría, hay otra ronda.",
+          "Con más jugadores conectados, hay partidas más a menudo. Consulta cuándo es la próxima votación en `/juegos`."
+        ]
+      },
+      {
+        "icon": "nether_star",
+        "title": "Premios de los eventos",
+        "items": [
+          "Participar en los eventos tiene premio, aunque no ganes: torneo, asalto del Rey Creeper, noche de caza, concurso de construcción y Juegos del Calvo.",
+          "Quien gana el torneo recibe `1000 monedas`. Vencer al Rey Creeper da `600 monedas` y una tirada gratis de la Calvomática.",
+          "Los anuncios de cada evento muestran las monedas que puedes ganar. Consúltalas en `/juegos eventos`."
+        ]
+      },
+      {
+        "icon": "emerald",
+        "title": "Monedas entre jugadores",
+        "items": [
+          "Para enviar o recibir monedas con `/pagar`, tanto tú como la otra persona debéis llevar 14 días en el servidor o 35 horas de juego. También para ofrecer y cobrar recompensas en `/sebusca`.",
+          "Hasta entonces, puedes gastar `150 monedas` al día en artículos de otros jugadores y ganar otras `150 monedas` con los tuyos."
+        ]
+      },
+      {
+        "icon": "grass_block",
+        "title": "Ambientes de parcela",
+        "items": [
+          "Ahora cuestan menos: desde `800 monedas`. Elige el de tu parcela con `/parcela ambiente`."
+        ]
+      },
+      {
+        "icon": "goat_horn",
+        "title": "Menos tirones",
+        "items": [
+          "Cuando alguien viaja lejos o vuela deprisa, los demás ya no notan un parón mientras se crea el terreno.",
+          "El guardado automático y la entrada de jugadores ya no detienen el juego."
+        ]
+      },
+      {
+        "icon": "name_tag",
+        "title": "Nombres de los jugadores",
+        "items": [
+          "Para enviar monedas a una cuenta de Bedrock, escribe su nombre con el punto: `.Ana`. Sin él, es la cuenta de Java.",
+          "En `/paquetes`, escribe tres letras del nombre para encontrar al destinatario, aunque no esté en línea."
+        ]
+      },
+      {
+        "icon": "emerald",
+        "title": "Menús más claros",
+        "items": [
+          "Los precios llevan el dibujo de la moneda y el número en amarillo.",
+          "Con el modpack, tu inventario solo aparece en los menús donde eliges o mueves objetos, como el Mercado o el baúl.",
+          "En `/misiones`, el vecino y la misión que tienes a medias llevan el aviso «EN CURSO».",
+          "Los menús tienen ahora las mismas medidas, con la lista arriba, los detalles de lo que eliges debajo y los botones siempre en el mismo sitio.",
+          "La Calvomática es más grande y enseña los premios de cada cápsula.",
+          "En la Armería ves cada artículo antes de comprarlo, y la defensa de tu base tiene un estante propio.",
+          "En la Sastrería, con el modpack, te ves con tu skin y con la mochila o el complemento que elijas. Escribe `/sastreria`.",
+          "En varias tiendas ves el precio debajo de cada objeto, sin tener que elegirlo."
+        ]
+      }
+    ]
+  },
+  {
     "id": "tiradas-tragaperras",
     "date": "2026-12-31",
     "title": "Comercios renovados",
@@ -13,7 +249,7 @@
         "image": "fachadas.webp",
         "items": [
           "Los comercios de la ciudad estrenan rótulos, fachadas e interiores, cada uno con el estilo de su oficio.",
-          "En la sala de fiestas ya se baila."
+          "En la Sala de Fiestas ya se baila."
         ]
       },
       {
@@ -251,7 +487,7 @@
         "items": [
           "La ayuda, los gestos y otros menús con muchas opciones están ordenados por temas.",
           "Los juegos salen con su dibujo, y la clasificación, con un podio.",
-          "Cada menú tiene ahora su color y su paisaje: verde en tu casa, dorado en las monedas, granate en la armería, morado en el baúl.",
+          "Cada menú tiene ahora su color y su paisaje: verde en tu casa, dorado en las monedas, granate en la Armería, morado en el baúl.",
           "Tus monedas se ven en oro, junto a una moneda con la corona.",
           "Los eventos, los juegos y otras opciones llevan una imagen de fondo.",
           "Antes de borrar, quitar o retirar algo, el juego te pregunta si estás seguro.",
@@ -499,7 +735,7 @@
         "items": [
           "Armería, con armas, armaduras, kits y comida.",
           "Inmobiliaria, para comprar y vender parcelas entre jugadores.",
-          "Muebles de salón, cocina, baño y jardín en el mercado, y siete pedidos distintos cada día.",
+          "Muebles de salón, cocina, baño y jardín en el Mercado, y siete pedidos distintos cada día.",
           "Escribe `/mercado`, `/armeria` o `/inmobiliaria` y una flecha te guía hasta el puesto."
         ]
       },

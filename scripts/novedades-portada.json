@@ -1,5 +1,28 @@
 {
   "actualizaciones": {
+    "aspectos-armas": {
+      "date": "2027-01-01",
+      "version": "2.0",
+      "announce": "2027-01-01T10:00+01:00",
+      "symbols": {
+        "Menos tirones": "⚡"
+      },
+      "title": "Nuevo casino",
+      "text": "Juega en el casino, baila en la Sala de Fiestas, estrena armas y juguetes y encuentra tesoros en el mundo salvaje.",
+      "image": "casino.webp",
+      "images": {
+        "Casino": "casino-sala.webp",
+        "Armas especiales": "arsenal.webp",
+        "Aspectos para tus armas": "aspectos.webp",
+        "Monedas en el mundo salvaje": "mundo-salvaje.webp",
+        "El taller de Roque": "taller.webp",
+        "Instrumentos en Musicalvos": "musicalvos.webp",
+        "Bazar": "juguetes.webp",
+        "La ciudad crece": "pueblo-blanco.webp",
+        "Tu base": "base-atacada.webp",
+        "Sala de Fiestas": "sala-de-fiestas.webp"
+      }
+    },
     "tiradas-tragaperras": {
       "date": "2026-12-31",
       "title": "Comercios renovados",
@@ -37,14 +60,19 @@
       "title": "La ciudad crece",
       "text": "Barrio de las Artes, con 78 parcelas nuevas, postes de viaje, 20 puertas al exterior y protección para tu base.",
       "image": "barrio-de-las-artes.webp",
-      "images": { "Protege tu base": "base.webp", "Calles, puentes y plaza": "ivy.webp" }
+      "images": {
+        "Protege tu base": "base.webp",
+        "Calles, puentes y plaza": "ivy.webp"
+      }
     },
     "noche-de-caza": {
       "date": "2026-12-31",
       "title": "Noche de caza",
       "text": "Los miércoles a las 21:00, tres criaturas gigantes aparecen fuera de la ciudad. Vence a una y consigue 100 monedas y su trofeo.",
       "image": "noche-de-caza.webp",
-      "images": { "Premios": "calvomatica.webp" }
+      "images": {
+        "Premios": "calvomatica.webp"
+      }
     },
     "2026-12-30": {
       "date": "2026-12-30",
@@ -61,11 +89,42 @@
       "text": "Los 14 vecinos de la ciudad tienen misiones que se pagan con monedas. Además, 30 plazas en el servidor y una noria nueva.",
       "link": null,
       "sections": [
-        { "icon": "filled_map", "title": "Misiones de los vecinos", "items": ["Busca a quien lleve un «!» sobre el nombre y usa `/misiones` para ver tu progreso."] },
-        { "icon": "player_head", "title": "30 plazas en el servidor", "items": ["Pueden jugar hasta 30 personas a la vez, y viajar lejos provoca menos parones."] },
-        { "icon": "compass", "title": "Noria nueva en la ciudad", "items": ["Tiene un diseño nuevo y también se ve desde Bedrock. Usa `/noria` para llegar y haz clic en ella para subir."] },
-        { "icon": "writable_book", "title": "Guía del servidor", "items": ["Parcelas, monedas, tumbas y todos los comandos, explicados paso a paso en la web."], "link": "https://minecraft.calvos.gg/ayuda" },
-        { "icon": "name_tag", "title": "Colección de skins", "items": ["Guarda varias skins en el launcher y cambia de una a otra con un clic."] }
+        {
+          "icon": "filled_map",
+          "title": "Misiones de los vecinos",
+          "items": [
+            "Busca a quien lleve un «!» sobre el nombre y usa `/misiones` para ver tu progreso."
+          ]
+        },
+        {
+          "icon": "player_head",
+          "title": "30 plazas en el servidor",
+          "items": [
+            "Pueden jugar hasta 30 personas a la vez, y viajar lejos provoca menos parones."
+          ]
+        },
+        {
+          "icon": "compass",
+          "title": "Noria nueva en la ciudad",
+          "items": [
+            "Tiene un diseño nuevo y también se ve desde Bedrock. Usa `/noria` para llegar y haz clic en ella para subir."
+          ]
+        },
+        {
+          "icon": "writable_book",
+          "title": "Guía del servidor",
+          "items": [
+            "Parcelas, monedas, tumbas y todos los comandos, explicados paso a paso en la web."
+          ],
+          "link": "https://minecraft.calvos.gg/ayuda"
+        },
+        {
+          "icon": "name_tag",
+          "title": "Colección de skins",
+          "items": [
+            "Guarda varias skins en el launcher y cambia de una a otra con un clic."
+          ]
+        }
       ]
     }
   ]
