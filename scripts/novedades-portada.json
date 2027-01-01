@@ -15,6 +15,62 @@
         "Canciones para tocar": "canciones.webp",
         "Piano de cola": "piano-de-cola.webp",
         "Casino": "carrera-flecha.webp"
+      },
+      "discord": {
+        "blocks": [
+          "# Toca, apuesta y baila\nYa puedes dar un concierto en la plaza, jugarte el sueldo a un cerdo y acabar bailando en un sótano. Los vecinos han pedido tapones para los oídos.",
+          {
+            "files": [
+              "musica.webp"
+            ],
+            "alt": "Una banda toca de noche en la plaza y un vecino en pijama se tapa los oídos"
+          },
+          "## 🎸 Toca canciones enteras\nElige «Portazo» con la guitarra eléctrica, «Trompetazo» con la trompeta o «Purpurina» con el piano. Suena la base y la melodía la pones tú. También puedes tocar el cancán con una gaita, si no tienes vergüenza.\n**Quien esté cerca te oye, aciertes o no.** Necesitas el launcher o el modpack.",
+          {
+            "files": [
+              "canciones.mp4"
+            ],
+            "alt": "Así se tocan la guitarra eléctrica, la trompeta y el piano"
+          },
+          "🎹 **Piano de cola:** lo vende Lola en `/instrumentos` por 12 000 monedas. Se despliega delante de ti, con banqueta incluida.",
+          "---",
+          "## 🎰 Casino nuevo: `/casino`\nPide carta en la Veintiuna, prueba suerte en la ruleta o juega a la Megaloot: cuesta 150 monedas y puede darte 5000.\n🐷 En el jardín hay **carreras de cerdos**. Apuesta por el tuyo y síguelo con una flecha que solo ves tú. Si pierde, échale la culpa al barro.",
+          {
+            "files": [
+              "casino.webp"
+            ],
+            "alt": "El Casino, con la Megaloot, la Veintiuna y la ruleta"
+          },
+          "## 🪩 Sala de Fiestas: `/fiesta`\nEstá renovada de arriba abajo. Baja a La Pista y vota la siguiente canción en la cabina. Arriba tienes coctelería, máquinas de baile, un fotomatón y una sala tranquila con acuario para quien ya no se tenga en pie.",
+          "## ⚔️ Armas nuevas: `/arsenal`\nHay seis. Pelea con un ancla, con una llave del quince o con un costillar. Y elige entre 33 diseños para el escudo y las armas: tiburón, Medusa, minotauro…",
+          {
+            "files": [
+              "arsenal.webp",
+              "aspectos.webp"
+            ],
+            "alt": "Armas especiales y aspectos nuevos"
+          },
+          "## 🗺️ Tesoros en el mundo salvaje\nDescubre aldeas, templos y minas para ganar monedas. Vence a los cabecillas: algunos llevan un **mapa del tesoro**.\n### Y en la ciudad\n🦖 Doce juguetes nuevos en `/bazar`: uno es un tiovivo y otro, un disfraz de dinosaurio.\n⚒️ Roque repara y mejora tu equipo en `/taller`.\n🪙 Escribe `/discord` en el juego, vincula tu cuenta y recibe **600 monedas**.",
+          {
+            "files": [
+              "mundo-salvaje.webp",
+              "juguetes.webp",
+              "rincones.webp",
+              "y-mucho-mas.webp"
+            ],
+            "alt": "Mundo salvaje, juguetes, rincones nuevos de la ciudad y otras novedades"
+          },
+          "---",
+          "## 🏆 Esta noche, torneo a las <t:1798833600:t>\nTres juegos seguidos. Quien gane se lleva **1000 monedas** y una estatua en la plaza hasta el próximo torneo. Hacen falta tres personas para empezar: avisa a tu gente.",
+          "### ¿Y tú qué tocas?\nReacciona con tu instrumento: 🎸 guitarra, 🎺 trompeta, 🎹 piano o 🥁 tambor. Y con 🐷 si solo has venido por los cerdos."
+        ],
+        "reactions": [
+          "🎸",
+          "🎺",
+          "🎹",
+          "🥁",
+          "🐷"
+        ]
       }
     },
     "aspectos-armas": {
