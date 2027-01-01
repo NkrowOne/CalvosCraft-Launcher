@@ -667,12 +667,26 @@ async fn prepare_game(app: AppHandle, state: &AppState, force_modpack_repair: bo
         data.installed_minecraft = data_copy.installed_minecraft;
         data.installed_fabric = data_copy.installed_fabric;
         data.managed_modpack_files = data_copy.managed_modpack_files;
-        // If it cannot be written, the game starts with its usual options
-        if let Some(level) = quality::start(&data) {
+        let _ = save_state(&data);
+        data_copy = data.clone();
+    }
+
+    // The first time, the graphics that suit the computer. If they cannot be set, the game starts with its usual options
+    if let Some(level) = quality::to_start(&data_copy, this_computer(&app)) {
+        let _ = app.emit(
+            "launch-progress",
+            LaunchProgress {
+                stage: "modpack".into(),
+                message: "Preparando la calidad gráfica…".into(),
+                percent: 0.30,
+            },
+        );
+        if quality::start(&state.http, level, &data_copy).await.is_ok() {
+            let mut data = state.data.lock().unwrap();
             data.quality_by_launcher = data.quality.is_none();
             data.quality = Some(level);
+            let _ = save_state(&data);
         }
-        let _ = save_state(&data);
     }
 
     // 3. Ensure Java 25 JRE
@@ -733,25 +747,30 @@ async fn repair_hosts() -> Result<Option<hosts::HostsIssue>, String> {
         .map_err(|e| format!("No se ha podido corregir el archivo hosts: {e}"))?
 }
 
+/// The first time it asks the graphics cards: not from the thread of the window.
+fn this_computer(app: &AppHandle) -> computer::Computer {
+    computer::this(window::screen_pixels(app))
+}
+
 #[tauri::command]
-async fn get_quality(state: State<'_, AppState>) -> Result<quality::Quality, String> {
+async fn get_quality(app: AppHandle, state: State<'_, AppState>) -> Result<quality::Quality, String> {
     let data = state.data.lock().unwrap().clone();
-    // The first time it asks the graphics cards, and the window must not wait for them
-    tokio::task::spawn_blocking(move || quality::current(&data)).await.map_err(|e| e.to_string())
+    tokio::task::spawn_blocking(move || quality::current(&data, this_computer(&app))).await.map_err(|e| e.to_string())
 }
 
 /// The game writes its options when it closes: with it open, the change would be lost.
 #[tauri::command]
-async fn set_quality(state: State<'_, AppState>, level: quality::Level) -> Result<quality::Quality, String> {
+async fn set_quality(app: AppHandle, state: State<'_, AppState>, level: quality::Level) -> Result<quality::Quality, String> {
     let _lock = GameLock::take(&state.playing).map_err(|_| "Cierra el juego para cambiar la calidad.".to_string())?;
     let data = state.data.lock().unwrap().clone();
     quality::choose(&state.http, level, &data).await?;
+    let computer = this_computer(&app);
     let mut data = state.data.lock().unwrap();
     data.quality = Some(level);
     data.quality_by_launcher = false;
     data.quality_advice_read = true;
     save_state(&data)?;
-    Ok(quality::current(&data))
+    Ok(quality::current(&data, computer))
 }
 
 #[tauri::command]

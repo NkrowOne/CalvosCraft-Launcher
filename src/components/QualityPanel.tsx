@@ -3,10 +3,15 @@ import { Check, Loader2 } from 'lucide-react';
 import { api } from '../lib/api';
 import type { Quality, QualityLevel } from '../lib/types';
 
-const LEVELS: { id: QualityLevel; label: string; text: string }[] = [
-  { id: 'fast', label: 'Rendimiento', text: 'Más fluido. Para ordenadores modestos.' },
+const LEVELS: { id: QualityLevel; label: string; text: string; recommended?: string }[] = [
+  { id: 'fast', label: 'Rendimiento', text: 'Más fluido. Para ordenadores modestos.', recommended: 'Más fluido. Recomendada para tu ordenador.' },
   { id: 'balanced', label: 'Equilibrado', text: 'Buena imagen sin exigir demasiado.' },
-  { id: 'high', label: 'Alta calidad', text: 'Con los shaders BSL. Requiere una buena tarjeta gráfica.' },
+  {
+    id: 'high',
+    label: 'Alta calidad',
+    text: 'Con los shaders BSL. Requiere una buena tarjeta gráfica.',
+    recommended: 'Con los shaders BSL. Recomendada para tu ordenador.',
+  },
 ];
 
 /** La calidad gráfica en un clic. `busy`: con el juego abierto no se puede cambiar. */
@@ -41,8 +46,8 @@ export function QualityPanel({ busy }: { busy: boolean }) {
 
   const active = LEVELS.find((l) => l.id === quality?.level)?.label;
   let status = 'Ajusta de una vez la distancia de visión, las sombras, las partículas y los shaders.';
-  if (saving) status = saving === 'high' ? 'Aplicando la calidad. La primera vez se descargan los shaders BSL…' : 'Aplicando la calidad…';
-  else if (quality && !quality.available) status = `Empezarás con «${active}». Podrás elegir «Alta calidad» después de abrir el juego por primera vez.`;
+  if (saving) status = saving === 'high' && quality?.available ? 'Aplicando la calidad. La primera vez se descargan los shaders BSL…' : 'Aplicando la calidad…';
+  else if (quality && !quality.available) status = `Empezarás con «${active}».${quality.level === 'high' ? ' Los shaders BSL se descargan al pulsar «Jugar».' : ''}`;
   else if (busy) status = active ? `Juegas con «${active}». Cierra el juego para cambiarla.` : 'Cierra el juego para cambiar la calidad.';
   else if (justChosen) status = `Guardado: «${active}» se aplicará la próxima vez que abras el juego.`;
   else if (quality?.changed) status = `Tienes elegida «${active}», con alguna opción cambiada por ti.`;
@@ -62,7 +67,7 @@ export function QualityPanel({ busy }: { busy: boolean }) {
             <button
               key={l.id}
               aria-pressed={chosen}
-              disabled={busy || saving !== null || !quality || (!quality.available && l.id === 'high')}
+              disabled={busy || saving !== null || !quality}
               onClick={() => choose(l.id)}
               className={`relative px-3.5 py-2.5 rounded-xl border-2 text-left flex flex-col transition ${
                 chosen
@@ -81,7 +86,9 @@ export function QualityPanel({ busy }: { busy: boolean }) {
                 </span>
               )}
               <span className={`text-[13px] leading-snug mt-0.5 ${chosen ? 'text-claro' : 'text-suave'}`}>
-                {l.id === 'fast' && quality?.modest && !chosen ? 'Más fluido. Recomendada para tu ordenador.' : chosen && quality.changed && !busy ? 'Con cambios tuyos. Púlsala para volver a sus valores.' : l.text}
+                {chosen && quality.changed && !busy
+                  ? 'Con cambios tuyos. Púlsala para volver a sus valores.'
+                  : ((quality?.recommended === l.id && l.recommended) || l.text)}
               </span>
             </button>
           );

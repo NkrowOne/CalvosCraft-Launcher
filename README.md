@@ -16,7 +16,7 @@ Launcher oficial de escritorio para **CalvosCraft** (`minecraft.calvos.gg`), con
 - **Skins**: colección con vista en 3D. Se añaden varios archivos a la vez y se cambia de una a otra con un clic. Los demás jugadores las ven en el servidor.
 - **Portada**: novedades del servidor, que se leen de `public/novedades.json` en `main`, sin publicar una versión nueva. Al publicar el juego se actualizan solas (`novedades-al-publicar.yml`): el título, el resumen y las imágenes se dejan antes en `scripts/novedades-portada.json` y `public/img/novedades`. Ivy, el bot de Discord, usa los mismos; si existe `discord/<id>/1.webp`, `2.webp`…, publica esas imágenes.
 - **Si el juego falla**: causa probable, cómo resolverlo e informe para pedir ayuda.
-- **Calidad gráfica**: tres niveles en Ajustes, sin tener que cambiar las opciones una a una. «Alta calidad» descarga y activa los shaders BSL.
+- **Calidad gráfica**: tres niveles en Ajustes, sin tener que cambiar las opciones una a una. «Alta calidad» descarga y activa los shaders BSL. La primera vez, el launcher elige la recomendada para el ordenador: «Rendimiento» en los modestos y «Alta calidad» en los potentes.
 - **Extras**: shaders, texturas y mods de Modrinth, o desde un archivo. Los mods se instalan junto con los que necesitan. Cada uno se puede activar o desactivar sin eliminarlo.
 - **Amigos**: una lista propia, guardada en el ordenador, que muestra quién está en el servidor, y los jugadores con los que has coincidido a menos de 4 chunks.
 - **Durante la partida**: el launcher se cierra cuando aparece el juego y vuelve al salir. En Ajustes se puede indicar que no vuelva; entonces no queda nada abierto.

@@ -10,6 +10,12 @@ pub fn main_window(app: &AppHandle) -> Option<WebviewWindow> {
     app.get_webview_window("main")
 }
 
+/// Of the main screen, where the game opens.
+pub fn screen_pixels(app: &AppHandle) -> Option<u64> {
+    let size = *main_window(app)?.primary_monitor().ok()??.size();
+    Some(u64::from(size.width) * u64::from(size.height))
+}
+
 pub fn place(window: &WebviewWindow) -> Option<String> {
     if window.is_minimized().unwrap_or(false) {
         return None;

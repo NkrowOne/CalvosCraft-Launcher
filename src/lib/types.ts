@@ -200,7 +200,9 @@ export interface Quality {
   changed: boolean;
   /** Por qué a este ordenador le conviene «Rendimiento» */
   modest?: 'memory' | 'integrated' | 'card' | null;
-  /** start: empezará con ella; set: se le puso al empezar; try: ya jugaba, y solo se le recomienda */
+  /** La que le conviene a este ordenador, si no es «Equilibrado» */
+  recommended?: QualityLevel | null;
+  /** start: empezará con la recomendada; set: se le puso al empezar; try: ya jugaba, y solo se le recomienda «Rendimiento» */
   advice?: 'start' | 'set' | 'try' | null;
 }
 
