@@ -1,5 +1,18 @@
 {
   "actualizaciones": {
+    "instrumentos-con-raton": {
+      "version": "2.1",
+      "symbols": {
+        "Piano de cola": "🎹"
+      },
+      "title": "Música en tus manos",
+      "text": "Toca trompetas, guitarras y tambores con el ratón y estrena el piano de cola que vende Lola.",
+      "image": "tambor.webp",
+      "images": {
+        "Instrumentos": "instrumentos-raton.webp",
+        "Piano de cola": "piano-de-cola.webp"
+      }
+    },
     "aspectos-armas": {
       "date": "2027-01-01",
       "version": "2.0",

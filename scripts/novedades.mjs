@@ -9,7 +9,7 @@ const problems = [];
 
 /** Iconos del juego que los launchers ya instalados no conocen: se pone el más parecido de los de NewsWindow.tsx. */
 const SIMILAR = [
-  [/arma\/(electrica|violin|saxofon)|jukebox/, 'music_disc_cat'],
+  [/arma\/(electrica|violin|saxofon|piano)|jukebox/, 'music_disc_cat'],
   [/arma\/lampara/, 'lantern'],
   [/fiesta\/bola/, 'music_disc_cat'],
   [/^(bell|clock)$/, 'goat_horn'],
