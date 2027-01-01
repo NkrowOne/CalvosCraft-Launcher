@@ -45,6 +45,15 @@ impl Level {
             Level::High => ["16", "10", "1.25", "0", "\"true\"", "true", "5", "true", "10"],
         }
     }
+
+    /// In the file shared with the game
+    fn name(self) -> &'static str {
+        match self {
+            Level::Fast => "fast",
+            Level::Balanced => "balanced",
+            Level::High => "high",
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -76,6 +85,28 @@ pub struct Quality {
 
 fn options_file() -> PathBuf {
     game_dir().join("options.txt")
+}
+
+/// The last level chosen, here or in the game. Its menu (`GraficosDeLosMods.java`) reads and writes it too, to show the same one.
+fn chosen_file() -> PathBuf {
+    game_dir().join("config/calvoscraft-calidad.txt")
+}
+
+fn read_chosen() -> Option<Level> {
+    let name = fs::read_to_string(chosen_file()).ok()?;
+    [Level::Fast, Level::Balanced, Level::High].into_iter().find(|l| l.name() == name.trim())
+}
+
+/// Without it, the game shows the level most like its options.
+fn write_chosen(level: Level) {
+    let _ = write_atomic(&chosen_file(), format!("{}\n", level.name()).as_bytes(), false);
+}
+
+/// For whoever chose it with a version that did not write it there.
+pub fn tell_game(data: &LauncherData) {
+    if let Some(level) = data.quality.filter(|_| !chosen_file().exists()) {
+        write_chosen(level);
+    }
 }
 
 /// Changes the lines of the level, or adds them, and leaves the rest as they are.
@@ -143,7 +174,12 @@ fn quality_of(options: Option<&str>, shader: Option<&str>, data: &LauncherData, 
 }
 
 pub fn current(data: &LauncherData, computer: Computer) -> Quality {
-    quality_of(fs::read_to_string(options_file()).ok().as_deref(), get_active_shader().as_deref(), data, computer)
+    let quality = quality_of(fs::read_to_string(options_file()).ok().as_deref(), get_active_shader().as_deref(), data, computer);
+    match read_chosen() {
+        // The options are of no level: the one chosen in the game may be later than the one chosen here
+        Some(level) if quality.changed || quality.level.is_none() => Quality { level: Some(level), changed: true, ..quality },
+        _ => quality,
+    }
 }
 
 /// What the player has chosen or, without that, the one that suits the computer. None: the usual options.
@@ -168,7 +204,9 @@ pub async fn start(client: &Client, level: Level, state: &LauncherData) -> Resul
     if level == Level::High {
         use_bsl(client, state).await?;
     }
-    write_atomic(&options_file(), apply(&options, level).as_bytes(), false).map_err(|e| e.to_string())
+    write_atomic(&options_file(), apply(&options, level).as_bytes(), false).map_err(|e| e.to_string())?;
+    write_chosen(level);
+    Ok(())
 }
 
 /// Any other shader stays installed, to be able to go back to it in Extras.
@@ -194,7 +232,9 @@ pub async fn choose(client: &Client, level: Level, state: &LauncherData) -> Resu
         set_active_shader(None)?;
     }
     write_atomic(&options_file(), apply(&options, level).as_bytes(), false)
-        .map_err(|e| format!("No se ha podido guardar la calidad: {e}"))
+        .map_err(|e| format!("No se ha podido guardar la calidad: {e}"))?;
+    write_chosen(level);
+    Ok(())
 }
 
 #[cfg(test)]
@@ -301,7 +341,7 @@ mod tests {
     async fn the_first_options_keep_those_of_the_modpack() {
         let client = Client::new();
         let (iris, zip) = (game_dir().join("config/iris.properties"), game_dir().join("shaderpacks/BSL_v10.1.10.zip"));
-        let clean = || [options_file(), iris.clone(), zip.clone()].iter().for_each(|f| drop(fs::remove_file(f)));
+        let clean = || [options_file(), chosen_file(), iris.clone(), zip.clone()].iter().for_each(|f| drop(fs::remove_file(f)));
         clean();
         for (file, text) in [
             (default_options_file(), "version:5023\nlang:es_es\nrenderDistance:12\nkey_key.voice_chat:key.keyboard.v\n"),
@@ -317,9 +357,27 @@ mod tests {
         assert!(options.starts_with("version:5023\nlang:es_es\nrenderDistance:8\nkey_key.voice_chat:key.keyboard.v\n"));
         assert_eq!(level_of(&options, None), Some(Level::Fast));
         assert!(!iris.exists());
+        assert_eq!(read_chosen(), Some(Level::Fast));
         // From then on they are of the player
         fs::write(options_file(), "renderDistance:20\n").unwrap();
         assert_eq!(to_start(&data, Computer::default()), None);
+        let shown = |data: &LauncherData| {
+            let quality = current(data, Computer::default());
+            (quality.level, quality.changed)
+        };
+        assert_eq!(shown(&data), (Some(Level::Fast), true));
+        // Another one chosen later in the game, which is then not told again what is saved here
+        fs::write(chosen_file(), "balanced\n").unwrap();
+        tell_game(&data);
+        assert_eq!(shown(&data), (Some(Level::Balanced), true));
+        assert_eq!(shown(&LauncherData::default()), (Some(Level::Balanced), true));
+        // Chosen with a version that did not tell the game
+        fs::remove_file(chosen_file()).unwrap();
+        assert_eq!(shown(&LauncherData::default()), (None, false));
+        tell_game(&LauncherData::default());
+        assert!(!chosen_file().exists());
+        tell_game(&data);
+        assert_eq!(read_chosen(), Some(Level::Fast));
 
         // A powerful one, with BSL already downloaded: the options of Iris that come with the modpack are kept
         clean();
@@ -333,6 +391,13 @@ mod tests {
         assert_eq!(level_of(&options, get_active_shader().as_deref()), Some(Level::High));
         assert_eq!(fs::read_to_string(&iris).unwrap(), "disableUpdateMessage=true\nenableShaders=true\nshaderPack=BSL_v10.1.10.zip\n");
         assert_eq!(to_start(&new, powerful), None);
+        // Turned off in the game, where Iris keeps the name of the pack: when it is chosen again, they are turned on
+        fs::write(&iris, "enableShaders=false\nshaderPack=BSL_v10.1.10.zip\n").unwrap();
+        assert_eq!(shown(&LauncherData { quality: Some(Level::High), ..Default::default() }), (Some(Level::High), true));
+        choose(&client, Level::High, &new).await.unwrap();
+        assert_eq!(fs::read_to_string(&iris).unwrap(), "enableShaders=true\nshaderPack=BSL_v10.1.10.zip\n");
+        assert_eq!(shown(&new), (Some(Level::High), false));
+        assert_eq!(read_chosen(), Some(Level::High));
         clean();
     }
 

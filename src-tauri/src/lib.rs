@@ -703,6 +703,7 @@ async fn prepare_game(app: AppHandle, state: &AppState, force_modpack_repair: bo
             let _ = save_state(&data);
         }
     }
+    quality::tell_game(&data_copy);
 
     // 3. Ensure Java 25 JRE
     let app_java = app.clone();
