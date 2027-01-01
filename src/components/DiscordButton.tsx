@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { CopyAddress } from './ui';
 
-const ADDRESS = 'https://discord.gg/calvos';
+const ADDRESS = 'https://calvos.gg/invite/p2eg-x';
 
 /** Abre el Discord en el navegador y, si no se puede, ofrece la dirección para copiarla. */
 function useDiscord() {
