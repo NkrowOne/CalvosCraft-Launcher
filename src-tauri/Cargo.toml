@@ -1,6 +1,6 @@
 [package]
 name = "calvoscraft-launcher"
-version = "1.6.0"
+version = "1.7.0"
 description = "Launcher oficial de CalvosCraft (calvos.gg)"
 authors = ["Calvos Inc."]
 edition = "2021"

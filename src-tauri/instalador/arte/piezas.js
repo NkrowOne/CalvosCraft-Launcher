@@ -1,0 +1,7 @@
+const {chromium}=require('playwright'),fs=require('fs');(async()=>{const b=await chromium.launch();for(const e of (process.argv[2]||'1,1.25,1.5').split(',').map(Number)){
+const p=await b.newPage({viewport:{width:960,height:600},deviceScaleFactor:e});await p.goto('file:///tmp/isla/piezas.html');await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(500);
+const Z=await p.evaluate(()=>window.Z);fs.mkdirSync('/tmp/isla/p/'+e*100,{recursive:true});
+for(const n in Z){if(/^(pista|cubo)[1-9]/.test(n))continue;const [x,y,width,height]=Z[n];await p.evaluate(n=>document.querySelectorAll('.p').forEach(q=>q.style.visibility=q.id==n?'visible':'hidden'),n);await p.screenshot({path:`/tmp/isla/p/${e*100}/${n}.png`,clip:{x,y,width,height},omitBackground:true})}
+fs.writeFileSync('/tmp/isla/p/z.json',JSON.stringify(Z));
+if(e==1.5){await p.evaluate(()=>document.body.style.background='url(file:///tmp/isla/vc.png) 0 0/960px 600px');for(const[f,l]of[['i','titulo min cerrar logo t-inicio instalar acceso-1 carpeta cambiar calvos web-calvos web-craft-h'],['p','titulo min logo t-progreso d5 dp calvos web-calvos web-craft '+[...Array(19).keys()].map(i=>'pista'+i+(i<11?' cubo'+i:'')).join(' ')+''],['f','titulo min cerrar logo t-final abrir salir calvos web-calvos web-craft']]){await p.evaluate(l=>document.querySelectorAll('.p').forEach(q=>q.style.visibility=l.split(' ').includes(q.id)?'visible':'hidden'),l);await p.screenshot({path:`/tmp/isla/m-${f}.png`})}}
+}await b.close()})()

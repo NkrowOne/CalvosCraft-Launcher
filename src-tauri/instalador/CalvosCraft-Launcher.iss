@@ -1,5 +1,6 @@
-﻿; Instalador de Windows con Inno Setup 6.7. De momento es una prueba: el que se publica es el de Tauri (NSIS).
-; Uso: iscc /DVersion=1.6.0 /DPrograma=C:\ruta\calvoscraft-launcher.exe CalvosCraft-Launcher.iss
+﻿; Instalador de Windows con Inno Setup 6.7. Lo compila release.yml.
+; Los dibujos de «imagenes» salen de «arte», copiada en /tmp/isla: f.js, piezas.js, escenas.py y monta2.py, en ese orden.
+; Uso: iscc /DVersion=1.7.0 /DPrograma=C:\ruta\calvoscraft-launcher.exe CalvosCraft-Launcher.iss
 
 #define Nombre "CalvosCraft Launcher"
 #define Archivo "calvoscraft-launcher.exe"

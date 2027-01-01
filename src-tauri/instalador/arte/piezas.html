@@ -1,0 +1,59 @@
+<!doctype html><meta charset=utf-8><style>
+@font-face{font-family:B;src:url(file:///home/user/CalvosCraft-Launcher/public/fonts/bricolage.woff2);font-weight:200 800}
+@font-face{font-family:M;src:url(file:///home/user/CalvosCraft-Launcher/public/fonts/manrope.woff2);font-weight:200 800}
+*{box-sizing:border-box;margin:0}body{width:960px;height:600px;position:relative;font-family:M;color:#f1f5fd;overflow:hidden}
+.p{position:absolute}
+h1{font:800 38px/42px B;letter-spacing:-.4px;color:#fff;text-shadow:0 1px 0 #cfdcf5,0 2px 0 #9fb4dc,0 3px 0 #5c78ac,0 4px 0 #30497c,0 7px 11px rgba(0,0,0,.55)}
+p{font:600 15.5px/24px M;color:#cbd8f0;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.bot{font:800 30px/1 B;letter-spacing:1.2px;display:flex;align-items:center;justify-content:center;gap:14px}
+.cara{position:absolute;left:8px;right:8px;top:6px;height:68px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:16px}
+.v .cara{background:linear-gradient(180deg,#8be06a 0,#56b53a 9%,#3f9a27 52%,#348620 100%);box-shadow:inset 0 2px 0 #c9f7b4,inset 0 -2px 0 #2a7018,inset 2px 0 0 rgba(200,255,180,.35),inset -2px 0 0 rgba(0,40,0,.25),0 2px 0 #245f14,0 4px 0 #215813,0 6px 0 #1e5111,0 8px 0 #1a470e,0 10px 0 #163d0b,0 12px 0 #123308,0 13px 0 #0b2205,0 18px 9px rgba(0,0,0,.5)}
+.v.h .cara{background:linear-gradient(180deg,#a5f084 0,#69cb4a 9%,#4db032 52%,#3f9a27 100%)}
+.v.x .cara,.o.x .cara{top:14px}
+.v.x .cara{box-shadow:inset 0 2px 0 #c9f7b4,inset 0 -2px 0 #2a7018,0 2px 0 #163d0b,0 4px 0 #123308,0 5px 0 #0b2205,0 9px 10px rgba(0,0,0,.5)}
+.v .txt{color:#fff;text-shadow:0 1px 0 #d8f3cd,0 2px 0 #9ed488,0 3px 0 #2b6b1a,0 4px 0 #225814,0 6px 6px rgba(0,30,0,.5)}
+.o .cara{background:linear-gradient(180deg,#fff0b0 0,#ffd75e 9%,#ffc42a 52%,#f5ab14 100%);box-shadow:inset 0 2px 0 #fff8dc,inset 0 -2px 0 #c67f08,inset 2px 0 0 rgba(255,255,220,.45),inset -2px 0 0 rgba(120,60,0,.22),0 2px 0 #bd7808,0 4px 0 #ae6d07,0 6px 0 #9f6206,0 8px 0 #8d5605,0 10px 0 #794904,0 12px 0 #653c03,0 13px 0 #3d2402,0 18px 9px rgba(0,0,0,.5)}
+.o.h .cara{background:linear-gradient(180deg,#fff8d6 0,#ffe48a 9%,#ffd24e 52%,#ffbd2c 100%)}
+.o.x .cara{box-shadow:inset 0 2px 0 #fff8dc,inset 0 -2px 0 #c67f08,0 2px 0 #794904,0 4px 0 #653c03,0 5px 0 #3d2402,0 9px 10px rgba(0,0,0,.5)}
+.o .txt{color:#3a2202;text-shadow:0 1px 0 #ffe9a6,0 2px 0 #ffe9a6}
+.menor .cara{left:2px;right:2px;top:2px;height:26px;border-radius:7px;font:800 13px/1 M;background:linear-gradient(180deg,#5c93e6,#2c62b8 12%,#1f4d99);box-shadow:inset 0 1px 0 #a9cdff,0 2px 0 #143768,0 4px 0 #0d2549,0 5px 3px rgba(0,0,0,.4);color:#fff}
+.menor.h .cara{background:linear-gradient(180deg,#7fb0f7,#3b76d2 12%,#2b60b5)}
+.linea{display:flex;align-items:center;gap:12px;font:700 14.5px/1 M;color:#e6eefc;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.tit{font:800 13px/1 M;letter-spacing:.6px;display:flex;align-items:center;gap:10px}
+.tit b{color:#ffc933}
+.ven{display:flex;align-items:center;justify-content:center}
+.ven.h{background:rgba(255,255,255,.14)}.ven.r{background:#d63c4b}
+.dig{font:800 60px/64px B;text-align:center;color:#ffd257;text-shadow:0 1px 0 #ffeeb0,0 2px 0 #e79f12,0 3px 0 #c98509,0 4px 0 #a96d06,0 5px 0 #875504,0 6px 0 #5e3a02,0 8px 4px rgba(0,0,0,.35)}
+.web{border-radius:9px;padding:6px 10px 0}.web.h{background:rgba(120,165,255,.16);box-shadow:inset 0 0 0 1px rgba(150,185,255,.28)}
+.rot{font:700 11px/14px M;color:#9fb6e2;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.6)}.dir{font:800 14.500px/19px M;color:#fff;display:flex;align-items:center;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.7)}.web.h .dir{color:#ffd257}
+</style><body><script>
+const cubo=(f,t,s,b,n=20,d=6)=>{const w=n-d;return `<svg width="${n}" height="${n}" viewBox="0 0 ${n} ${n}" style="display:block"><path d="M0 ${d}L${d} 0H${n}V${w}L${w} ${n}H0Z" fill="${b}"/><path d="M.6 ${d}L${d+.3} .6H${n-.6}L${w} ${d}Z" fill="${t}"/><path d="M${w} ${d}L${n-.6} .6V${w}L${w} ${n-.6}Z" fill="${s}"/><path d="M.6 ${d}H${w}V${n-.6}H.6Z" fill="${f}"/><path d="M.6 ${d}H${w}V${d+1.4}H2V${n-.6}H.6Z" fill="#fff" opacity=".38"/></svg>`}
+const oro=['#ffc22e','#ffe588','#d98d0c','#8a5604'], gris=['#1b3463','#2a4a86','#122650','#0a1834'];
+const barra=c=>`<div style="display:flex;gap:0;padding:4px">${Array(19).fill(cubo(...c,22,6)).map(x=>`<span style="width:18px;height:22px;flex:none">${x}</span>`).join('')}</div>`;
+const marca=on=>cubo(...(on?oro:gris),28,7).replace('</svg>',on?'<path d="M5 17.5l4.6 4.6L17 13" fill="none" stroke="#3a2202" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>':'</svg>');
+const play='<svg width=24 height=30 viewBox="0 0 24 30"><path d="M2 6l20 12L2 30z" fill="#225814"/><path d="M2 3l20 12L2 27z" fill="#fff"/></svg>', baja='<svg width=28 height=34 viewBox="0 0 28 34"><g fill="#225814" transform="translate(0 4)"><path d="M10 1h8v11h7L14 23 3 12h7zM1 25h26v5H1z"/></g><g fill="#fff"><path d="M10 1h8v11h7L14 23 3 12h7zM1 25h26v5H1z"/></g></svg>';
+const abre=play.replace('#225814','#ffe9a6').replace('#fff','#3a2202');
+const bot=(k,e,i,t)=>`<div class="bot ${k} ${e}" style="position:absolute;inset:0"><div class=cara>${i}<span class=txt>${t}</span></div></div>`;
+const x='<svg width=12 height=12 viewBox="0 0 12 12"><path d="M1 1l10 10M11 1L1 11" stroke="#e8effc" stroke-width="1.6"/></svg>', m='<svg width=12 height=12 viewBox="0 0 12 12"><path d="M1 6.5h10" stroke="#e8effc" stroke-width="1.6"/></svg>';
+const Z={};const P=(n,X,Y,W,H,h,c='',s='')=>{Z[n]=[X,Y,W,H];document.body.insertAdjacentHTML('beforeend',`<div class="p ${c}" id="${n}" style="left:${X}px;top:${Y}px;width:${W}px;height:${H}px;${s}">${h}</div>`)};
+P('titulo',12,0,300,36,'<img src="file:///home/user/CalvosCraft-Launcher/public/img/app-icon-64.png" width=22 height=22><span>CALVOSCRAFT <b>LAUNCHER</b></span>','tit','padding-left:4px');
+P('min',868,0,44,36,m,'ven');P('min-h',868,0,44,36,m,'ven h');P('cerrar',912,0,48,36,x,'ven');P('cerrar-h',912,0,48,36,x,'ven r');
+P('logo',20,36,360,156,'<img src="file:///home/user/CalvosCraft-Launcher/public/img/calvoscraft-logo.png" width=336 style="margin:2px 12px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.5))">');
+P('t-inicio',24,192,404,116,'<h1 style="font-size:33px;line-height:38px">Te damos la bienvenida</h1><p style="margin-top:12px">El juego y los mods se descargarán la primera vez que pulses «Jugar» en el launcher.</p>','','padding:2px 16px');
+for(const[e,s]of[['',''],['-h','h'],['-x','x']]){P('instalar'+e,32,316,344,108,bot('v',s,baja,'INSTALAR'));P('abrir'+e,32,316,344,108,bot('o',s,abre,'ABRIR'));}
+for(const on of[0,1])P('acceso-'+on,40,440,336,36,marca(on)+'Acceso directo en el escritorio','linea');
+P('carpeta',40,484,252,32,'<svg width=16 height=14 viewBox="0 0 16 14" style="margin-left:11px"><path d="M0 2q0-1.5 1.5-1.5H6L7.6 2.4h6.9Q16 2.4 16 4v7.8q0 1.5-1.5 1.5h-13Q0 13.300 0 11.800z" fill="#ffc933"/></svg>','linea','background:#0c1b3b;border-radius:8px;box-shadow:inset 0 2px 0 #050d20,inset 0 -1px 0 #28457c,inset 1px 0 0 #0a1630,inset -1px 0 0 #0a1630');
+P('cambiar',300,484,84,40,'<div class=cara>Cambiar</div>','menor');P('cambiar-h',300,484,84,40,'<div class=cara>Cambiar</div>','menor h');
+P('t-progreso',24,192,404,116,'<h1>Instalando</h1><p style="margin-top:12px">Tardará menos de un minuto.</p>','','padding:2px 16px');
+for(let i=0;i<19;i++)P('pista'+i,32+18*i,408,32,32,cubo(...gris,22,6),'','padding:5px');
+for(let i=0;i<19;i++)P('cubo'+i,32+18*i,408,32,32,cubo(...oro,22,6),'','padding:5px;filter:drop-shadow(0 0 4px rgba(255,180,40,.35))');
+for(let d=0;d<=9;d++)P('d'+d,40,320,40,84,d,'dig');P('dp',160,320,60,84,'%','dig');
+P('t-final',24,192,404,116,'<h1>Todo listo</h1><p style="margin-top:12px">CalvosCraft Launcher ya está instalado.<br>¡Nos vemos en la Ciudad!</p>','','padding:2px 16px');
+P('salir',152,444,104,32,'Cerrar','linea','justify-content:center;color:#b7c6e2');P('salir-h',152,444,104,32,'Cerrar','linea','justify-content:center;color:#fff;background:rgba(255,255,255,.12);border-radius:8px');
+P('calvos',36,538,52,53,'<img src="file:///tmp/isla/calvos.png" width=52 height=53>');
+const flecha=c=>`<svg width=9 height=9 viewBox="0 0 9 9" style="margin-left:6px"><path d="M1 8L8 1M2.500 1H8v5.500" fill="none" stroke="${c}" stroke-width="1.5"/></svg>`;
+const disc=c=>`<svg width=15 height=15 viewBox="0 0 24 24" style="margin-right:6px;flex:none"><path fill="${c}" d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg>`;
+for(const[n,X,W,r,u]of[['calvos',98,126,'Únete al Discord','calvos.gg'],['craft',230,194,'Servidor CalvosCraft','minecraft.calvos.gg']])for(const h of['','-h'])
+P('web-'+n+h,X,542,W,44,`<div class=rot>${r}</div><div class=dir>${n=='calvos'?disc(h?'#ffd257':'#8ea1ff'):''}${u}${flecha(h?'#ffd257':'#9fb6e2')}</div>`,'web '+(h&&'h'));
+window.Z=Z;
+</script>

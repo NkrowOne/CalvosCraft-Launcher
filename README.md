@@ -18,7 +18,7 @@ Launcher oficial de escritorio para **CalvosCraft** (`minecraft.calvos.gg`), con
 - **Si el juego falla**: causa probable, cómo resolverlo e informe para pedir ayuda.
 - **Calidad gráfica**: tres niveles en Ajustes, sin tener que cambiar las opciones una a una. «Alta calidad» descarga y activa los shaders BSL. La primera vez, el launcher elige la recomendada para el ordenador: «Rendimiento» en los modestos y «Alta calidad» en los potentes.
 - **Extras**: shaders, texturas y mods de Modrinth, o desde un archivo. Los mods se instalan junto con los que necesitan. Cada uno se puede activar o desactivar sin eliminarlo.
-- **Amigos**: una lista propia, guardada en el ordenador, que muestra quién está en el servidor, y los jugadores con los que has coincidido a menos de 4 chunks.
+- **Amigos**: los mismos que en el servidor, con solicitudes que se envían y se aceptan también desde aquí, y los jugadores con los que has coincidido a menos de 4 chunks.
 - **Durante la partida**: el launcher se cierra cuando aparece el juego y vuelve al salir. En Ajustes se puede indicar que no vuelva; entonces no queda nada abierto.
 - **Discord**: acceso directo desde el menú lateral.
 - **Portada animada**: cuatro vistas de la ciudad por capas, cada una de día y de noche, con haces de luz, nubes, partículas y grano. Es de día de 7:00 a 19:30 en horario de invierno y de 7:00 a 21:00 en el de verano, según el reloj del ordenador (`src/lib/daytime.ts`). Se detiene en segundo plano y mientras se juega, respeta la opción de reducir movimiento del sistema y se puede desactivar en Ajustes. Las imágenes se generan con `web/portada/crear_launcher.py`, del repositorio Calvoscraft.
@@ -32,7 +32,7 @@ Abre **PowerShell** y ejecuta:
 irm https://raw.githubusercontent.com/NkrowOne/CalvosCraft-Launcher/main/installer/Instalar-CalvosCraft-Launcher.ps1 | iex
 ```
 
-También tienes el instalador `.exe` (NSIS por usuario), portable `.zip`, `.dmg` para macOS y `.AppImage` / `.deb` para Linux en [Releases](https://github.com/NkrowOne/CalvosCraft-Launcher/releases).
+También tienes el instalador `.exe` (en `src-tauri/instalador`, con Inno Setup, sin permisos de administrador), portable `.zip`, `.dmg` para macOS y `.AppImage` / `.deb` para Linux en [Releases](https://github.com/NkrowOne/CalvosCraft-Launcher/releases).
 
 ## Actualizaciones
 
