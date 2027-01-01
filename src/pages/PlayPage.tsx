@@ -24,6 +24,9 @@ interface Props {
   onAddFriend: (name: string) => Promise<void>;
   onRemoveFriend: (name: string) => Promise<void>;
   modpack: ModpackStatus | null;
+  /** De 0 a 1, mientras se actualizan los mods sin haber pulsado «Jugar» */
+  modsProgress: number | null;
+  modsUpdated: boolean;
   /** Se está preparando o abriendo el juego: la apertura cubre la portada */
   covered: boolean;
   gameRunning: boolean;
@@ -124,6 +127,8 @@ export function PlayPage({
   onAddFriend,
   onRemoveFriend,
   modpack,
+  modsProgress,
+  modsUpdated,
   covered,
   gameRunning,
   animated,
@@ -172,9 +177,12 @@ export function PlayPage({
   else if (account.issue === 'no_account') status = 'No hay ninguna cuenta con tu nombre en el servidor.';
   else if (account.issue === 'name_taken') status = 'Tu nombre ya tiene una cuenta en el servidor.';
   else if (account.issue === 'wrong_password') status = 'El servidor no ha aceptado tu contraseña.';
+  else if (modsProgress !== null) status = 'Actualizando los mods…';
   else if (account.kind === 'calvoscraft' && !account.has_password) status = 'La contraseña se solicitará al pulsar «Jugar».';
   else if (firstTime) status = 'La primera instalación tarda unos minutos.';
   else if (modpack?.update_available) status = 'Actualización disponible. Se instalará al pulsar «Jugar».';
+  else if (modsUpdated) status = 'Mods actualizados. Listo para jugar.';
+  const updatingMods = status === 'Actualizando los mods…';
 
   return (
     <div className="portada relative h-full overflow-hidden">
@@ -282,7 +290,17 @@ export function PlayPage({
               >
                 {account ? `Hola, ${account.username}` : 'Te damos la bienvenida'}
               </h1>
-              <p className="mt-1 mb-5 text-base text-claro">{status}</p>
+              <p className="mt-1 mb-5 text-base text-claro flex items-center gap-3" role="status">
+                {status}
+                {updatingMods && (
+                  <>
+                    <span className="w-40 h-2.5 rounded-full bg-noche border border-linea overflow-hidden shrink-0">
+                      <span className="block h-full bg-oro transition-[width]" style={{ width: `${Math.round(modsProgress! * 100)}%` }} />
+                    </span>
+                    <span className="tabular-nums">{Math.round(modsProgress! * 100)} %</span>
+                  </>
+                )}
+              </p>
 
               {account ? (
                 <div className="flex items-center gap-4">

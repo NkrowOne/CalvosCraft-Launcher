@@ -168,7 +168,10 @@ where
     on_progress("Descargando CalvosCraft…", 0.08);
     let package = data_dir().join("CalvosCraft.mrpack");
     let hash = manifest.mrpack_sha512.clone().map(Hash::Sha512);
-    download(client, &manifest.mrpack_url, &package, hash.as_ref(), &|_| {}).await?;
+    download(client, &manifest.mrpack_url, &package, hash.as_ref(), &|done| {
+        on_progress("Descargando CalvosCraft…", 0.08 + done * 0.52) // Our mod is most of what each update brings
+    })
+    .await?;
     let mrpack_bytes = fs::read(&package).map_err(|e| format!("No se ha podido leer el modpack: {e}"))?;
     let _ = fs::remove_file(&package);
     let computed_sha = hex::encode(Sha512::digest(&mrpack_bytes));
@@ -200,7 +203,7 @@ where
     let mut new_managed: Vec<String> = Vec::new();
 
     // 1. Extract overrides/ (includes calvoscraft-*.jar and configureddefaults/)
-    on_progress("Instalando la configuración…", 0.15);
+    on_progress("Instalando la configuración…", 0.60);
     for i in 0..archive.len() {
         let mut entry = archive.by_index(i).map_err(|e| e.to_string())?;
         let name = entry.name().to_string();
@@ -231,7 +234,7 @@ where
     }
     let total = mods.len();
     download_all(client, mods, 8, &|done| {
-        on_progress(&format!("Descargando mods ({done}/{total})…"), 0.20 + (done as f32 / total as f32) * 0.75)
+        on_progress(&format!("Descargando mods ({done}/{total})…"), 0.65 + (done as f32 / total as f32) * 0.30)
     })
     .await?;
 
@@ -279,5 +282,27 @@ mod tests {
         }
         assert!(mods_present(&root, &state));
         fs::remove_dir_all(root).unwrap();
+    }
+
+    /// As when the game closes: the previous mods stay until the new ones are complete, and what the player added is not touched.
+    #[tokio::test]
+    #[ignore = "needs the internet"]
+    async fn an_update_keeps_what_belongs_to_the_player() {
+        let client = crate::net::client();
+        let root = game_dir();
+        for name in ["mods/mio.jar", "mods/viejo.jar", "options.txt"] {
+            write_atomic(&root.join(name), b"x", false).unwrap();
+        }
+        let mut state = LauncherData {
+            installed_modpack_version: Some("0".into()),
+            managed_modpack_files: vec!["mods/viejo.jar".into()],
+            ..Default::default()
+        };
+        assert!(check_modpack_status(&client, &state).await.update_available);
+        sync_modpack(&client, &mut state, false, |_, _| {}).await.unwrap();
+        assert!(!check_modpack_status(&client, &state).await.update_available);
+        assert!(mods_present(&root, &state));
+        assert!(root.join("mods/mio.jar").exists() && !root.join("mods/viejo.jar").exists());
+        assert_eq!(fs::read(root.join("options.txt")).unwrap(), b"x");
     }
 }

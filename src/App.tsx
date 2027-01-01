@@ -53,6 +53,27 @@ export default function App() {
   });
   const [settings, setSettings] = useState<LauncherSettings | null>(null);
   const [modpack, setModpack] = useState<ModpackStatus | null>(null);
+  const [modsProgress, setModsProgress] = useState<number | null>(null); // De 0 a 1, mientras se instalan solos
+  const [modsUpdated, setModsUpdated] = useState(false);
+  const checkingMods = useRef(false);
+
+  /** Al abrir el launcher, al salir del juego y cada cierto tiempo. La primera instalación espera a «Jugar». */
+  const checkMods = async () => {
+    if (checkingMods.current) return;
+    checkingMods.current = true;
+    try {
+      const status = await api.checkModpack();
+      setModpack(status);
+      if (!status.update_available || !status.installed_version) return;
+      setModpack(await api.updateModpack());
+      setModsUpdated(true);
+    } catch {
+      // Se instalarán al pulsar «Jugar», que sí explica los fallos
+    } finally {
+      setModsProgress(null);
+      checkingMods.current = false;
+    }
+  };
 
   const [launcherUpdate, setLauncherUpdate] = useState<LauncherUpdateInfo | null>(null);
   const [updateProgress, setUpdateProgress] = useState<UpdaterProgress | null>(null);
@@ -126,7 +147,7 @@ export default function App() {
         launcherMusic.configure(s.music_enabled, s.music_volume);
       })
       .catch(() => {});
-    api.checkModpack().then(setModpack).catch(() => {});
+    checkMods();
     loaded([gotAccounts, gotSettings])
       .then(api.pageReady)
       .then(drawn)
@@ -150,8 +171,8 @@ export default function App() {
         .catch(() => {});
     refreshPing();
     const timer = window.setInterval(refreshPing, 30_000);
-    // Si se publica una versión del modpack con el launcher abierto, la portada también lo dice
-    const modpackTimer = window.setInterval(() => api.checkModpack().then(setModpack).catch(() => {}), 10 * 60_000);
+    // Por si se publica una versión del modpack con el launcher abierto
+    const modpackTimer = window.setInterval(checkMods, 10 * 60_000);
     const stopTimers = () => {
       window.clearInterval(timer);
       window.clearInterval(modpackTimer);
@@ -168,6 +189,11 @@ export default function App() {
         setOpening(true);
       }
       if (ev.payload.stage === 'ready') markPlayed();
+    });
+    const unlistenMods = listen<LaunchProgress>('modpack-progress', ({ payload }) => {
+      setModsProgress(payload.percent);
+      // Si ya se ha pulsado «Jugar», la apertura espera a que terminen y enseña su avance
+      if (preparing.current) setProgress((prev) => ({ ...payload, percent: Math.max(prev?.percent ?? 0, payload.percent * 0.3) }));
     });
     const unlistenUpdate = listen<UpdaterProgress>('launcher-update-progress', (ev) => {
       if (ev.payload.version === updateVersion.current) setUpdateProgress(ev.payload);
@@ -187,6 +213,7 @@ export default function App() {
       setOpening(false);
       setLaunching(false);
       showEnd(ev.payload);
+      checkMods();
     });
     // Después de escuchar el cierre: si ocurre entre medias, no se pierde
     unlistenExit
@@ -201,6 +228,7 @@ export default function App() {
     return () => {
       stopTimers();
       unlistenProgress.then((fn) => fn());
+      unlistenMods.then((fn) => fn());
       unlistenUpdate.then((fn) => fn());
       unlistenAccounts.then((fn) => fn());
       unlistenHosts.then((fn) => fn());
@@ -360,7 +388,7 @@ export default function App() {
                   ? 'Hay novedades listas. Se aplicarán la próxima vez que abras el launcher.'
                   : 'Actualización del launcher disponible.'}
               </span>
-              <button onClick={handleApplyLauncherUpdate} disabled={launching || gameRunning} className="boton oro menor">
+              <button onClick={handleApplyLauncherUpdate} disabled={launching || gameRunning || modsProgress !== null} className="boton oro menor">
                 {launcherUpdate.inside ? 'Aplicar ahora' : 'Instalar y reiniciar'}
               </button>
             </>
@@ -398,6 +426,8 @@ export default function App() {
               onAddFriend={async (name) => setFriends(await api.addFriend(name))}
               onRemoveFriend={async (name) => setFriends(await api.removeFriend(name))}
               modpack={modpack}
+              modsProgress={modsProgress}
+              modsUpdated={modsUpdated}
               covered={covered}
               gameRunning={gameRunning}
               animated={settings?.animated_background ?? true}

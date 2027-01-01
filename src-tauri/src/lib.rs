@@ -58,6 +58,8 @@ pub struct AppState {
     pub cancel: tokio::sync::Notify,
     /// Why, until the next time it is opened
     pub crash: Mutex<Option<crash::Crash>>,
+    /// The mods are installed once at a time: «Jugar» waits for the update that began by itself
+    pub mods: tokio::sync::Mutex<()>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -503,6 +505,34 @@ async fn check_modpack(state: State<'_, AppState>) -> Result<ModpackStatusDto, S
     Ok(modpack::check_modpack_status(&state.http, &snapshot).await)
 }
 
+/// When the game closes or the launcher opens: what is new is installed without waiting for «Jugar».
+#[tauri::command]
+async fn update_modpack(app: AppHandle, state: State<'_, AppState>) -> Result<ModpackStatusDto, String> {
+    if state.playing.load(Ordering::SeqCst) {
+        return Err("El juego está abierto.".into()); // Windows does not let change a mod that is in use
+    }
+    sync_mods(&state, false, move |message, percent| {
+        let _ = app.emit("modpack-progress", LaunchProgress { stage: "modpack".into(), message: message.into(), percent });
+    })
+    .await?;
+    check_modpack(state).await
+}
+
+/// Reads what is installed when its turn comes: what another one has just installed is not installed again.
+async fn sync_mods<F: Fn(&str, f32) + Sync>(state: &AppState, force: bool, on_progress: F) -> Result<(String, String), String> {
+    let _turn = state.mods.lock().await;
+    let mut installed = state.data.lock().unwrap().clone();
+    let versions = modpack::sync_modpack(&state.http, &mut installed, force, on_progress).await?;
+    let mut data = state.data.lock().unwrap();
+    data.installed_modpack_version = installed.installed_modpack_version;
+    data.installed_modpack_sha512 = installed.installed_modpack_sha512;
+    data.installed_minecraft = installed.installed_minecraft;
+    data.installed_fabric = installed.installed_fabric;
+    data.managed_modpack_files = installed.managed_modpack_files;
+    let _ = save_state(&data);
+    Ok(versions)
+}
+
 #[tauri::command]
 fn list_addons(state: State<'_, AppState>, kind: String) -> Result<Vec<InstalledAddon>, String> {
     let data = state.data.lock().unwrap();
@@ -601,7 +631,7 @@ fn cancel_launch(state: State<'_, AppState>) {
 async fn prepare_game(app: AppHandle, state: &AppState, force_modpack_repair: bool) -> Result<u32, String> {
     let lock = GameLock::take(&state.playing)?;
     *state.crash.lock().unwrap() = None;
-    let (mut account, settings, mut data_copy) = {
+    let (mut account, settings) = {
         let data = state.data.lock().unwrap();
         let active_id = data
             .active_account_id
@@ -613,7 +643,7 @@ async fn prepare_game(app: AppHandle, state: &AppState, force_modpack_repair: bo
             .find(|a| a.id == active_id)
             .cloned()
             .ok_or_else(|| "La cuenta no existe.".to_string())?;
-        (acc, data.settings.clone(), data.clone())
+        (acc, data.settings.clone())
     };
 
     // 0. With the servers diverted neither the session nor the game work
@@ -643,33 +673,18 @@ async fn prepare_game(app: AppHandle, state: &AppState, force_modpack_repair: bo
 
     // 2. Auto-update / verify Modpack
     let app_mp = app.clone();
-    let (mc_ver, fabric_ver) = modpack::sync_modpack(
-        &state.http,
-        &mut data_copy,
-        force_modpack_repair,
-        move |msg, pct| {
-            let _ = app_mp.emit(
-                "launch-progress",
-                LaunchProgress {
-                    stage: "modpack".into(),
-                    message: msg.to_string(),
-                    percent: pct * 0.30,
-                },
-            );
-        },
-    )
+    let (mc_ver, fabric_ver) = sync_mods(state, force_modpack_repair, move |msg, pct| {
+        let _ = app_mp.emit(
+            "launch-progress",
+            LaunchProgress {
+                stage: "modpack".into(),
+                message: msg.to_string(),
+                percent: pct * 0.30,
+            },
+        );
+    })
     .await?;
-
-    {
-        let mut data = state.data.lock().unwrap();
-        data.installed_modpack_version = data_copy.installed_modpack_version;
-        data.installed_modpack_sha512 = data_copy.installed_modpack_sha512;
-        data.installed_minecraft = data_copy.installed_minecraft;
-        data.installed_fabric = data_copy.installed_fabric;
-        data.managed_modpack_files = data_copy.managed_modpack_files;
-        let _ = save_state(&data);
-        data_copy = data.clone();
-    }
+    let data_copy = state.data.lock().unwrap().clone();
 
     // The first time, the graphics that suit the computer. If they cannot be set, the game starts with its usual options
     if let Some(level) = quality::to_start(&data_copy, this_computer(&app)) {
@@ -932,6 +947,7 @@ pub fn run() {
             crashed: AtomicBool::new(false),
             cancel: tokio::sync::Notify::new(),
             crash: Mutex::new(None),
+            mods: tokio::sync::Mutex::new(()),
         })
         .setup(move |app| {
             window::prepare(app.handle(), updating);
@@ -969,6 +985,7 @@ pub fn run() {
             get_settings,
             save_settings,
             check_modpack,
+            update_modpack,
             list_addons,
             get_installed_projects,
             import_addon,
