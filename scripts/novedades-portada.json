@@ -2,7 +2,6 @@
   "actualizaciones": {
     "amigos-fiestas-carreras": {
       "version": "2.3",
-      "announce": false,
       "title": "Carnaval y carreras",
       "text": "Corre contra el reloj por las azoteas, vive el Carnaval en la plaza y trae a un amigo: ganáis un premio los dos.",
       "image": "carnaval-plaza.webp",
@@ -25,6 +24,62 @@
         "Vecinos con más vida": "vecinos.webp",
         "Lista de jugadores": "lista-jugadores.webp",
         "Inventario": "ventanas-nuevas.webp"
+      },
+      "discord": {
+        "blocks": [
+          "# Por los tejados y sin seguro\nHemos renovado los edificios del centro y lo primero que se nos ha ocurrido es correr por encima. Los vecinos aún no lo saben.",
+          {
+            "files": [
+              "tejados.webp"
+            ],
+            "alt": "Un jugador sale disparado de un aro con alas entre las azoteas del centro"
+          },
+          "## ⏱️ Contrarreloj: `/contrarreloj`\nCruza las azoteas o baja el río en barca, de aro en aro. Los que llevan alas te lanzan hasta el tejado siguiente y, si apuntas bien, a lo alto de la Torre Calva. En cada recorrido ganas **50 monedas** con el bronce, **100** con la plata y **200** con el oro. También hay récord del servidor, por si te quedan amigos.",
+          "---",
+          "## 🥫 Trae a un amigo: `/amigos invitar`\nInvita a alguien que no conozca el servidor. Cuando juegue tres horas, ganáis **500 monedas cada uno**, el título «Uña y carne» y dos teléfonos de lata unidos por un cordel. Tienen mejor cobertura que el tuyo.",
+          {
+            "files": [
+              "amigos.webp"
+            ],
+            "alt": "Dos jugadores hablan por sus teléfonos de lata, unidos por un cordel"
+          },
+          "## 🦊 Misiones con acción: `/misiones`\nLos vecinos ya no te piden solo recados. Atrapa a un zorro ladrón, torea a la cabra de Iker, vuela entre aros y reparte cartas con los perros detrás. Si fallas, repites a los cinco segundos. La dignidad tarda un poco más.",
+          {
+            "files": [
+              "misiones.webp"
+            ],
+            "alt": "Un zorro ladrón huye con el botín y un jugador corre detrás"
+          },
+          "---",
+          "## ⚔️ Tu espada es tuya: `/armeria`\nNadie más puede coger las armas que compras, ni siquiera de tu tumba. Si pierdes una, recupérala en «Mis armas» por la cuarta parte de su precio. Fausto también ha llenado el escaparate de `/arsenal`: **18 escudos** de verdad y **100 aspectos**, desde 700 monedas.",
+          {
+            "files": [
+              "armas.webp"
+            ],
+            "alt": "Los escudos de Fausto y una katana, en la Armería"
+          },
+          "## 🪙 Ahora se gana más\nVencer a un jefe de mazmorra da **450 monedas** a cada persona que ayude. Un mapa del tesoro, hasta **450**. Ganar en los Juegos del Calvo, **100**. Y si te eliminan el primero, te espera un asiento: los seis escenarios estrenan gradas para criticar a los que siguen vivos.",
+          "## 🎭 Carnaval, del 5 al 14 de febrero\nAlguien ha robado la sardina de Vito y el entierro ya tenía fecha. Ve preparando el disfraz.",
+          {
+            "files": [
+              "centro.webp",
+              "carnaval.webp"
+            ],
+            "alt": "El centro renovado y la plaza en Carnaval"
+          },
+          "### Y además\n🏙️ Sube a la Torre Calva en su ascensor de burbujas y báñate en la azotea del Spa: te devuelve la vida.\n🪓 El Alcaide, la Saetera y el Verdugo estrenan figura y movimientos. Fíjate en cómo se preparan y sabrás por dónde viene el golpe.\n💬 Nombra a Ivy en el chat y habla con ella de lo que quieras, no solo del servidor.\n👋 Salta dos veces junto a un vecino y te imitará. Toca la trompeta a su lado y se tapará los oídos.\n🎷 La trompeta, el saxofón, el violín y el acordeón estrenan sonido. Los vecinos siguen sin agradecerlo.\n🎒 Cambia tu título y tu aura desde el inventario, con el launcher o el modpack.",
+          "---",
+          "## 🏰 El sábado, a las <t:1798923600:t>, asalto del Rey Creeper\nResistid las oleadas en la fortaleza y derrotadlo entre todos: **600 monedas para cada uno**. El equipo lo ponemos nosotros; el valor, no.",
+          "### ¿Por dónde empiezas?\nReacciona con tu plan: ⏱️ los tejados, 🥫 tu amigo, 🦊 el zorro o ⚔️ los escudos. Y con 🍿 si piensas ver cómo se caen los demás."
+        ],
+        "reactions": [
+          "⏱️",
+          "🥫",
+          "🦊",
+          "⚔️",
+          "🍿"
+        ],
+        "notification": "⏱️ CalvosCraft 2.3: corre por los tejados, tráete a un amigo por 500 monedas y atrapa a un zorro ladrón."
       }
     },
     "guardia-rumores-rango": {
