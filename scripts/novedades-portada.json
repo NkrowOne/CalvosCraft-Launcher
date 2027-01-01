@@ -2,6 +2,7 @@
   "actualizaciones": {
     "instrumentos-con-raton": {
       "version": "2.1",
+      "announce": "2027-01-01T10:00+01:00",
       "symbols": {
         "Instrumentos": "🎺",
         "Piano de cola": "🎹"
@@ -19,7 +20,7 @@
     "aspectos-armas": {
       "date": "2027-01-01",
       "version": "2.0",
-      "announce": "2027-01-01T10:00+01:00",
+      "announce": false,
       "symbols": {
         "Menos tirones": "⚡"
       },
