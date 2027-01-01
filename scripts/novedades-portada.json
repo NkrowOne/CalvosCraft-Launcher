@@ -3,14 +3,17 @@
     "instrumentos-con-raton": {
       "version": "2.1",
       "symbols": {
+        "Instrumentos": "🎺",
         "Piano de cola": "🎹"
       },
       "title": "Música en tus manos",
-      "text": "Toca trompetas, guitarras y tambores con el ratón y estrena el piano de cola que vende Lola.",
+      "text": "Toca canciones enteras con la trompeta, la guitarra eléctrica y el piano de cola, nuevo en la tienda de Lola.",
       "image": "tambor.webp",
       "images": {
         "Instrumentos": "instrumentos-raton.webp",
-        "Piano de cola": "piano-de-cola.webp"
+        "Canciones para tocar": "canciones.webp",
+        "Piano de cola": "piano-de-cola.webp",
+        "Casino": "carrera-flecha.webp"
       }
     },
     "aspectos-armas": {
