@@ -162,7 +162,7 @@ impl Default for LauncherSettings {
             auto_connect: true,
             reopen_after_game: true,
             java_path_override: None,
-            jvm_args: "-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20".to_string(),
+            jvm_args: "-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=40 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:G1NewSizePercent=15 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 -XX:MaxTenuringThreshold=2 -XX:-G1UseAdaptiveIHOP -XX:InitiatingHeapOccupancyPercent=55 -XX:ReservedCodeCacheSize=400M -XX:SweeperThreshold=50 -XX:MetaspaceSize=512M -XX:+PerfDisableSharedMem -XX:+IgnoreUnrecognizedVMOptions".to_string(),
             music_enabled: true,
             music_volume: 30,
             animated_background: true,
