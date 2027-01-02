@@ -424,6 +424,8 @@ export const api = {
         }),
   /** Instala lo nuevo sin esperar a «Jugar». Con el juego abierto o a punto de abrirse, da error */
   updateModpack: () => invoke<ModpackStatus>('update_modpack'),
+  /** Si el jugador ha cerrado el juego para actualizar y volver a entrar. Solo cuenta una vez */
+  takeReopen: () => (isTauri ? invoke<boolean>('take_reopen') : Promise.resolve(false)),
   listAddons: (kind: 'shader' | 'resourcepack' | 'mod') =>
     isTauri
       ? invoke<InstalledAddon[]>('list_addons', { kind })
