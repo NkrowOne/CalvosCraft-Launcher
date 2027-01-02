@@ -2,11 +2,13 @@
 // El título, el resumen y las imágenes se dejan antes en scripts/novedades-portada.json y public/img/novedades: hasta que
 // el servidor dice que lleva esa actualización, los launchers no la enseñan.
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 const ESTADO = process.env.ESTADO ?? 'https://minecraft.calvos.gg/api/estado';
 const MODPACK = process.env.MODPACK ?? 'https://minecraft.calvos.gg/api/launcher/manifest.json';
-const JUEGO = process.env.JUEGO ?? 'https://raw.githubusercontent.com/NkrowOne/Calvoscraft/main/mod/src/main/resources/calvoscraft/novedades.json';
 const PORTADA = new URL('./novedades-portada.json', import.meta.url);
 const VENTANA = new URL('../public/novedades.json', import.meta.url);
 
@@ -15,6 +17,23 @@ const get = async (url) => {
   const r = await fetch(url, { signal: AbortSignal.timeout(20_000) });
   if (!r.ok) throw new Error(`${url} ha respondido ${r.status}`);
   return r.json();
+};
+/** Los textos de F1, sacados del mod que va dentro del modpack publicado: no hace falta leer el repositorio del juego. */
+const newsInside = async ({ mrpack_url: url, mrpack_sha512: hash }) => {
+  const r = await fetch(url, { signal: AbortSignal.timeout(120_000) });
+  if (!r.ok) throw new Error(`${url} ha respondido ${r.status}`);
+  const pack = Buffer.from(await r.arrayBuffer());
+  if (createHash('sha512').update(pack).digest('hex') !== hash) throw new Error('el modpack descargado no es el que anuncia la web');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'modpack-'));
+  try {
+    const file = path.join(dir, 'modpack.mrpack');
+    fs.writeFileSync(file, pack);
+    execFileSync('unzip', ['-q', '-j', file, 'overrides/mods/calvoscraft-*.jar', '-d', dir]);
+    const mod = path.join(dir, fs.readdirSync(dir).find((f) => f.endsWith('.jar')));
+    return JSON.parse(execFileSync('unzip', ['-p', mod, 'calvoscraft/novedades.json'], { encoding: 'utf8', maxBuffer: 2 ** 24 }));
+  } finally {
+    fs.rmSync(dir, { recursive: true });
+  }
 };
 /** No es un fallo del flujo: se termina sin cambiar nada. */
 const stop = (why) => {
@@ -31,9 +50,9 @@ if (read(VENTANA)[0].id === id) stop(`La ventana ya enseña «${id}».`);
 const modpack = await get(MODPACK).catch((e) => stop(`La web no contesta (${e.message}).`));
 if (!modpack?.codigo || modpack.codigo !== server.version?.split('/')[0]) stop('La web todavía entrega el modpack anterior.');
 
-const game = await get(JUEGO).catch((e) => stop(`No se han podido leer las novedades del juego (${e.message}).`));
+const game = await newsInside(modpack).catch((e) => stop(`::warning::No se han podido leer las novedades del modpack (${e.message}).`));
 const newest = game?.actualizaciones?.[0]?.id;
-if (newest !== id) stop(`El servidor lleva «${id}», pero en main ya está «${newest}».`);
+if (newest !== id) stop(`El servidor lleva «${id}», pero el modpack publicado lleva «${newest}».`);
 const cover = read(PORTADA);
 const entry = cover.actualizaciones[id];
 if (!entry) stop(`::warning::Falta «${id}» en scripts/novedades-portada.json: la ventana de novedades sigue con la actualización anterior.`);
