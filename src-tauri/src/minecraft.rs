@@ -1,13 +1,15 @@
 use crate::auth::{clear_launch_session, launch_session_path, write_launch_session};
 use crate::AppState;
-use crate::config::{data_dir, game_dir, Account, AccountKind, LauncherSettings, SERVER_HOST, SERVER_PORT};
+use crate::config::{data_dir, game_dir, safe_join, Account, AccountKind, LauncherSettings, SERVER_HOST, SERVER_PORT};
 use crate::game::{self, GameLock, OpenGame};
-use crate::net::{download, download_all, download_if_needed, get_json, with_suffix, Hash, Item};
+use crate::net::{download, download_all, download_if_needed, get_json, with_suffix, write_atomic, Hash, Item};
+use crate::updater::REPO;
 use reqwest::Client;
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::fs;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::time::{Duration, Instant};
@@ -92,6 +94,50 @@ async fn published_sha1(client: &Client, url: &str, dest: &Path) -> Result<Optio
     }
 }
 
+/// Where a library of Fabric goes, and from where it is downloaded.
+fn fabric_library(lib: &Value) -> Option<(&str, String, String)> {
+    let name = lib["name"].as_str()?;
+    let rel = maven_coords_to_path(name)?;
+    let base = lib["url"].as_str().unwrap_or("https://maven.fabricmc.net/");
+    let url = format!("{}/{rel}", base.trim_end_matches('/'));
+    Some((name, rel, url))
+}
+
+fn has_fabric(mc_root: &Path, profile: &Path) -> bool {
+    let libraries = mc_root.join("libraries");
+    read_json(profile).is_some_and(|json| {
+        let mut libs = json["libraries"].as_array().into_iter().flatten().filter_map(fabric_library);
+        libs.all(|(_, rel, _)| libraries.join(rel).is_file())
+    })
+}
+
+/// The servers of Fabric are in Cloudflare, and Spanish providers block it during football matches. `modpack.yml` leaves
+/// a copy in GitHub, where the modpack comes from. The hash of each library is checked later, like the others.
+async fn fetch_fabric_copy(client: &Client, root: &Path, mc_version: &str, fabric_version: &str) -> Result<(), String> {
+    let url = format!("https://github.com/{REPO}/releases/download/fabric-{mc_version}-{fabric_version}/fabric.zip");
+    let package = root.join("fabric.zip");
+    download(client, &url, &package, None, &|_| {}).await?;
+    let unpacked = unpack_fabric_copy(&package, root);
+    let _ = fs::remove_file(&package);
+    unpacked
+}
+
+/// It has the same folders as `root`, and only the `minecraft` one is used.
+fn unpack_fabric_copy(package: &Path, root: &Path) -> Result<(), String> {
+    let file = fs::File::open(package).map_err(|e| e.to_string())?;
+    let mut zip = zip::ZipArchive::new(file).map_err(|e| e.to_string())?;
+    for i in 0..zip.len() {
+        let mut entry = zip.by_index(i).map_err(|e| e.to_string())?;
+        if entry.is_dir() || !entry.name().starts_with("minecraft/") {
+            continue;
+        }
+        let dest = safe_join(root, entry.name())?;
+        let mut bytes = Vec::new();
+        entry.read_to_end(&mut bytes).and_then(|_| write_atomic(&dest, &bytes, false)).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 fn maven_coords_to_path(name: &str) -> Option<String> {
     let parts: Vec<&str> = name.split(':').collect();
     if parts.len() < 3 {
@@ -173,6 +219,10 @@ pub async fn prepare_and_launch(
     // 2. Fetch Fabric Loader Profile JSON
     prepare("fabric", &format!("Preparando Fabric {fabric_version}…"), 0.12);
     let fabric_json_path = versions_dir.join(format!("fabric-{mc_version}-{fabric_version}.json"));
+    if repair || !has_fabric(&mc_root, &fabric_json_path) {
+        // If it is not there, from Fabric
+        let _ = fetch_fabric_copy(client, &data_dir(), mc_version, fabric_version).await;
+    }
     let fabric_json = match read_json(&fabric_json_path) {
         Some(json) => json,
         None => {
@@ -199,14 +249,9 @@ pub async fn prepare_and_launch(
     // Fabric libraries take precedence in classpath
     if let Some(libs) = fabric_json["libraries"].as_array() {
         for lib in libs {
-            let Some(name) = lib["name"].as_str() else { continue };
-            let Some(rel) = maven_coords_to_path(name) else { continue };
+            let Some((name, rel, url)) = fabric_library(lib) else { continue };
             let group_artifact = name.split(':').take(2).collect::<Vec<_>>().join(":");
             seen_coords.insert(group_artifact);
-            let base = lib["url"]
-                .as_str()
-                .unwrap_or("https://maven.fabricmc.net/");
-            let url = format!("{}{}", base.trim_end_matches('/'), format!("/{rel}"));
             let dest = libraries_dir.join(&rel);
             classpath_entries.push(dest.clone());
             let hash = match lib["sha1"].as_str() {
@@ -304,7 +349,7 @@ pub async fn prepare_and_launch(
     }
 
     // 6. Write ephemeral launch-session.json for seamless auto-login + server-wide skin sync
-    write_launch_session(&game_dir(), account)?;
+    write_launch_session(&game_dir(), account, settings.reopen_after_game)?;
 
     // 7. Build JVM + Game Command
     emit("launch", "Iniciando CalvosCraft…", 0.96);
@@ -513,5 +558,56 @@ mod tests {
             expected.insert(0, "-XX:HeapDumpPath=windows");
         }
         assert_eq!(jvm_arguments(&json, &[("natives_directory", "/a b"), ("classpath", "x:y")]), expected);
+    }
+
+    #[test]
+    fn the_copy_of_fabric_is_enough() {
+        use std::io::Write;
+        let root = std::env::temp_dir().join(format!("calvoscraft-{}", uuid::Uuid::new_v4()));
+        fs::create_dir_all(&root).unwrap();
+        let (mc_root, package) = (root.join("minecraft"), root.join("fabric.zip"));
+        let profile = mc_root.join("versions/fabric-26.3-0.20.1.json");
+        let pack = |names: &[&str]| {
+            let mut zip = zip::ZipWriter::new(fs::File::create(&package).unwrap());
+            for name in names {
+                zip.start_file(*name, zip::write::SimpleFileOptions::default()).unwrap();
+                zip.write_all(br#"{"libraries":[{"name":"net.fabricmc:fabric-loader:0.20.1"}]}"#).unwrap();
+            }
+            zip.finish().unwrap();
+        };
+        let jar = "minecraft/libraries/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar";
+
+        pack(&["minecraft/versions/fabric-26.3-0.20.1.json", "launcher-state.json"]);
+        unpack_fabric_copy(&package, &root).unwrap();
+        assert!(profile.is_file() && !has_fabric(&mc_root, &profile)); // Without the library
+        assert!(!root.join("launcher-state.json").exists());
+        pack(&[jar]);
+        unpack_fabric_copy(&package, &root).unwrap();
+        assert!(has_fabric(&mc_root, &profile));
+        pack(&["minecraft/../fuera.txt"]);
+        assert!(unpack_fabric_copy(&package, &root).is_err());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    /// Needs internet: `cargo test -- --ignored`
+    #[tokio::test]
+    #[ignore]
+    async fn github_has_the_copy_of_fabric() {
+        let root = std::env::temp_dir().join(format!("calvoscraft-{}", uuid::Uuid::new_v4()));
+        fs::create_dir_all(&root).unwrap();
+        let (mc, fabric) = (crate::config::DEFAULT_MC_VERSION, crate::config::DEFAULT_FABRIC_VERSION);
+        fetch_fabric_copy(&crate::net::client(), &root, mc, fabric).await.unwrap();
+        let mc_root = root.join("minecraft");
+        let profile = mc_root.join(format!("versions/fabric-{mc}-{fabric}.json"));
+        assert!(has_fabric(&mc_root, &profile));
+        let json = read_json(&profile).unwrap();
+        for lib in json["libraries"].as_array().unwrap() {
+            let (_, rel, _) = fabric_library(lib).unwrap();
+            let jar = mc_root.join("libraries").join(rel);
+            let sha1 = lib["sha1"].as_str().map(str::to_string);
+            let sha1 = sha1.unwrap_or_else(|| fs::read_to_string(with_suffix(&jar, "sha1")).unwrap());
+            assert!(Hash::Sha1(sha1).matches_file(&jar), "{jar:?}");
+        }
+        fs::remove_dir_all(root).unwrap();
     }
 }

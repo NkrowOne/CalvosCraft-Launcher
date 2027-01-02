@@ -1,5 +1,5 @@
-- **Los mods se actualizan solos**: cuando sales de Minecraft, el launcher instala la actualización y te enseña cuánto falta. También lo hace al abrirlo, sin esperar a que pulses «Jugar».
+- **Instalar el juego ya no depende de la web de Fabric**: algunas operadoras la bloquean durante los partidos de fútbol. El launcher descarga Fabric desde GitHub y, si el servicio de Java tampoco responde, también Java.
+- **Actualizar y volver a entrar**: si llega una actualización mientras juegas, el juego te lo ofrece al reiniciarse el servidor. El launcher instala los mods y abre Minecraft otra vez, sin pulsar «Jugar».
 - Tus mods, tus ajustes y tus mundos no cambian.
-- **La misma calidad gráfica en los dos sitios**: la última que elijas, en el juego o en el launcher, es la que verás marcada en ambos. «Alta calidad» vuelve a encender los shaders si los habías apagado en el juego.
 
 Si ya tienes el launcher, se actualiza solo.

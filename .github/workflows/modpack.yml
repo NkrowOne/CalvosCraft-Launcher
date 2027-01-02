@@ -3,11 +3,18 @@ name: Modpack
 # Copia aquí los archivos del modpack que anuncia la web (paquete, programa de Windows y ZIP) para que se descarguen
 # desde GitHub. La web cambia sus enlaces cuando encuentra «publicado.json», que por eso se sube el último.
 # La versión es preliminar: el launcher busca sus actualizaciones en la última versión normal de este repositorio.
+# También guarda una copia de Fabric: el launcher la usa porque las operadoras españolas bloquean su web durante los
+# partidos de fútbol. Cada versión nueva se copia sola; para adelantarse a una actualización, lánzalo a mano con ella.
 
 on:
   schedule:
     - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
+    inputs:
+      minecraft:
+        description: "Copiar antes Fabric para esta versión de Minecraft (por ejemplo, 26.3)"
+      fabric:
+        description: "Versión de Fabric Loader (por ejemplo, 0.20.1)"
 
 permissions:
   contents: write
@@ -59,4 +66,33 @@ jobs:
           jq --raw-output '.archivos[] | "\(.sha256)  \(.nombre)"' publicado.json | sha256sum --check --strict
           gh release upload "$etiqueta" --clobber -- "${nombres[@]}"
           gh release upload "$etiqueta" --clobber publicado.json
+          echo "::notice::Publicada $etiqueta"
+
+  fabric:
+    if: github.repository == 'NkrowOne/CalvosCraft-Launcher'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copiar Fabric si falta
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MINECRAFT: ${{ inputs.minecraft }}
+          FABRIC: ${{ inputs.fabric }}
+        run: |
+          if [ -z "$MINECRAFT" ] || [ -z "$FABRIC" ]; then
+            curl --fail --silent --show-error --retry 3 --max-time 30 --output anuncio.json https://minecraft.calvos.gg/api/launcher/manifest.json
+            MINECRAFT=$(jq --exit-status --raw-output .minecraft anuncio.json)
+            FABRIC=$(jq --exit-status --raw-output .fabric_loader anuncio.json)
+          fi
+          [[ "$MINECRAFT $FABRIC" =~ ^[0-9]+(\.[0-9]+)+\ [0-9]+(\.[0-9]+)+$ ]] || { echo "::error::Versiones no válidas: $MINECRAFT $FABRIC"; exit 1; }
+          etiqueta="fabric-$MINECRAFT-$FABRIC"
+          if gh release view "$etiqueta" --json assets --jq '.assets[].name' 2> /dev/null | grep --quiet --line-regexp fabric.zip; then
+            echo "$etiqueta ya está publicada."
+            exit 0
+          fi
+          python3 scripts/copia-fabric.py "$MINECRAFT" "$FABRIC" fabric.zip
+          gh release delete "$etiqueta" --yes 2> /dev/null || true
+          gh release create "$etiqueta" fabric.zip --prerelease --latest=false --title "Fabric $FABRIC para Minecraft $MINECRAFT" \
+            --notes "Copia de los archivos oficiales de Fabric, para instalarlos aunque su web no responda. Fabric Loader (Apache 2.0), Mixin (MIT) y ASM (BSD de 3 cláusulas), sin modificar y con sus licencias."
           echo "::notice::Publicada $etiqueta"

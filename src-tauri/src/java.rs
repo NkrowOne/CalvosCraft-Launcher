@@ -18,11 +18,58 @@ struct AdoptiumBinary {
     package: AdoptiumPackage,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 struct AdoptiumPackage {
     link: String,
     name: String,
     checksum: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct GhRelease {
+    assets: Vec<GhAsset>,
+}
+
+#[derive(Debug, Deserialize)]
+struct GhAsset {
+    name: String,
+    browser_download_url: String,
+    /// "sha256:…", calculated by GitHub
+    digest: Option<String>,
+}
+
+/// The newest one for this system: a version comes out for some of them before the others.
+fn pick_java(releases: &[GhRelease], arch: &str, os: &str) -> Option<AdoptiumPackage> {
+    let prefix = format!("OpenJDK25U-jre_{arch}_{os}_hotspot_");
+    releases.iter().flat_map(|r| &r.assets).find_map(|a| {
+        let right = a.name.starts_with(&prefix) && (a.name.ends_with(".zip") || a.name.ends_with(".tar.gz"));
+        let checksum = a.digest.as_deref()?.strip_prefix("sha256:")?;
+        right.then(|| AdoptiumPackage {
+            link: a.browser_download_url.clone(),
+            name: a.name.clone(),
+            checksum: checksum.to_string(),
+        })
+    })
+}
+
+/// The service of Adoptium is in Cloudflare, and Spanish providers block it during football matches. The files are
+/// in GitHub, and it can also be asked there.
+async fn find_java(client: &Client, arch: &str, os: &str) -> Result<AdoptiumPackage, String> {
+    let url = format!("https://api.adoptium.net/v3/assets/latest/25/hotspot?architecture={arch}&image_type=jre&os={os}&vendor=eclipse");
+    let error = match get_json::<Vec<AdoptiumAsset>>(client, &url, "el servicio de Java").await {
+        Ok(assets) => match assets.into_iter().next() {
+            Some(asset) => return Ok(asset.binary.package),
+            None => "Java 25 no está disponible para este sistema.".to_string(),
+        },
+        Err(e) => e,
+    };
+    find_java_in_github(client, arch, os).await.ok_or(error)
+}
+
+async fn find_java_in_github(client: &Client, arch: &str, os: &str) -> Option<AdoptiumPackage> {
+    let url = "https://api.github.com/repos/adoptium/temurin25-binaries/releases?per_page=10";
+    let releases: Vec<GhRelease> = get_json(client, url, "GitHub").await.ok()?;
+    pick_java(&releases, arch, os)
 }
 
 fn find_java_binary(root: &Path) -> Option<PathBuf> {
@@ -101,18 +148,7 @@ where
         "x64"
     };
 
-    let api_url = format!(
-        "https://api.adoptium.net/v3/assets/latest/25/hotspot?architecture={arch}&image_type=jre&os={os}&vendor=eclipse"
-    );
-
-    let assets: Vec<AdoptiumAsset> = get_json(client, &api_url, "el servicio de Java").await?;
-
-    let pkg = assets
-        .first()
-        .ok_or_else(|| "Java 25 no está disponible para este sistema.".to_string())?
-        .binary
-        .package
-        .clone();
+    let pkg = find_java(client, arch, os).await?;
 
     on_progress("Descargando Java 25…", 0.15);
 
@@ -159,4 +195,36 @@ where
     fs::write(&complete, &pkg.name).map_err(|e| format!("No se ha podido instalar Java: {e}"))?;
     on_progress("Java 25 instalado", 1.0);
     Ok(bin)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn java_is_picked_for_this_system() {
+        let releases: Vec<GhRelease> = serde_json::from_str(
+            r#"[{"assets":[{"name":"OpenJDK25U-jre_x64_linux_hotspot_25.0.3_9.tar.gz","browser_download_url":"l3","digest":"sha256:cc"}]},
+            {"assets":[{"name":"OpenJDK25U-jdk_x64_windows_hotspot_25.0.2_10.zip","browser_download_url":"jdk","digest":"sha256:dd"},
+            {"name":"OpenJDK25U-jre_x64_windows_hotspot_25.0.2_10.msi","browser_download_url":"msi","digest":"sha256:ee"},
+            {"name":"OpenJDK25U-jre_x64_windows_hotspot_25.0.2_10.zip","browser_download_url":"w2","digest":"sha256:aa"}]}]"#,
+        )
+        .unwrap();
+        let link = |arch, os| pick_java(&releases, arch, os).map(|p| (p.link, p.checksum));
+        assert_eq!(link("x64", "windows"), Some(("w2".into(), "aa".into())));
+        assert_eq!(link("x64", "linux"), Some(("l3".into(), "cc".into())));
+        assert_eq!(link("aarch64", "mac"), None);
+    }
+
+    /// Needs internet: `cargo test -- --ignored`
+    #[tokio::test]
+    #[ignore]
+    async fn github_offers_the_same_java() {
+        let client = crate::net::client();
+        for (arch, os) in [("x64", "windows"), ("aarch64", "mac"), ("x64", "linux")] {
+            let url = format!("https://api.adoptium.net/v3/assets/latest/25/hotspot?architecture={arch}&image_type=jre&os={os}&vendor=eclipse");
+            let official: Vec<AdoptiumAsset> = get_json(&client, &url, "Adoptium").await.unwrap();
+            assert_eq!(find_java_in_github(&client, arch, os).await.as_ref(), Some(&official[0].binary.package));
+        }
+    }
 }

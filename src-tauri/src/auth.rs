@@ -91,6 +91,8 @@ struct LaunchSessionPayload {
     skin_url: Option<String>,
     skin_nick: Option<String>,
     skin_variant: String,
+    /// Whether the launcher comes back when the game ends, and so it can offer «Actualizar y volver a entrar»: see `take_reopen`
+    reopens: bool,
 }
 
 pub fn launch_session_path(game_dir: &Path) -> PathBuf {
@@ -121,6 +123,17 @@ pub fn note_rejection(game_dir: &Path, data: &mut LauncherData) -> bool {
         changed = true;
     }
     changed
+}
+
+/// If the player closed the game to get a new modpack, the mod leaves a note to open it again. It counts only once,
+/// and not if it is from another day: the launcher could have been closed.
+pub fn take_reopen(game_dir: &Path) -> bool {
+    let path = launch_session_path(game_dir).with_file_name("reopen");
+    let recent = fs::metadata(&path)
+        .and_then(|m| m.modified())
+        .is_ok_and(|at| at.elapsed().is_ok_and(|age| age.as_secs() < 300));
+    let _ = fs::remove_file(&path);
+    recent
 }
 
 pub fn position_of(data: &LauncherData, username: &str) -> Option<usize> {
@@ -169,7 +182,7 @@ pub fn clear_launch_session(game_dir: &Path) {
     let _ = fs::remove_file(launch_session_path(game_dir));
 }
 
-pub fn write_launch_session(game_dir: &Path, account: &Account) -> Result<(), String> {
+pub fn write_launch_session(game_dir: &Path, account: &Account, reopens: bool) -> Result<(), String> {
     let payload = LaunchSessionPayload {
         auth_mode: match account.kind {
             AccountKind::Microsoft => "microsoft".to_string(),
@@ -182,6 +195,7 @@ pub fn write_launch_session(game_dir: &Path, account: &Account) -> Result<(), St
         skin_url: account.skin.url.clone(),
         skin_nick: account.skin.mojang_nick.clone(),
         skin_variant: account.skin.variant.clone(),
+        reopens,
     };
 
     let json = serde_json::to_string(&payload).map_err(|e| e.to_string())?;
@@ -575,10 +589,11 @@ mod tests {
         let path = launch_session_path(&dir);
 
         for _ in 0..2 {
-            write_launch_session(&dir, &account).unwrap();
+            write_launch_session(&dir, &account, true).unwrap();
         }
         let saved: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
         assert_eq!(saved["password"], password);
+        assert_eq!(saved["reopens"], true);
         assert_eq!(saved["account_action"], "register");
         #[cfg(unix)]
         {
@@ -661,6 +676,20 @@ mod tests {
             data.accounts.push(create_calvos_account(name.to_string(), "1234".into(), AccountAction::Login).unwrap());
         }
         data
+    }
+
+    #[test]
+    fn the_note_to_reopen_counts_once_and_soon() {
+        let dir = std::env::temp_dir().join(format!("calvoscraft-{}", Uuid::new_v4()));
+        let note = launch_session_path(&dir).with_file_name("reopen");
+        assert!(!take_reopen(&dir));
+        write_atomic(&note, b"", false).unwrap();
+        assert!(take_reopen(&dir) && !take_reopen(&dir));
+        write_atomic(&note, b"", false).unwrap();
+        let yesterday = std::time::SystemTime::now() - std::time::Duration::from_secs(86_400);
+        fs::File::options().write(true).open(&note).unwrap().set_modified(yesterday).unwrap();
+        assert!(!take_reopen(&dir) && !note.exists());
+        fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
