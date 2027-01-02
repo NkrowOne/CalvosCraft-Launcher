@@ -147,7 +147,7 @@ export default function App() {
         launcherMusic.configure(s.music_enabled, s.music_volume);
       })
       .catch(() => {});
-    checkMods();
+    if (!isTauri) checkMods(); // En el programa, al saber si hay una partida abierta
     loaded([gotAccounts, gotSettings])
       .then(api.pageReady)
       .then(drawn)
@@ -213,7 +213,7 @@ export default function App() {
       setOpening(false);
       setLaunching(false);
       showEnd(ev.payload);
-      checkMods();
+      afterGame(ev.payload);
     });
     // Después de escuchar el cierre: si ocurre entre medias, no se pierde
     unlistenExit
@@ -221,9 +221,11 @@ export default function App() {
       .then((game) => {
         setGameRunning(game.running);
         showEnd(game.crashed);
+        if (game.running) checkMods();
+        else afterGame(game.crashed);
         if (game.running || game.crashed) touched.current = true; // Si la página se cargara de nuevo, el aviso se perdería
       })
-      .catch(() => {});
+      .catch(() => checkMods());
 
     return () => {
       stopTimers();
@@ -286,6 +288,21 @@ export default function App() {
     }
   }, [tab]);
   const preparing = useRef(false); // El estado llega tarde para un segundo clic inmediato
+
+  // Si se ha cerrado para recibir el modpack nuevo, se abre otra vez en cuanto está instalado.
+  const afterGame = async (crashed: boolean) => {
+    const reopen = await api.takeReopen().catch(() => false);
+    if (reopen) touched.current = true; // Las novedades del launcher esperan
+    await checkMods();
+    if (reopen && !crashed) setReopening(true);
+  };
+  const [reopening, setReopening] = useState(false);
+  useEffect(() => {
+    if (!reopening || !activeAccount || !settings) return;
+    setReopening(false);
+    setTab('play');
+    handleLaunch();
+  }, [reopening, activeAccount, settings]);
 
   const handleLaunch = (forceRepair = false) => {
     if (activeAccount?.kind === 'calvoscraft' && (!activeAccount.has_password || activeAccount.issue)) setAskingPassword({ repair: forceRepair });

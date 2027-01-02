@@ -534,6 +534,11 @@ async fn sync_mods<F: Fn(&str, f32) + Sync>(state: &AppState, force: bool, on_pr
 }
 
 #[tauri::command]
+fn take_reopen() -> bool {
+    auth::take_reopen(&game_dir())
+}
+
+#[tauri::command]
 fn list_addons(state: State<'_, AppState>, kind: String) -> Result<Vec<InstalledAddon>, String> {
     let data = state.data.lock().unwrap();
     addons::list_installed_addons(&kind, &data)
@@ -987,6 +992,7 @@ pub fn run() {
             save_settings,
             check_modpack,
             update_modpack,
+            take_reopen,
             list_addons,
             get_installed_projects,
             import_addon,

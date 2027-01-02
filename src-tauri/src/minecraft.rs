@@ -304,7 +304,7 @@ pub async fn prepare_and_launch(
     }
 
     // 6. Write ephemeral launch-session.json for seamless auto-login + server-wide skin sync
-    write_launch_session(&game_dir(), account)?;
+    write_launch_session(&game_dir(), account, settings.reopen_after_game)?;
 
     // 7. Build JVM + Game Command
     emit("launch", "Iniciando CalvosCraft…", 0.96);
