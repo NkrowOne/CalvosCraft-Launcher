@@ -1,9 +1,109 @@
 {
   "actualizaciones": {
+    "maquinas-cohete-torre-garra": {
+      "date": "2027-01-02",
+      "version": "2.4",
+      "announce": "2027-01-02T10:00+01:00",
+      "title": "Casino, botín y auras",
+      "text": "Estrena tres máquinas en el Casino, consigue el botín del Rey Creeper y expón tus armas en tu parcela.",
+      "image": "maquinas-sala.webp",
+      "images": {
+        "Máquinas nuevas del Casino": "maquinas-nuevas.webp",
+        "La ruleta, al completo": "ruleta-completa.webp",
+        "Más tiradas gratis": "tiradas-gratis.webp",
+        "La barra del Casino": "barra-casino.webp",
+        "Botín del Rey Creeper": "botin-rey-creeper.webp",
+        "Contra el Rey Creeper": "dinamita-rebota.webp",
+        "Tus objetos, a la vista": "exponer.webp",
+        "Tiendas renovadas": "tiendas-renovadas.webp",
+        "Menús más claros": "menus-claros.webp",
+        "Misiones": "misiones-vecinos.webp",
+        "Doce auras nuevas": "auras-nuevas.webp",
+        "Mapa": "amigos-minimapa.webp",
+        "El Centinela de tu base": "centinela-senales.webp",
+        "Criaturas con más vida": "criaturas-movimientos.webp",
+        "Instrumentos": "instrumentos-vecinos.webp",
+        "Otros cambios": "teletransporte-cubitos.webp"
+      },
+      "launcher": [
+        "Los mods se actualizan solos cuando sales de Minecraft, sin esperar a que pulses «Jugar». Tus mods, tus ajustes y tus mundos no cambian.",
+        "La calidad gráfica que eliges, en el juego o en el launcher, queda marcada en los dos."
+      ],
+      "discord": {
+        "blocks": [
+          "# Dos actualizaciones de una vez\nHemos renovado el centro, ampliado el Casino y dormido poco. Esto es lo que tienes desde hoy en CalvosCraft.",
+          {
+            "files": [
+              "maquinas.webp"
+            ],
+            "alt": "El Cohete, La Torre y La Garra, en la sala nueva del Casino"
+          },
+          "## 🚀 Máquinas nuevas: `/casino`\n**El Cohete** sube y tu premio, con él. Cobra antes de que explote: si llega a la Luna, son **2500 monedas**. En **La Torre** abres cofres planta a planta, con un creeper escondido en cada una. Y en **La Garra** pescas peluches de hasta **1500**. Manoli sirve copas en la barra, por si pierdes. O por si ganas.",
+          "## ⏱️ Contrarreloj: `/contrarreloj`\nCruza las azoteas del centro o baja el río en barca, de aro en aro. El oro da **200 monedas**. También hay récord del servidor, por si te quedan amigos.",
+          {
+            "files": [
+              "tejados.webp",
+              "centro.webp"
+            ],
+            "alt": "Un jugador vuela entre azoteas y el centro renovado"
+          },
+          "---",
+          "## 👑 El botín del Rey Creeper\nEl asalto da ahora diamantes, experiencia y, a veces, una pieza exclusiva: **El Petardazo**, una maza que estalla; el **Manto real**; su **trono** o **Mechita**, una creeper pequeña que va sentada en tu hombro. Y su dinamita rebota en tu escudo: devuélvesela con cariño.",
+          {
+            "files": [
+              "botin.webp"
+            ],
+            "alt": "El Petardazo, el Manto real, el Trono del rey y Mechita"
+          },
+          "## ⚔️ Tu espada es tuya: `/armeria`\nNadie más puede coger las armas que compras, ni siquiera de tu tumba. Fausto vende además **18 escudos** de verdad y **100 aspectos** en `/arsenal`. Y con `/exponer` los colocas en tu parcela, en vitrinas y marcos, para que te los envidien de cerca.",
+          {
+            "files": [
+              "armas.webp",
+              "exponer.webp"
+            ],
+            "alt": "Los escudos de Fausto y una sala con armas expuestas"
+          },
+          "---",
+          "## 🥫 Trae a un amigo: `/amigos invitar`\nInvita a alguien que no conozca el servidor. Cuando juegue tres horas, ganáis **500 monedas cada uno** y dos teléfonos de lata. Tienen mejor cobertura que el tuyo.",
+          {
+            "files": [
+              "amigos.webp"
+            ],
+            "alt": "Dos jugadores hablan por sus teléfonos de lata"
+          },
+          "## 🦊 Misiones con acción: `/misiones`\nAtrapa a un zorro ladrón, torea a la cabra de Iker y vuela entre aros. Si fallas, repites a los cinco segundos. La dignidad tarda un poco más.",
+          {
+            "files": [
+              "misiones.webp"
+            ],
+            "alt": "Un zorro ladrón huye con el botín"
+          },
+          "## ✨ Doce auras nuevas\nAlas de luz, un arcoíris a la espalda o una nube que te llueve encima, por si tenías un buen día. Desde **1000 monedas**.",
+          {
+            "files": [
+              "auras.webp"
+            ],
+            "alt": "Tres jugadores con auras nuevas"
+          },
+          "### Y además\n🪙 Se gana más: **450 monedas** por un jefe de mazmorra y **100** por ganar en los Juegos del Calvo.\n🎲 La ruleta admite fichas entre varios números.\n🧊 Al teletransportarte te deshaces en cubitos y te recompones al llegar. Casi siempre en orden.\n🐷 Los cerdos de la carrera saltan vallas y celebran la victoria en el podio.\n👁️ El Centinela de tu base te sigue con la mirada y da la alarma.\n🎭 Del 5 al 14 de febrero, Carnaval: alguien ha robado la sardina de Vito.",
+          "---",
+          "## 🏰 Esta noche, a las <t:1798923600:t>, asalto del Rey Creeper\nResistid las oleadas y derrotadlo entre todos: **600 monedas para cada uno**, además del botín nuevo. El trono tiene sitio para una sola persona, así que id hablándolo.",
+          "### ¿Por dónde empiezas?\nReacciona con tu plan: 🚀 el Casino, ⏱️ los tejados, 👑 el botín o 🥫 tu amigo. Y con 🍿 si prefieres ver cómo se caen los demás."
+        ],
+        "reactions": [
+          "🚀",
+          "⏱️",
+          "👑",
+          "🥫",
+          "🍿"
+        ],
+        "notification": "🚀 CalvosCraft 2.3 y 2.4: máquinas nuevas en el Casino, carreras por los tejados y el botín del Rey Creeper."
+      }
+    },
     "amigos-fiestas-carreras": {
       "date": "2027-01-02",
       "version": "2.3",
-      "announce": "2027-01-02T10:00+01:00",
+      "announce": false,
       "title": "Carnaval y carreras",
       "text": "Corre contra el reloj por las azoteas, vive el Carnaval en la plaza y trae a un amigo: ganáis un premio los dos.",
       "image": "carnaval-plaza.webp",
