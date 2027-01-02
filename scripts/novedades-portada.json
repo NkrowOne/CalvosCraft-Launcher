@@ -1,5 +1,86 @@
 {
   "actualizaciones": {
+    "canciones-menus-tocadiscos": {
+      "version": "2.5",
+      "announce": "2027-01-03T10:00+01:00",
+      "title": "Canciones para tocar juntos",
+      "text": "Toca con tus amigos, sube o baja el volumen del tocadiscos y gasta bromas a los vecinos.",
+      "image": "tocad-juntos.webp",
+      "images": {
+        "Canciones para tocar juntos": "tocar-juntos-banda.webp",
+        "Volumen del tocadiscos": "tocadiscos-volumen.webp",
+        "Menús con ventana propia": "calvomatica-premios.webp",
+        "Vecinos con más carácter": "vecinos-caracter.webp",
+        "La plaza cambia": "robot-de-discord.webp",
+        "Criaturas con otro diseño": "criaturas-diseno.webp",
+        "Centinela y torretas": "defiende-tu-base.webp",
+        "Monstruos y jefes": "mundo-salvaje.webp",
+        "El pollo de goma chilla": "pollo-de-goma.webp",
+        "Party Club Sahur y Casino": "cohete-despega.webp",
+        "Más lejos y más fluido": "ver-mas-lejos.webp"
+      },
+      "discord": {
+        "blocks": [
+          "# Afina, que hay banda\nHay **28 canciones nuevas** con su música grabada, y tres de ellas se tocan en grupo. Tú llevas una parte, tus amigos ponen las demás y los vecinos, la paciencia.",
+          {
+            "files": [
+              "juntos.webp"
+            ],
+            "alt": "Tres jugadores tocan la trompeta, la guitarra y el tambor en la plaza mientras los vecinos bailan"
+          },
+          "## 🎸 Tocad juntos\nEmpieza «Mano a Mano», «Vuelta a Casa» o «Helado de Limón», y quien se acerque con un instrumento puede unirse. Cabéis seis, da igual si jugáis en Java o en Bedrock. La trompeta, además, se atreve con el himno de España: mano al pecho y a soplar.",
+          "## 🎚️ Una rueda en cada tocadiscos\nApúntala y gira la rueda del ratón; en Bedrock, tócala. El volumen va del 0 al 10, y en el 0 no se oye nada. Pensado para ese amigo que lleva toda la tarde con el mismo disco.",
+          {
+            "files": [
+              "tocadiscos.webp"
+            ],
+            "alt": "Un tocadiscos con su rueda de volumen en un salón"
+          },
+          "---",
+          "## 🥧 Vecinos con carácter\nLánzales una tarta, mójalos o deja un cojín pedorreta en su camino: reaccionan a cada broma. Algunos tienen muy mal genio, así que tú verás a quién le tocas las castañuelas.",
+          {
+            "files": [
+              "vecinos.webp"
+            ],
+            "alt": "Un jugador lanza una tarta a un vecino en la plaza"
+          },
+          "## 🐔 El pollo de goma chilla\nUn golpe, un chillido. Con el clic derecho mantenido, un chillido largo. Y si hay otro pollo cerca, le contesta. Os pedimos perdón por adelantado.",
+          "## 🦖 Criaturas con otro diseño\nLa Tejedora, el Peñasco, el búho, el tiovivo y el disfraz de dinosaurio han pasado por chapa y pintura. Siguen queriendo comerte, pero con mejor cara.",
+          {
+            "files": [
+              "pollo.webp",
+              "criaturas.webp"
+            ],
+            "alt": "Tres pollos de goma chillando, y las criaturas con su diseño nuevo"
+          },
+          "## 🏹 Elige a quién dispara cada torreta\nHaz clic en tu Centinela, abre el plano de la base y decide torreta por torreta: a los monstruos, a los intrusos o a los dos. Y si te fías de tus amigos, dales permiso para abrir la puerta. El cofre, ya lo hablaréis.",
+          {
+            "files": [
+              "centinela.webp"
+            ],
+            "alt": "El Centinela vigila una casa de noche mientras dos torretas disparan a los zombis"
+          },
+          "---",
+          "## 🤖 600 monedas por saludar\nHay un robot en la puerta de Calvos Inc. Haz clic en él, vincula tu cuenta de Discord y llévate **600 monedas**. Solo la primera vez: es simpático, pero lleva bien las cuentas.",
+          {
+            "files": [
+              "robot.webp"
+            ],
+            "alt": "El robot de Discord entrega monedas a un jugador en la plaza"
+          },
+          "### Y además\n🧟 Los zombis, los esqueletos y las flechas hacen un tercio menos de daño. Los jefes siguen sin tener piedad, pero ahora dan mejor botín, y la primera victoria de la semana contra el dragón son **300 monedas**.\n🍺 A partir de la tercera copa andas haciendo eses. Con seis, mejor fuera que dentro.\n🎰 Las máquinas del Casino enseñan a jugar con una partida animada, y en El Cohete cobras cuando quieras.\n🎁 En la Calvomática ves cada premio con su probabilidad y te pones los que ya tienes.\n🪟 El Taller, la Inmobiliaria, el Buzón, los postes de viaje e Ivy estrenan ventana.\n🛋️ `/muebles` abre los muebles de la ciudad en el modo creativo, gratis.\n🔭 Con «Alta calidad» ves hasta 16 chunks de distancia, en lugar de 10.\n📱 En Bedrock hay un botón «Usar» para el móvil, catorce gestos animados y menús nuevos.",
+          "### ¿Por dónde empiezas?\nReacciona con tu plan: 🎸 la banda, 🥧 las bromas, 🐔 el pollo o 🤖 las monedas. Y con 🙉 si vives al lado de un tocadiscos."
+        ],
+        "reactions": [
+          "🎸",
+          "🥧",
+          "🐔",
+          "🤖",
+          "🙉"
+        ],
+        "notification": "🎸 CalvosCraft 2.5: 28 canciones, tres para tocar en grupo, volumen en el tocadiscos y un pollo que chilla."
+      }
+    },
     "maquinas-cohete-torre-garra": {
       "date": "2027-01-02",
       "version": "2.4",
