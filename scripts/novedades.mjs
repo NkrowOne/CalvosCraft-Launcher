@@ -24,6 +24,9 @@ const SIMILAR = [
   [/crafting_table/, 'anvil'],
   [/gold_block/, 'gold_ingot'],
   [/ender_pearl/, 'compass'],
+  [/knowledge_book/, 'writable_book'],
+  [/saddle/, 'zombie_head'],
+  [/barra\//, 'music_disc_cat'],
 ];
 const icon = (name) => SIMILAR.find(([like]) => like.test(name))?.[1] ?? name;
 
