@@ -1,5 +1,159 @@
 [
   {
+    "id": "canciones-menus-tocadiscos",
+    "date": "2027-01-02",
+    "version": "2.5",
+    "title": "Canciones para tocar juntos",
+    "text": "Toca con tus amigos, sube o baja el volumen del tocadiscos y gasta bromas a los vecinos.",
+    "image": "tocad-juntos.webp",
+    "link": null,
+    "sections": [
+      {
+        "icon": "calvoscraft:arma/trompeta",
+        "title": "Canciones para tocar juntos",
+        "image": "tocar-juntos-banda.webp",
+        "items": [
+          "Hay `veintiocho canciones nuevas` con su música grabada, y la trompeta se atreve con el himno de España.",
+          "Acércate con un instrumento a alguien que toque «Mano a Mano», «Vuelta a Casa» o «Helado de Limón» y `tocad juntos`, en Java o en Bedrock. Cada persona lleva una parte.",
+          "Los instrumentos se manejan igual: la `F` abre la lista de canciones, la rueda elige, el clic derecho toca y la `Q` cambia la manera de tocar.",
+          "Con «A tu ritmo», la música te espera; con «¡Sigue el ritmo!», toca cada nota a su hora. En las primeras, pulsa la `Q` para avanzar tocando: cada golpe es la nota siguiente.",
+          "Con la trompeta, el saxofón, el silbato y la bocina se te acaba el aire. `Suelta el clic` un momento para respirar.",
+          "Al terminar una canción ves la melodía entera, con las notas que has acertado.",
+          "Golpea a una criatura con una guitarra: suena un acorde."
+        ]
+      },
+      {
+        "icon": "music_disc_cat",
+        "title": "Volumen del tocadiscos",
+        "image": "tocadiscos-volumen.webp",
+        "items": [
+          "Cada tocadiscos lleva una `rueda de volumen`. Apúntala y gira la rueda del ratón, o haz clic derecho para subirlo e izquierdo para bajarlo.",
+          "Las luces marcan el volumen, del 0 al 10. En el 0, la música no se oye."
+        ]
+      },
+      {
+        "icon": "writable_book",
+        "title": "Menús con ventana propia",
+        "image": "calvomatica-premios.webp",
+        "items": [
+          "Con el modpack, la Calvomática, el Taller, la Inmobiliaria, los postes de viaje, el Buzón, «Se busca», la Veintiuna, las misiones e Ivy estrenan `ventana`, con lo que eliges en grande.",
+          "En la Calvomática ves los premios con su probabilidad y cuáles tienes. Pulsa uno para ponértelo o recuperarlo.",
+          "`«Mi colección»` tiene un apartado nuevo, «Objetos», con tus instrumentos, juguetes, armas y escudos.",
+          "En el modo creativo, `/muebles` abre los muebles de la ciudad con fotos, colores y buscador. Son gratis.",
+          "El precio va aparte en cada botón, con su moneda.",
+          "En la carrera de cerdos, la ventana de apuestas enseña la carrera en directo y señala al cerdo por el que has apostado.",
+          "En Opciones hay un apartado nuevo, «Mapa y voz», con los ajustes del minimapa, del chat de voz y de la etiqueta de los bloques.",
+          "En las calles de la ciudad, el nombre de los bloques solo sale si te agachas."
+        ]
+      },
+      {
+        "icon": "goat_horn",
+        "title": "Vecinos con más carácter",
+        "image": "vecinos-caracter.webp",
+        "items": [
+          "Los vecinos reaccionan a lo que haces: apúntales, mójalos, lánzales una tarta o deja un cojín pedorreta en su camino. Algunos tienen mal genio: no les pegues mucho.",
+          "Toca las castañuelas delante de la abuela Pura o de don Anselmo.",
+          "Toca un instrumento cerca de unas vacas: vendrán a mirarte.",
+          "Un solo clic en un vecino abre su menú.",
+          "En las misiones de recoger paquetes, los buenos caen en paracaídas, y una sombra en el suelo avisa de dónde va a caer lo peligroso."
+        ]
+      },
+      {
+        "icon": "gold_ingot",
+        "title": "La plaza cambia",
+        "image": "robot-de-discord.webp",
+        "items": [
+          "En la puerta de `Calvos Inc.` hay un robot: haz clic en él para vincular tu cuenta de Discord y llevarte `600 monedas` la primera vez.",
+          "El portal `Tu Parcela` es ahora de piedra y hierro forjado, con una gran llave de oro.",
+          "El puesto del `Mercado` tiene un diseño nuevo."
+        ]
+      },
+      {
+        "icon": "zombie_head",
+        "title": "Criaturas con otro diseño",
+        "image": "criaturas-diseno.webp",
+        "items": [
+          "La Tejedora, el Peñasco, el búho, el disfraz de dinosaurio y el tiovivo estrenan diseño, con formas más suaves.",
+          "El búho y Mechita ya no te tocan la cabeza cuando van en tu hombro."
+        ]
+      },
+      {
+        "icon": "shield",
+        "title": "Centinela y torretas",
+        "image": "defiende-tu-base.webp",
+        "items": [
+          "Las torretas apuntan mejor: giran antes de disparar y se adelantan a quien corre.",
+          "Haz clic en tu Centinela y verás el plano de la base. En cada torreta eliges a quién dispara, a cuál primero y si es `Equilibrada`, `Rápida` o de `Largo alcance`.",
+          "Tus amigos pueden abrir las puertas o los cofres de tu base, si tú quieres.",
+          "El Centinela va al aire libre: si está dentro de una casa, tienes siete días para moverlo. La zona protegida se mueve aparte."
+        ]
+      },
+      {
+        "icon": "zombie_head",
+        "title": "Monstruos y jefes",
+        "image": "mundo-salvaje.webp",
+        "items": [
+          "Los zombis, los esqueletos y las flechas te hacen `un tercio menos de daño`, y los demás monstruos, un 20 % menos. Los jefes pegan como siempre.",
+          "Los cabecillas dan también objetos, mejores cuanto más peligrosos son.",
+          "Los jefes de mazmorra dan siempre esmeraldas, diamantes y experiencia, además de un premio mayor.",
+          "La primera vez de cada semana, el guardián anciano da `50 monedas`; el Warden, `150 monedas`; el Wither, `200 monedas`, y el dragón, `300 monedas`, todos con botín. Las demás veces, `10 monedas`."
+        ]
+      },
+      {
+        "icon": "calvoscraft:arma/medianoche",
+        "title": "El pollo de goma chilla",
+        "image": "pollo-de-goma.webp",
+        "items": [
+          "Golpea con él y dará un chillido corto; mantén el clic derecho para uno largo.",
+          "Mira arriba o abajo para cambiar de tono. Si hay otro pollo cerca, te contesta.",
+          "Agáchate y haz clic derecho para lanzarlo: chilla en cada bote."
+        ]
+      },
+      {
+        "icon": "music_disc_cat",
+        "title": "Party Club Sahur y Casino",
+        "image": "cohete-despega.webp",
+        "items": [
+          "Lleva en la mano una foto del fotomatón y quien esté a tu lado también la verá.",
+          "Cuidado con las copas: a partir de la tercera andas haciendo eses y, con seis, acabas vomitando. El agua del Casino quita el mareo.",
+          "Casino: las ventanas de las máquinas te enseñan a jugar con una partida animada.",
+          "El Cohete despega en x0,5 y puedes cobrar cuando quieras.",
+          "El Casino estrena suelo en las salas de máquinas, la rotonda y las mesas, y La Caída, bola, tablero y luces.",
+          "La música del Casino suena también en el Salón del Jardín.",
+          "Los premios grandes del Casino se anuncian en el chat, con la cara de quien gana."
+        ]
+      },
+      {
+        "icon": "spyglass",
+        "title": "Más lejos y más fluido",
+        "image": "ver-mas-lejos.webp",
+        "items": [
+          "Con «Alta calidad» ves hasta `16 chunks` de distancia, en lugar de 10; con «Equilibrado», hasta 12.",
+          "Las ventanas gastan menos y hay menos tirones al andar entre las tiendas."
+        ]
+      },
+      {
+        "icon": "compass",
+        "title": "Otros cambios",
+        "items": [
+          "Los teletransportes suenan de otra manera: más cálidos, con piedra que se separa al irte y se junta al llegar.",
+          "Cuando el servidor se actualiza, Ivy construye mientras esperas y te cuenta lo que viene.",
+          "Ya no sale la barra que señalaba hacia dónde estaban los demás jugadores."
+        ]
+      },
+      {
+        "icon": "anvil",
+        "title": "Correcciones",
+        "items": [
+          "Los 8 minutos de protección de una tumba ya no vuelven a empezar cuando se reinicia el servidor.",
+          "Al quitar del mapa la ubicación que te envió un amigo, desaparece también su guía.",
+          "Si cambias de nombre, cambia también en la placa de tu parcela, en la pantalla del Casino y en tus objetos personales.",
+          "El suelo de la glorieta de Ivy se ve bien con sombreadores."
+        ]
+      }
+    ]
+  },
+  {
     "id": "maquinas-cohete-torre-garra",
     "date": "2027-01-02",
     "version": "2.4",
@@ -47,7 +201,7 @@
         ]
       },
       {
-        "icon": "calvoscraft:barra/cana",
+        "icon": "music_disc_cat",
         "title": "La barra del Casino",
         "image": "barra-casino.webp",
         "items": [
@@ -98,7 +252,7 @@
         ]
       },
       {
-        "icon": "knowledge_book",
+        "icon": "writable_book",
         "title": "Menús más claros",
         "image": "menus-claros.webp",
         "items": [
@@ -151,7 +305,7 @@
         ]
       },
       {
-        "icon": "saddle",
+        "icon": "zombie_head",
         "title": "Criaturas con más vida",
         "image": "criaturas-movimientos.webp",
         "items": [
@@ -382,7 +536,7 @@
         "image": "misiones-accion.webp",
         "items": [
           "Las misiones de los vecinos tienen ahora pruebas de acción: atrapa a un zorro ladrón, torea a la cabra de Iker, vuela entre aros o defiende una planta de las cabras.",
-          "Recoge lo que cae del cielo en los círculos dorados, golpea a los bichos que asoman del suelo y entrega cartas mientras te persiguen los perros.",
+          "Recoge lo que cae del cielo, golpea a los bichos que asoman del suelo y entrega cartas mientras te persiguen los perros.",
           "Antes de cada prueba, una tarjeta te explica qué hay que hacer. Solo empieza si la aceptas y, si fallas, puedes repetirla."
         ]
       },
