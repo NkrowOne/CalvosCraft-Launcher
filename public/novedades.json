@@ -1,5 +1,214 @@
 [
   {
+    "id": "maquinas-cohete-torre-garra",
+    "date": "2027-01-02",
+    "version": "2.4",
+    "title": "Casino, botín y auras",
+    "text": "Estrena tres máquinas en el Casino, consigue el botín del Rey Creeper y expón tus armas en tu parcela.",
+    "image": "maquinas-sala.webp",
+    "link": null,
+    "sections": [
+      {
+        "icon": "emerald",
+        "title": "Máquinas nuevas del Casino",
+        "image": "maquinas-nuevas.webp",
+        "items": [
+          "`El Cohete` cuesta `25 monedas` y el premio crece mientras sube. Haz clic para cobrar antes de que explote: si llega a la Luna, ganas `2500 monedas`.",
+          "`La Torre` cuesta `50 monedas` y tiene ocho plantas. En cada una, dos cofres guardan una esmeralda y otro, un creeper. Cobra cuando quieras o sube hasta los `1150 monedas`.",
+          "`La Garra` cuesta `30 monedas`. Detén la pinza encima de un peluche: el dragón da `1500 monedas`, pero es el que más se escurre.",
+          "Están en una sala nueva con cúpula de cristal, al fondo de las tragaperras: dos de cada, una al lado de la otra.",
+          "Ahora hay dos `La Veta` juntas en el centro de la sala de las tragaperras, con sitio para mirar.",
+          "Para ver los premios sin gastar monedas, haz clic en la placa de la parte de abajo.",
+          "En la carrera de cerdos, las apuestas se cierran `cinco segundos` antes de la salida, con un aviso."
+        ]
+      },
+      {
+        "icon": "emerald",
+        "title": "La ruleta, al completo",
+        "image": "ruleta-completa.webp",
+        "items": [
+          "Pon la ficha en un número o en la línea que separa varios: dos juntos dan 18 veces lo apostado; tres, 12; cuatro, 9, y seis, 6.",
+          "También puedes apostar a una fila entera, del 1 al 18 o del 19 al 36.",
+          "Con el modpack, la rueda gira dentro de la ventana y el número que sale se ilumina. Hay botones para deshacer, borrar, repetir y doblar la apuesta.",
+          "En la mesa del Casino, las fichas de cada persona caen en su casilla y las ven las demás."
+        ]
+      },
+      {
+        "icon": "emerald",
+        "title": "Más tiradas gratis",
+        "image": "tiradas-gratis.webp",
+        "items": [
+          "La rueda del Casino tiene ahora dos casillas con tres tiradas gratis de la Calvomática.",
+          "En las tragaperras, La Veta y La Caída, una jugada puede darte además una tirada gratis de la Calvomática.",
+          "En la Calvomática salen más tiradas gratis, suyas y de las tragaperras. Las cápsulas de feria y de armas también las dan.",
+          "El regalo diario de Ivy trae una tirada gratis más a menudo.",
+          "Completa las misiones de la semana y recibe dos tiradas de la Calvomática y tres de las tragaperras.",
+          "En las tragaperras cambian dos premios por tres símbolos iguales: el de 15 veces la apuesta es ahora de 14, y el de 8 veces, de 7."
+        ]
+      },
+      {
+        "icon": "calvoscraft:barra/cana",
+        "title": "La barra del Casino",
+        "image": "barra-casino.webp",
+        "items": [
+          "Manoli Grifo ya atiende en el `ala este del Casino`. Haz clic en ella o en el mostrador para ver la carta.",
+          "Hay seis copas: caña, vino y sidra a `10 monedas`, ron y whisky a `20 monedas`, y orujo de la casa a `30 monedas`.",
+          "Si bebes varias seguidas, `te mareas`: los pasos se te van hacia un lado y la vista se te mueve. Se pasa en un minuto y medio como mucho y, al salir del Casino, al momento.",
+          "Las tapas, a `5 monedas` y `10 monedas`, quitan el hambre y bajan el mareo. El vaso de agua lo quita por completo y es gratis."
+        ]
+      },
+      {
+        "icon": "creeper_head",
+        "title": "Botín del Rey Creeper",
+        "image": "botin-rey-creeper.webp",
+        "items": [
+          "El asalto de los sábados da ahora objetos, además de las monedas: 2 diamantes y 8 botellas de experiencia por participar.",
+          "Si vencéis al rey, recibes 4 diamantes, 16 botellas de experiencia, 2 manzanas doradas y un objeto al azar: un tótem, un lingote de netherita, un libro de Reparación o una manzana dorada encantada.",
+          "A veces toca además una `pieza exclusiva`: `El Petardazo`, una maza que estalla cada cuatro golpes; el `Manto real`; el `Trono del rey`, para sentarte en tu parcela, o `Mechita`, una creeper pequeña que va en tu hombro.",
+          "La pieza sale, como muy tarde, a la tercera victoria sin conseguir ninguna. No se repiten y son solo tuyas."
+        ]
+      },
+      {
+        "icon": "tnt",
+        "title": "Contra el Rey Creeper",
+        "image": "dinamita-rebota.webp",
+        "items": [
+          "Golpea los TNT con el escudo puesto: rebotan contra él, le hacen daño y lo marean.",
+          "En la última fase hay tormenta. El rey se carga de electricidad y recibe la mitad de daño: llévalo a un círculo azul para que el rayo lo descargue."
+        ]
+      },
+      {
+        "icon": "calvoscraft:expositor/vitrina",
+        "title": "Tus objetos, a la vista",
+        "image": "exponer.webp",
+        "items": [
+          "Escribe `/exponer` y coloca en tu parcela tus armas, escudos, instrumentos, juguetes, gorros y mochilas vacías: en una peana, en una vitrina con luz, en un marco de pared o en el suelo.",
+          "Quien te visita lee qué es y de quién. Solo tú puedes moverlo o recogerlo.",
+          "El modo creativo de la parcela tiene copias de adorno de los objetos de la ciudad. Con el modpack, abre el inventario y pulsa `CalvosCraft`; sin él, escribe `/muebles`."
+        ]
+      },
+      {
+        "icon": "golden_apple",
+        "title": "Tiendas renovadas",
+        "image": "tiendas-renovadas.webp",
+        "items": [
+          "En `Pizza Calva`, el Bazar, la Sastrería, Musicalvos y el Arsenal, lo que eliges se luce en un escenario. Debajo, un mostrador enseña los demás artículos con su precio.",
+          "En el `Mercado` y en la `Armería`, el artículo elegido se ve en grande, y cada kit cuenta qué incluye.",
+          "`Pizza Calva` indica cuánta hambre recupera cada plato."
+        ]
+      },
+      {
+        "icon": "knowledge_book",
+        "title": "Menús más claros",
+        "image": "menus-claros.webp",
+        "items": [
+          "En «Mi perfil», haz clic en un progreso para ver qué hay que hacer y cuántas monedas da.",
+          "Los progresos de las mazmorras, del Nether y del End están en español.",
+          "El botón principal es dorado, y el de eliminar, rojo. Los demás llevan el color de cada menú.",
+          "Con el modpack, el menú «Amigos» es nuevo: a la izquierda, tu lista; a la derecha, el amigo que elijas, con su personaje y lo que podéis hacer juntos.",
+          "`Volver` regresa siempre al menú del que vienes.",
+          "Con el modpack, también regresa al inventario, a Escape y al mapa. Y el sombrero de la cabecera de tu inventario abre «Mi colección»."
+        ]
+      },
+      {
+        "icon": "writable_book",
+        "title": "Misiones",
+        "image": "misiones-vecinos.webp",
+        "items": [
+          "Las pruebas de las misiones empiezan hablando con un vecino, que te explica qué tienes que hacer.",
+          "¿No sabes a qué jugar? Cada media hora, el chat te propone una actividad que aún no has probado. Desactiva estas propuestas en las notificaciones, en «Consejos y pendientes»."
+        ]
+      },
+      {
+        "icon": "nether_star",
+        "title": "Doce auras nuevas",
+        "image": "auras-nuevas.webp",
+        "items": [
+          "Alas de luz, un arcoíris a tu espalda, una nube con lluvia, fuegos artificiales… Se compran en «Mi colección», desde `1000 monedas`.",
+          "Las seis de siempre también cambian: las llamas arden a tus pies, los corazones laten y las estrellas giran en órbita. Conservas las que ya tenías.",
+          "Pruébalas antes de elegir: con el modpack, tu personaje lleva puesta la que señales. Arrástralo para girarlo y verla también por detrás."
+        ]
+      },
+      {
+        "icon": "filled_map",
+        "title": "Mapa",
+        "image": "amigos-minimapa.webp",
+        "items": [
+          "El minimapa ya no enseña a los amigos que tienes al lado ni a los que están muy lejos: solo a los que están a entre 100 y 1000 bloques.",
+          "¿Buscas a uno? Pulsa «Guíame hasta allí» en sus opciones, en el mapa de la tecla `M`: lo verás a cualquier distancia, y la flecha lo sigue aunque se mueva.",
+          "Si prefieres no ver a ninguno, desactiva «Verlos en el minimapa» en el panel del mapa. Ellos te seguirán viendo a ti."
+        ]
+      },
+      {
+        "icon": "shield",
+        "title": "El Centinela de tu base",
+        "image": "centinela-senales.webp",
+        "items": [
+          "Tiene un diseño nuevo: una cabeza blindada con un foco que gira y vigila la base.",
+          "Encima lleva una señal para cada estado: un ojo si te ve y te sigue con la mirada, una exclamación mientras da la alarma, una marca verde si te reconoce y una cruz si está pirateado.",
+          "Si alguien que no es tu amigo se acerca demasiado o intenta poner un bloque en tu base, el foco se pone rojo y suena una alarma. Si estás cerca, también la oyes.",
+          "A ti y a tus amigos os saluda con un arpa."
+        ]
+      },
+      {
+        "icon": "saddle",
+        "title": "Criaturas con más vida",
+        "image": "criaturas-movimientos.webp",
+        "items": [
+          "Los cerdos de la carrera esperan mirando a la taquilla, saltan las vallas, resbalan en el barro y celebran la victoria en el podio. A veces, alguno tropieza.",
+          "Los jefes de las mazmorras (el Casero, la Presidenta y el Portero) se preparan de una manera distinta para cada ataque: fíjate en sus gestos y apártate antes del golpe.",
+          "En la noche de caza, la Tejedora alza el vientre antes de lanzarte su telaraña, y el Peñasco mete el pico debajo de una roca antes de arrojártela.",
+          "Nube, el gato de Ivy, arquea el lomo y restriega la cabeza cuando lo acaricias.",
+          "El búho mensajero mira a los lados, se ahueca y ulula en tu hombro.",
+          "Los caballos del tiovivo galopan, el dragón de papel mueve la boca y los bigotes, y el disfraz de dinosaurio se hincha al ponértelo."
+        ]
+      },
+      {
+        "icon": "calvoscraft:arma/guitarra",
+        "title": "Instrumentos",
+        "image": "instrumentos-vecinos.webp",
+        "items": [
+          "Toca cerca de los vecinos: si suena bien, se acercan, bailan y dan palmas; si chirría, se tapan los oídos y se alejan.",
+          "La guitarra va `a tu espalda` cuando la llevas contigo y no la tocas.",
+          "Con la mochila puesta, la guitarra va encima.",
+          "En las manos, las guitarras y el teclado cuelgan de su correa, pegados al cuerpo."
+        ]
+      },
+      {
+        "icon": "compass",
+        "title": "Otros cambios",
+        "image": "teletransporte-cubitos.webp",
+        "items": [
+          "Al teletransportarte, te deshaces en cubitos con los colores de tu ropa y te recompones al llegar.",
+          "El aviso de que un amigo se ha conectado ocupa una sola línea.",
+          "El restaurante de sushi tiene farolillos de papel, y la juguetería, globos de verdad."
+        ]
+      },
+      {
+        "icon": "anvil",
+        "title": "Correcciones",
+        "items": [
+          "Los `escudos de Fausto` se desgastan con cada golpe que paran, y su barra enseña cuánto les queda. Cuando uno se agota, Roque lo repara en `/taller`.",
+          "En `/descubrir`, cada lugar cuenta cuando llegas a él: acércate hasta verlo bien y, si es una tienda, entra.",
+          "En los gráficos, la calidad que eliges queda siempre marcada, aunque después cambies alguna opción por tu cuenta.",
+          "Al pasar de un menú a otro, la pantalla ya no parpadea.",
+          "Al entrar, los gráficos del servidor se descargan enteros, sin cortarse a medias.",
+          "Con la trompeta, mantén el clic y mueve el ratón para deslizarte de una nota a otra, o vuelve a pulsarlo para separarlas. La cámara ya no cambia sola al empezar una canción.",
+          "El «Cancán» y la «Polca del puerro» se tocan con la melodía completa.",
+          "Tu rango de vecino está en la cabecera del inventario. Haz clic en él para ver cómo subir."
+        ]
+      },
+      {
+        "icon": "launcher",
+        "title": "CalvosCraft Launcher",
+        "items": [
+          "Los mods se actualizan solos cuando sales de Minecraft, sin esperar a que pulses «Jugar». Tus mods, tus ajustes y tus mundos no cambian.",
+          "La calidad gráfica que eliges, en el juego o en el launcher, queda marcada en los dos."
+        ]
+      }
+    ]
+  },
+  {
     "id": "amigos-fiestas-carreras",
     "date": "2027-01-02",
     "version": "2.3",
