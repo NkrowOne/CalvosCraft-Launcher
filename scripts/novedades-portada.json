@@ -1,5 +1,88 @@
 {
   "actualizaciones": {
+    "maquinas-cohete-torre-garra": {
+      "version": "2.4",
+      "title": "Casino, botín y auras",
+      "text": "Estrena tres máquinas en el Casino, consigue el botín del Rey Creeper y expón tus armas en tu parcela.",
+      "image": "maquinas-sala.webp",
+      "images": {
+        "Máquinas nuevas del Casino": "maquinas-nuevas.webp",
+        "La ruleta, al completo": "ruleta-completa.webp",
+        "Más tiradas gratis": "tiradas-gratis.webp",
+        "La barra del Casino": "barra-casino.webp",
+        "Botín del Rey Creeper": "botin-rey-creeper.webp",
+        "Contra el Rey Creeper": "dinamita-rebota.webp",
+        "Tus objetos, a la vista": "exponer.webp",
+        "Tiendas renovadas": "tiendas-renovadas.webp",
+        "Menús más claros": "menus-claros.webp",
+        "Misiones": "misiones-vecinos.webp",
+        "Doce auras nuevas": "auras-nuevas.webp",
+        "Mapa": "amigos-minimapa.webp",
+        "El Centinela de tu base": "centinela-senales.webp",
+        "Criaturas con más vida": "criaturas-movimientos.webp",
+        "Instrumentos": "instrumentos-vecinos.webp",
+        "Otros cambios": "teletransporte-cubitos.webp"
+      },
+      "launcher": [
+        "Los mods se actualizan solos cuando sales de Minecraft, sin esperar a que pulses «Jugar». Tus mods, tus ajustes y tus mundos no cambian.",
+        "La calidad gráfica que eliges, en el juego o en el launcher, queda marcada en los dos."
+      ],
+      "discord": {
+        "blocks": [
+          "# Hemos ampliado el Casino\nHay una sala nueva con cúpula de cristal, plantas y seis máquinas más. Las plantas son lo único que no te va a costar dinero.",
+          {
+            "files": [
+              "maquinas.webp"
+            ],
+            "alt": "El Cohete despega hacia la Luna en la sala nueva del Casino"
+          },
+          "## 🚀 Máquinas nuevas: `/casino`\n**El Cohete** sube y tu premio, con él. Cobra antes de que explote: si llega a la Luna, son **2500 monedas**. En **La Torre** abres cofres planta a planta, con un creeper escondido en cada una. Y en **La Garra** pescas peluches: el dragón da **1500**, pero es el que más se escurre. Se hace el interesante.",
+          "## 🍺 La barra del Casino\nManoli Grifo sirve caña, vino, sidra, ron, whisky y orujo de la casa. Bebe varias copas seguidas y los pasos se te irán hacia un lado. El vaso de agua es gratis y quita el mareo. La vergüenza, no.",
+          {
+            "files": [
+              "barra.webp"
+            ],
+            "alt": "Manoli Grifo sirve una caña en la barra del Casino"
+          },
+          "---",
+          "## 👑 El botín del Rey Creeper\nEl asalto de los sábados da ahora diamantes, experiencia y, a veces, una pieza exclusiva: **El Petardazo**, una maza que estalla; el **Manto real**; su **trono**, para tu parcela, o **Mechita**, una creeper pequeña que va sentada en tu hombro. Y su dinamita rebota en tu escudo: devuélvesela con cariño.",
+          {
+            "files": [
+              "botin.webp"
+            ],
+            "alt": "El Petardazo, el Manto real, el Trono del rey y Mechita"
+          },
+          "## 🖼️ Tus objetos, a la vista: `/exponer`\nColoca en tu parcela tus armas, escudos, instrumentos y juguetes: en una vitrina con luz, en una peana o en un marco de pared. Quien te visite leerá qué es y de quién. Ya puedes invitar a alguien solo para que lo vea.",
+          {
+            "files": [
+              "exponer.webp"
+            ],
+            "alt": "Una sala con armas e instrumentos en vitrinas, peanas y marcos"
+          },
+          "---",
+          "## ✨ Doce auras nuevas\nAlas de luz, un arcoíris a la espalda, fuegos artificiales o una nube que te llueve encima, por si tenías un buen día. Pruébatelas en su pantalla nueva y quédate la tuya desde **1000 monedas**.",
+          {
+            "files": [
+              "auras.webp",
+              "criaturas.webp"
+            ],
+            "alt": "Jugadores con auras nuevas y los cerdos de la carrera en plena recta final"
+          },
+          "### Y además\n🎸 Toca cerca de los vecinos: si suena bien, bailan contigo; si chirría, se tapan los oídos. Lola no miente.\n🎲 La ruleta admite fichas entre varios números y, con el modpack, la ves girar dentro de la ventana.\n👁️ El Centinela de tu base te sigue con la mirada y da la alarma. De noche también, para tu tranquilidad.\n🧊 Al teletransportarte te deshaces en cubitos y te recompones al llegar. Casi siempre en orden.\n🐷 Los cerdos de la carrera saltan vallas, resbalan en el barro y celebran la victoria en el podio.\n👥 El menú de amigos es nuevo: ves dónde está cada uno y qué puedes hacer con él.\n🎟️ Hay más tiradas gratis en la rueda, las tragaperras y la Calvomática.\n🛍️ Las tiendas enseñan en grande lo que eliges.\n🔄 Con el launcher, los mods se actualizan solos al salir del juego.\n🛡️ Los escudos de Fausto se desgastan con cada golpe: Roque los repara en `/taller`.",
+          "---",
+          "## 🏰 El sábado, a las <t:1798923600:t>, asalto del Rey Creeper\nResistid las oleadas en la fortaleza y derrotadlo entre todos: **600 monedas para cada uno**, además del botín nuevo. El trono tiene sitio para una sola persona, así que id hablándolo.",
+          "### ¿Por dónde empiezas?\nReacciona con tu plan: 🚀 el Casino, 👑 el botín, 🖼️ tu parcela o ✨ las auras. Y con 🍺 si no piensas pasar de la barra."
+        ],
+        "reactions": [
+          "🚀",
+          "👑",
+          "🖼️",
+          "✨",
+          "🍺"
+        ],
+        "notification": "🚀 CalvosCraft 2.4: tres máquinas nuevas en el Casino, el botín del Rey Creeper y doce auras para presumir."
+      }
+    },
     "amigos-fiestas-carreras": {
       "date": "2027-01-02",
       "version": "2.3",
