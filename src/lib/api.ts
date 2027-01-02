@@ -422,6 +422,8 @@ export const api = {
           mods_count: 19,
           size_mb: 18,
         }),
+  /** Instala lo nuevo sin esperar a «Jugar». Con el juego abierto o a punto de abrirse, da error */
+  updateModpack: () => invoke<ModpackStatus>('update_modpack'),
   listAddons: (kind: 'shader' | 'resourcepack' | 'mod') =>
     isTauri
       ? invoke<InstalledAddon[]>('list_addons', { kind })

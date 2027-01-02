@@ -1,5 +1,5 @@
-- **Instalador nuevo para Windows**, con la ciudad en 3D: se construye delante de ti mientras se instala.
-- **Calidad recomendada según el ordenador**: si es potente, la primera partida empieza ya en «Alta calidad», con los shaders BSL. Puedes cambiarla antes de jugar o en Ajustes.
-- **Amigos con solicitud**: envía y acepta solicitudes desde el launcher. Se activa con la próxima actualización del servidor; hasta entonces verás tu lista de siempre.
+- **Los mods se actualizan solos**: cuando sales de Minecraft, el launcher instala la actualización y te enseña cuánto falta. También lo hace al abrirlo, sin esperar a que pulses «Jugar».
+- Tus mods, tus ajustes y tus mundos no cambian.
+- **La misma calidad gráfica en los dos sitios**: la última que elijas, en el juego o en el launcher, es la que verás marcada en ambos. «Alta calidad» vuelve a encender los shaders si los habías apagado en el juego.
 
 Si ya tienes el launcher, se actualiza solo.

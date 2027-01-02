@@ -45,17 +45,16 @@ fn dir_for_kind(kind: &str) -> Result<PathBuf, String> {
 }
 
 pub fn get_active_shader() -> Option<String> {
-    let props = game_dir().join("config/iris.properties");
-    let content = fs::read_to_string(props).ok()?;
-    for line in content.lines() {
-        if let Some(val) = line.strip_prefix("shaderPack=") {
-            let trimmed = val.trim();
-            if !trimmed.is_empty() && trimmed != "(off)" {
-                return Some(trimmed.to_string());
-            }
-        }
+    active_shader_in(&fs::read_to_string(game_dir().join("config/iris.properties")).ok()?)
+}
+
+/// None too if the player has turned them off in the game: Iris keeps the name of the pack.
+fn active_shader_in(properties: &str) -> Option<String> {
+    let value = |key: &str| properties.lines().find_map(|l| l.strip_prefix(key)).map(str::trim);
+    if value("enableShaders=") == Some("false") {
+        return None;
     }
-    None
+    value("shaderPack=").filter(|pack| !pack.is_empty() && *pack != "(off)").map(Into::into)
 }
 
 pub fn set_active_shader(filename: Option<&str>) -> Result<(), String> {
@@ -569,6 +568,16 @@ pub async fn install_modrinth_project(
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn shaders_turned_off_in_the_game_are_not_active() {
+        let bsl = Some("BSL_v10.1.10.zip".to_string());
+        assert_eq!(active_shader_in("#Iris\nenableShaders=true\nshaderPack=BSL_v10.1.10.zip\n"), bsl);
+        assert_eq!(active_shader_in("shaderPack=BSL_v10.1.10.zip\n"), bsl);
+        assert_eq!(active_shader_in("enableShaders=false\nshaderPack=BSL_v10.1.10.zip\n"), None);
+        assert_eq!(active_shader_in("enableShaders=true\nshaderPack=(off)\n"), None);
+        assert_eq!(active_shader_in("enableShaders=true\nshaderPack=\n"), None);
+    }
 
     #[test]
     fn a_mod_is_never_installed_for_another_minecraft() {
