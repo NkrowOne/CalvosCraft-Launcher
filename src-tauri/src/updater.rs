@@ -13,7 +13,7 @@ use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter};
 
-const REPO: &str = "NkrowOne/CalvosCraft-Launcher";
+pub const REPO: &str = "NkrowOne/CalvosCraft-Launcher";
 /// Another one only when compiling, for the tests with a false GitHub.
 const API: &str = match option_env!("CALVOSCRAFT_API") {
     Some(api) => api,
